@@ -3,42 +3,61 @@ import { Avatar } from './ui'
 import { PrivacyPanel } from './Account'
 import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS, THEMES } from '../lib/settings'
 import { Badges } from './ui'
-import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack, HOTKEY_ACTIONS, keyToAccel, accelLabel } from '../lib/core'
+import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack, HOTKEY_ACTIONS, keyToAccel, mouseToAccel, accelLabel } from '../lib/core'
 
 // Atalhos: clica em "Definir" e aperta as teclas
 function HotkeysPanel({ s }) {
   const [rec, setRec] = useState(null)
   const [msg, setMsg] = useState('')
+  const [loose, setLoose] = useState(false) // programa novo: qualquer tecla sozinha e botões do mouse
+  useEffect(() => { window.giem?.hotkeyHook?.().then((v) => setLoose(!!v)).catch(() => {}) }, [])
   useEffect(() => {
     if (!rec) return
     window.__vubbyRecording = true
+    const save = (a) => {
+      const used = Object.entries(s.hotkeys || {}).find(([k, v]) => v === a && k !== rec)
+      if (used) { setMsg(`${accelLabel(a)} já está em outro atalho.`); return }
+      const warn = loose && /^[A-Z0-9]$|^Space$|^Tab$/.test(a) ? `Atenção: ${accelLabel(a)} sozinha vai disparar o atalho sempre que você apertar essa tecla, até digitando.` : ''
+      setSettings({ hotkeys: { ...s.hotkeys, [rec]: a } }); setMsg(warn); setRec(null)
+    }
     const h = (e) => {
       e.preventDefault(); e.stopPropagation()
       if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return
       if (e.key === 'Escape') { setRec(null); return }
       if (e.key === 'Backspace') { const hk = { ...s.hotkeys }; delete hk[rec]; setSettings({ hotkeys: hk }); setRec(null); return }
-      const a = keyToAccel(e)
-      if (!a) { setMsg('Use Ctrl, Alt ou Shift junto com uma tecla (ou uma tecla F1–F12).'); return }
-      const used = Object.entries(s.hotkeys || {}).find(([k, v]) => v === a && k !== rec)
-      if (used) { setMsg(`${accelLabel(a)} já está em outro atalho.`); return }
-      setSettings({ hotkeys: { ...s.hotkeys, [rec]: a } }); setMsg(''); setRec(null)
+      const a = keyToAccel(e, loose)
+      if (!a) { setMsg(loose ? 'Essa tecla não pode ser usada. Tente outra.' : 'Use Ctrl, Alt ou Shift junto com uma tecla, ou uma tecla sozinha como F1–F24, Insert, Pause ou o teclado numérico.'); return }
+      save(a)
     }
+    const m = (e) => {
+      if (!loose) return
+      const a = mouseToAccel(e)
+      if (a) { e.preventDefault(); e.stopPropagation(); save(a) }
+    }
+    const block = (e) => { if (loose && e.button > 2) e.preventDefault() }
     window.addEventListener('keydown', h, true)
-    return () => { window.removeEventListener('keydown', h, true); window.__vubbyRecording = false }
-  }, [rec, s.hotkeys])
+    window.addEventListener('mousedown', m, true); window.addEventListener('mouseup', block, true); window.addEventListener('auxclick', block, true)
+    return () => {
+      window.removeEventListener('keydown', h, true); window.removeEventListener('mousedown', m, true)
+      window.removeEventListener('mouseup', block, true); window.removeEventListener('auxclick', block, true); window.__vubbyRecording = false
+    }
+  }, [rec, s.hotkeys, loose])
   return <>
     <p className="muted">Escolha as teclas para cada função. {isElectron() ? 'No programa de PC eles funcionam mesmo com o jogo aberto em tela cheia.' : 'No navegador eles só funcionam com o Vubby aberto na frente. No programa de PC funcionam até dentro do jogo.'}</p>
     {HOTKEY_ACTIONS.filter(([k]) => k !== 'show' || isElectron()).map(([k, label]) => (
       <div key={k} className="set-row hk-row">
         <div><b>{label}</b></div>
         <button className={'hk-key' + (rec === k ? ' rec' : '') + (s.hotkeys?.[k] ? ' set' : '')} onClick={() => { setMsg(''); setRec(rec === k ? null : k) }}>
-          {rec === k ? 'Aperte as teclas…' : s.hotkeys?.[k] ? accelLabel(s.hotkeys[k]) : 'Definir'}</button>
+          {rec === k ? (loose ? 'Aperte a tecla ou botão do mouse…' : 'Aperte as teclas…') : s.hotkeys?.[k] ? accelLabel(s.hotkeys[k]) : 'Definir'}</button>
         {s.hotkeys?.[k] && rec !== k && <button className="icon-btn" title="Tirar atalho" onClick={() => { const hk = { ...s.hotkeys }; delete hk[k]; setSettings({ hotkeys: hk }) }}>✕</button>}
       </div>
     ))}
     {rec && <p className="muted small">Esc cancela · Backspace apaga o atalho</p>}
     {msg && <p className="hk-msg">{msg}</p>}
-    <p className="muted small">Dica: combinações como Ctrl + Shift + M ou teclas F (F9, F10) não atrapalham o jogo.</p>
+    <p className="muted small">{loose
+      ? 'Vale qualquer tecla sozinha (ex.: Num 0, ", Caps Lock, uma letra), as teclas de mídia e os botões laterais do mouse. A tecla continua funcionando no jogo normalmente.'
+      : isElectron() ? 'Para usar uma tecla sozinha qualquer ou os botões laterais do mouse, baixe o programa novo (versão 0.9.9 ou mais nova).'
+      : 'Dica: combinações como Ctrl + Shift + M ou teclas F (F9, F10) não atrapalham o jogo.'}</p>
   </>
 }
 

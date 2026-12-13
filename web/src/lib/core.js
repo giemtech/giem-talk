@@ -234,7 +234,8 @@ export const HOTKEY_ACTIONS = [
   ['leave', '📴 Sair da sala de voz'],
   ['show', '🪟 Mostrar / esconder o Vubby'],
 ]
-export function keyToAccel(e) {
+// loose = programa de PC novo, que escuta o teclado sem roubar a tecla: aceita qualquer tecla sozinha
+export function keyToAccel(e, loose = false) {
   const mods = []
   if (e.ctrlKey) mods.push('Ctrl'); if (e.altKey) mods.push('Alt'); if (e.shiftKey) mods.push('Shift'); if (e.metaKey) mods.push('Super')
   const c = e.code || ''
@@ -243,13 +244,29 @@ export function keyToAccel(e) {
   else if (/^Digit\d$/.test(c)) k = c.slice(5)
   else if (/^F([1-9]|1\d|2[0-4])$/.test(c)) k = c
   else if (/^Numpad\d$/.test(c)) k = 'num' + c.slice(6)
-  else k = { Space: 'Space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Pause: 'Pause', ScrollLock: 'Scrolllock', NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv' }[c] || null
+  else k = { Space: 'Space', Tab: 'Tab', Backquote: '`', IntlBackslash: '\\', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
+    Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+    Pause: 'Pause', ScrollLock: 'Scrolllock', CapsLock: 'Capslock', NumLock: 'Numlock', PrintScreen: 'PrintScreen',
+    NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv', NumpadDecimal: 'numdec',
+    MediaPlayPause: 'MediaPlayPause', MediaTrackNext: 'MediaNextTrack', MediaTrackPrevious: 'MediaPreviousTrack', MediaStop: 'MediaStop',
+    AudioVolumeMute: 'VolumeMute', AudioVolumeUp: 'VolumeUp', AudioVolumeDown: 'VolumeDown' }[c] || null
   if (!k) return null
-  // sem modificador só vale para F1–F24 e teclas que quase ninguém usa no jogo
-  if (!mods.length && !/^(F\d+|Insert|Pause|Scrolllock|Home|End|PageUp|PageDown|num.*)$/.test(k)) return null
+  // sem modificador: no programa novo vale qualquer tecla; senão só F1–F24 e teclas que quase ninguém usa no jogo
+  if (!mods.length && !loose && !/^(F\d+|Insert|Pause|Scrolllock|Capslock|Numlock|PrintScreen|Home|End|PageUp|PageDown|num.*|Media.*|Volume.*)$/.test(k)) return null
   return [...mods, k].join('+')
 }
-export const accelLabel = (a) => (a || '').replace(/num(\d)/, 'Num $1').replace('Super', 'Win').split('+').join(' + ')
+// botões do mouse (meio e laterais) — só no programa de PC novo
+export function mouseToAccel(e) {
+  const b = { 1: 'Mouse3', 3: 'Mouse4', 4: 'Mouse5' }[e.button]
+  if (!b) return null
+  const mods = []
+  if (e.ctrlKey) mods.push('Ctrl'); if (e.altKey) mods.push('Alt'); if (e.shiftKey) mods.push('Shift'); if (e.metaKey) mods.push('Super')
+  return [...mods, b].join('+')
+}
+const KEY_LABEL = { Mouse3: 'Botão do meio do mouse', Mouse4: 'Mouse lateral 1', Mouse5: 'Mouse lateral 2', Capslock: 'Caps Lock', Numlock: 'Num Lock', Scrolllock: 'Scroll Lock', PrintScreen: 'Print Screen',
+  numadd: 'Num +', numsub: 'Num -', nummult: 'Num *', numdiv: 'Num /', numdec: 'Num ,', MediaPlayPause: 'Play/Pause', MediaNextTrack: 'Próxima faixa', MediaPreviousTrack: 'Faixa anterior', MediaStop: 'Parar',
+  VolumeMute: 'Mudo (teclado)', VolumeUp: 'Volume +', VolumeDown: 'Volume -', Space: 'Espaço', Up: '↑', Down: '↓', Left: '←', Right: '→', Super: 'Win' }
+export const accelLabel = (a) => (a || '').split('+').map((p) => KEY_LABEL[p] || p.replace(/^num(\d)$/, 'Num $1')).join(' + ')
 
 export const WINKS = [
   ['beijo', 'Beijo', '😘', ['💋', '❤️', '😘'], 'rise'],

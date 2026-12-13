@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('giem', {
   onCsLive: (cb) => { ipcRenderer.removeAllListeners('cs-live'); ipcRenderer.on('cs-live', (_e, d) => cb(d)) },
   onGameLive: (cb) => { ipcRenderer.removeAllListeners('game-live'); ipcRenderer.on('game-live', (_e, d) => cb(d)) },
   setHotkeys: (map) => ipcRenderer.send('set-hotkeys', map),
+  hotkeyHook: () => ipcRenderer.invoke('hotkey-hook'),
   onHotkey: (cb) => { ipcRenderer.removeAllListeners('hotkey'); ipcRenderer.on('hotkey', (_e, a) => cb(a)) },
   onMatch: (cb) => { ipcRenderer.removeAllListeners('match-summary'); ipcRenderer.on('match-summary', (_e, d) => cb(d)) },
   cs2Status: () => ipcRenderer.invoke('cs2-status'),

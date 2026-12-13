@@ -1,16 +1,16 @@
 {
-  "version": "1.1.0",
-  "dir": "v1.1.0",
+  "version": "1.1.1",
+  "dir": "v1.1.1",
   "minShell": "0.3.0",
-  "notes": "Moderação (denunciar, bloquear, silenciar, expulsar, banir), Termos de Uso e Privacidade, excluir conta, baixar meus dados, trocar senha, esqueci minha senha e assinatura do VUBBY+ com PIX ou cartão",
+  "notes": "Atalhos: no programa novo (0.9.9) vale qualquer tecla sozinha, teclas de mídia e os botões laterais do mouse",
   "files": [
-    {
-      "path": "assets/index-B27G1Xi4.js",
-      "sha256": "e892cbc9811ebf3c0ab9cae6faa04907abb1d4b617c05a3636cbf1a64ddc615a"
-    },
     {
       "path": "assets/index-CN121Qw_.css",
       "sha256": "cafa3cd79e92a283f55651049303c926663489f79327de2efb5822ff266b0203"
+    },
+    {
+      "path": "assets/index-KDkU3wsL.js",
+      "sha256": "c8b0ed2d70aa779e82b387d47809daf8e24ead1b3aa15186a5fc9574e1ee2e64"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "e8711f37698eb560868c5e70f446cd8566a498f5632affa30bb6dca57d3641b2"
+      "sha256": "6fc48eb746b00f98f3476ae229b59a1c056d6669730b370ca43d80b1f83f6348"
     },
     {
       "path": "version.json",
-      "sha256": "953c380926e3d8fbc08c7b83b0507037427fee154db6e7074341494ef4f368df"
+      "sha256": "1db434bce7c7bd2517cfce43af034957cb74ed637ede2e7722e40ddb80a89e1c"
     }
   ]
 }

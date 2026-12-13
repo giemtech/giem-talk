@@ -439,6 +439,7 @@ export default function Main({ session, demo }) {
   useEffect(() => {
     window.giem?.setHotkeys?.(settings.hotkeys || {})
     window.giem?.onHotkey?.((a) => runHotkey(a))
+    if (isElectron()) return // no programa de PC quem cuida dos atalhos é o próprio programa (funciona até no jogo)
     const h = (e) => {
       if (window.__vubbyRecording) return
       const a = keyToAccel(e); if (!a) return

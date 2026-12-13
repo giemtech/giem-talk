@@ -227,18 +227,70 @@ ipcMain.on('shake', () => {
 })
 
 // Atalhos que funcionam em qualquer lugar (até dentro do jogo)
+// 1) "Escuta" do teclado e do mouse (uiohook): aceita qualquer tecla sozinha e botões laterais do mouse,
+//    sem roubar a tecla do jogo — igual aos atalhos de programas de voz.
+// 2) Se a escuta não carregar, usa os atalhos do sistema (exigem Ctrl/Alt/Shift ou teclas F).
+let hook = null, hookKeys = {}, hookStarted = false, hookBinds = []
+try {
+  const u = require('uiohook-napi')
+  hook = u.uIOhook
+  const K = u.UiohookKey
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') hookKeys[c] = K[c]
+  for (let i = 1; i <= 24; i++) hookKeys['F' + i] = K['F' + i]
+  for (let i = 0; i <= 9; i++) hookKeys['num' + i] = K['Numpad' + i]
+  Object.assign(hookKeys, {
+    Space: K.Space, Insert: K.Insert, Delete: K.Delete, Home: K.Home, End: K.End, PageUp: K.PageUp, PageDown: K.PageDown,
+    Up: K.ArrowUp, Down: K.ArrowDown, Left: K.ArrowLeft, Right: K.ArrowRight, Tab: K.Tab,
+    numadd: K.NumpadAdd, numsub: K.NumpadSubtract, nummult: K.NumpadMultiply, numdiv: K.NumpadDivide, numdec: K.NumpadDecimal,
+    '`': K.Backquote, '-': K.Minus, '=': K.Equal, '[': K.BracketLeft, ']': K.BracketRight, ';': K.Semicolon, "'": K.Quote,
+    ',': K.Comma, '.': K.Period, '/': K.Slash, '\\': K.Backslash,
+    Capslock: K.CapsLock, Numlock: K.NumLock, Scrolllock: K.ScrollLock, PrintScreen: K.PrintScreen,
+  })
+} catch (e) { console.warn('escuta de teclado indisponível:', e.message); hook = null }
+
+function fireHotkey(action) {
+  if (action === 'show') { if (win?.isVisible() && win.isFocused()) win.hide(); else { win?.show(); win?.focus() } }
+  else win?.webContents.send('hotkey', action)
+}
+const MODS = ['Ctrl', 'Alt', 'Shift', 'Super']
+function parseAccel(a) {
+  const parts = a.split('+'); const key = parts.pop() || '+'
+  return { key, mods: MODS.filter((m) => parts.includes(m)).join('+') }
+}
+const modsOf = (e) => [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean).join('+')
+const down = new Set()
+function startHook() {
+  if (!hook || hookStarted) return
+  hook.on('keydown', (e) => {
+    if (down.has(e.keycode)) return // tecla segurada: dispara uma vez só
+    down.add(e.keycode)
+    const m = modsOf(e)
+    for (const b of hookBinds) if (b.code === e.keycode && b.mods === m) fireHotkey(b.action)
+  })
+  hook.on('keyup', (e) => down.delete(e.keycode))
+  hook.on('mousedown', (e) => {
+    const m = modsOf(e), btn = 'Mouse' + e.button
+    for (const b of hookBinds) if (b.mouse === btn && b.mods === m) fireHotkey(b.action)
+  })
+  try { hook.start(); hookStarted = true } catch (e) { console.warn('escuta não iniciou:', e.message); hook = null }
+}
+
+ipcMain.handle('hotkey-hook', () => !!hook)
 ipcMain.on('set-hotkeys', (_e, map) => {
   globalShortcut.unregisterAll()
+  hookBinds = []
   for (const [action, accel] of Object.entries(map || {})) {
     if (!accel) continue
+    const { key, mods } = parseAccel(accel)
+    if (hook && /^Mouse[345]$/.test(key)) { hookBinds.push({ action, mods, mouse: key }); continue }
+    if (hook && hookKeys[key] != null) { hookBinds.push({ action, mods, code: hookKeys[key] }); continue }
     try {
-      globalShortcut.register(accel.replace(/^Ctrl\+/, 'CommandOrControl+').replace(/\+Ctrl\+/, '+CommandOrControl+'), () => {
-        if (action === 'show') { if (win?.isVisible() && win.isFocused()) win.hide(); else { win?.show(); win?.focus() } }
-        else win?.webContents.send('hotkey', action)
-      })
+      globalShortcut.register(accel.replace(/^Ctrl\+/, 'CommandOrControl+').replace(/\+Ctrl\+/, '+CommandOrControl+'), () => fireHotkey(action))
     } catch (e) { console.warn('atalho', accel, e.message) }
   }
+  if (hookBinds.length) startHook()
 })
+app.on('will-quit', () => { try { hookStarted && hook?.stop() } catch { /* */ } })
 app.on('will-quit', () => globalShortcut.unregisterAll())
 
 let cs2 = null

@@ -1,7 +1,7 @@
 {
   "name": "vubby",
   "productName": "Vubby",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "description": "Vubby - chat, voz e video",
   "main": "main.js",
   "author": "Giem Tech",
@@ -9,5 +9,8 @@
   "devDependencies": {
     "@electron/packager": "^20.3.1",
     "electron": "^45.7.0"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
   }
 }
