@@ -240,6 +240,8 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             </div>}
             </Locked>
             <div className="field-label" style={{ marginTop: 14 }}>Mais opções</div>
+            <Choice s={s} k="msgStyle" label="Estilo das mensagens" hint="Lista: avatar e nome em cada mensagem, como no Discord. Balões: igual ao WhatsApp."
+              options={[['auto', 'Automático'], ['lista', 'Lista'], ['balao', 'Balões']]} />
             <Toggle s={s} k="compact" label="Modo compacto" hint="Mensagens mais juntas, cabe mais conversa na tela." />
             <div className="set-row">
               <div><b>Tamanho da letra</b><span>Tamanho do texto nas conversas: {s.fontSize}px</span></div>

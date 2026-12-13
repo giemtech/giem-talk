@@ -9,6 +9,7 @@ export const DEFAULTS = {
   wallpaperStyle: 'textura', // textura | liso | degrade | estrelas | imagem
   wallpaperImage: '',
   compact: false,
+  msgStyle: 'auto',    // auto (lista nos servidores, balões nas conversas) | lista | balao
   fontSize: 15,
   wallpaper: true,
   animations: true,

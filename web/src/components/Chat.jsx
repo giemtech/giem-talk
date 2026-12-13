@@ -210,6 +210,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const typers = Object.keys(typing).map((id) => displayName(profiles[id]))
   const placeholder = 'Mensagem'
   const isGroup = target.kind === 'channel'
+  const list = settings.msgStyle === 'lista' || (settings.msgStyle !== 'balao' && isGroup) // lista = avatar + nome em cada mensagem
   const hm = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   const dayLabel = (iso) => {
     const d = new Date(iso), now = new Date(), y = new Date(); y.setDate(now.getDate() - 1)
@@ -230,7 +231,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
         <div className="head-actions">{headerExtra}</div>
       </div>
       {children}
-      <div className="messages wallpaper" ref={listRef}>
+      <div className={"messages wallpaper" + (list ? " list-mode" : "")} ref={listRef}>
         <div className="day-pill intro">{isGroup ? `🔒 Começo do canal #${target.title}` : '🔒 Começo da sua conversa privada'}</div>
         {rows.map(({ m, special }, i) => {
           const prev = rows[i - 1]?.m
@@ -251,10 +252,12 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                 <div className="sys-pill call">📞 <b>{mine ? 'Você' : displayName(a)}</b> iniciou uma chamada · {hm(m.created_at)}
                   <button className="btn small primary" onClick={onJoinCall}>Entrar</button></div>
               ) : (
-                <div className={'row ' + (mine ? 'out' : 'in') + (cont && !m.reply_to ? ' cont' : '')} data-mid={m.id}>
-                  {isGroup && !mine && (cont ? <span className="av-space" /> : <Avatar p={a} size={32} onClick={() => onOpenProfile(m.author_id)} />)}
+                <div className={'row ' + (list ? 'in lm' : mine ? 'out' : 'in') + (cont && !m.reply_to ? ' cont' : '')} data-mid={m.id}>
+                  {(list || (isGroup && !mine)) && (cont && !m.reply_to ? <span className="av-space">{list && <span className="lm-time">{hm(m.created_at)}</span>}</span> : <Avatar p={a} size={list ? 40 : 32} onClick={() => onOpenProfile(m.author_id)} />)}
                   <div className={'bubble' + (sticker ? ' sticker' : '') + (img && !m.content ? ' media' : '') + (cont ? '' : ' tail')}>
-                    {isGroup && !mine && !cont && !sticker && (
+                    {list ? (!cont || m.reply_to) && (
+                      <div className="lm-head"><b className={"sender " + (nameFx(a) || "")} style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}<Badges p={a} /></b><span>{dayLabel(m.created_at) === 'Hoje' ? '' : dayLabel(m.created_at) + ' '}{hm(m.created_at)}</span></div>
+                    ) : isGroup && !mine && !cont && !sticker && (
                       <b className={"sender " + (nameFx(a) || "")} style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}<Badges p={a} /></b>
                     )}
                     {m.reply_to && (() => { const q = msgs.find((x) => x.id === m.reply_to); const qa = q && profiles[q.author_id]; return (
@@ -287,7 +290,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                 </div>
               )}
               {(reacts[m.id] || []).length > 0 && (
-                <div className={'reacts ' + (mine ? 'out' : 'in') + (isGroup && !mine ? ' indent' : '')}>
+                <div className={'reacts ' + (list ? 'in lm-indent' : (mine ? 'out' : 'in') + (isGroup && !mine ? ' indent' : ''))}>
                   {Object.entries((reacts[m.id] || []).reduce((acc, r) => { (acc[r.emoji] ||= []).push(r.user_id); return acc }, {})).map(([e, users]) => (
                     <button key={e} className={'react-chip' + (users.includes(me.id) ? ' mine' : '')} onClick={() => toggleReact(m, e)}
                       title={users.map((u) => (u === me.id ? 'Você' : displayName(profiles[u]))).join(', ')}><Emoji e={e} /> <b>{users.length}</b></button>

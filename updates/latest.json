@@ -1,16 +1,16 @@
 {
-  "version": "0.8.4",
-  "dir": "v0.8.4",
+  "version": "0.8.5",
+  "dir": "v0.8.5",
   "minShell": "0.3.0",
-  "notes": "Premium: molduras, capa, nome brilhante e editor de perfil novo.",
+  "notes": "Mensagens dos servidores com avatar e nome em cada mensagem.",
   "files": [
     {
-      "path": "assets/index-DDtf-E8-.js",
-      "sha256": "8a64b69bdbcb7a9531a3725081e82f7d2b320d7fac95af86ef3a01c8328cffbc"
+      "path": "assets/index-COMQ7k9B.css",
+      "sha256": "8c95ccff065c116e478312736ebfcad14fa9c95644a27979423ae50f4750377b"
     },
     {
-      "path": "assets/index-nD5PLl87.css",
-      "sha256": "b6ec228c7db5049e2bb3f4dc7a686ce31219eda3153207ede818890aaf46b118"
+      "path": "assets/index-plnGrQgw.js",
+      "sha256": "c8604b80539c6921bc8216ac8a5a7af27751e22da8ab6d92284297308dfe7c38"
     },
     {
       "path": "brand/logo.png",
@@ -594,11 +594,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "de9cc7f89dec5ffe8c961c8caaf4c97330375270960266b470a188f788ef9832"
+      "sha256": "b1a977998ce6329259650fc9c2353cbc26a07112cf3cc393d403577c5160e7b8"
     },
     {
       "path": "version.json",
-      "sha256": "630957698c5f83565905c6682e7630174c5f57f9f4487b45d74ad757c086fc35"
+      "sha256": "f01a8cdc4cfca4070c81a56527e99f746b2678707d0487eb71ddc92c127c5dca"
     }
   ]
 }
