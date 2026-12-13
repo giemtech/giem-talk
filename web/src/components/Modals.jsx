@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Avatar, Modal } from './ui'
+import { Avatar, Modal, Badges, GameCard } from './ui'
 import {
   sb, uploadFile, AVATAR_STYLES, avatarSrc, STATUS, displayName, encodeSetup, getConfig, clearConfig, isElectron,
 } from '../lib/core'
@@ -65,25 +65,26 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
   )
 }
 
-export function ProfileCardBody({ p, status }) {
+export function ProfileCardBody({ p, status, game }) {
   return (
     <div className="pcard">
       <div className="pcard-banner" style={{ background: p.banner_color || '#7C4DFF' }} />
       <div className="pcard-avatar"><Avatar p={p} size={88} status={status} /></div>
       <div className="pcard-info">
-        <h3 style={{ color: p.name_color || undefined }}>{displayName(p)}</h3>
+        <h3 style={{ color: p.name_color || undefined }}>{displayName(p)}<Badges p={p} /></h3>
         <div className="muted">@{p.username} · {STATUS[status]?.label || 'Offline'}</div>
         {p.status_message && <div className="pcard-msg">“{p.status_message}”</div>}
+        <GameCard game={game} />
         {p.bio && <><div className="field-label">Sobre mim</div><p className="pcard-bio">{p.bio}</p></>}
       </div>
     </div>
   )
 }
 
-export function ProfileCard({ p, status, isMe, onClose, onMessage, onEdit }) {
+export function ProfileCard({ p, status, game, isMe, onClose, onMessage, onEdit }) {
   return (
     <Modal title="Perfil" onClose={onClose}>
-      <ProfileCardBody p={p} status={status} />
+      <ProfileCardBody p={p} status={status} game={game} />
       <div className="modal-foot">
         {isMe ? <button className="btn primary" onClick={onEdit}>Editar perfil</button>
           : <button className="btn primary" onClick={onMessage}>💬 Enviar mensagem</button>}

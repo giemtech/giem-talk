@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon } from './ui'
+import { Avatar, Icon, Badges, GameLine } from './ui'
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
@@ -24,6 +24,7 @@ export default function Main({ session, demo }) {
   const [myStickers, setMyStickers] = useState(demo?.stickers || [])
   const [shake, setShake] = useState(false)
   const settings = useSettings()
+  const [myGame, setMyGame] = useState(demo?.myGame || null)
   const listeners = useRef(new Set())
   const presenceCh = useRef()
   const viewRef = useRef(view); viewRef.current = view
@@ -94,7 +95,7 @@ export default function Main({ session, demo }) {
       const st = pc.presenceState(), out = {}
       Object.entries(st).forEach(([k, arr]) => { out[k] = arr[arr.length - 1] })
       setPresence(out)
-    }).subscribe((s) => { if (s === 'SUBSCRIBED') pc.track({ status: myStatus, voice: null }) })
+    }).subscribe((s) => { if (s === 'SUBSCRIBED') pc.track({ status: myStatus, voice: null, game: null }) })
     presenceCh.current = pc
 
     sb().from('app_releases').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle().then(({ data }) => data && handleRelease(data))
@@ -102,11 +103,20 @@ export default function Main({ session, demo }) {
     return () => { sb().removeChannel(rt); sb().removeChannel(pc) }
   }, [])
 
-  // Atualiza presença quando muda status ou sala de voz
+  // Jogo aberto no PC (detectado pelo programa)
+  useEffect(() => {
+    if (demo || !isElectron() || !window.giem.onGame) return
+    window.giem.onGame(setMyGame)
+    window.giem.getGame().then(setMyGame)
+  }, [])
+  useEffect(() => { if (!demo && window.giem?.setCustomGames) window.giem.setCustomGames(settings.customGames || {}) }, [JSON.stringify(settings.customGames)])
+  const sharedGame = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since } : null
+
+  // Atualiza presença quando muda status, sala de voz ou jogo
   useEffect(() => {
     if (demo || !presenceCh.current) return
-    presenceCh.current.track({ status: myStatus, voice: voice ? { room: voice.room } : null })
-  }, [myStatus, voice?.room])
+    presenceCh.current.track({ status: myStatus, voice: voice ? { room: voice.room } : null, game: sharedGame })
+  }, [myStatus, voice?.room, sharedGame?.name])
 
   // Zera não lidas ao abrir
   useEffect(() => {
@@ -127,6 +137,11 @@ export default function Main({ session, demo }) {
     if (!getSettings().nudgeShake) return
     setShake(true); setTimeout(() => setShake(false), 700)
     if (isElectron()) window.giem.shake()
+  }
+  const gameOf = (id) => {
+    if (id === uid) return sharedGame
+    const p = presence[id]
+    return p && p.status !== 'invisivel' ? p.game || null : null
   }
   const statusOf = (id) => {
     if (id === uid) return myStatus
@@ -211,7 +226,7 @@ export default function Main({ session, demo }) {
 
   const layout = (
     <div className={'app' + (shake ? ' shake' : '') + (settings.compact ? ' compact' : '') + (settings.animations ? '' : ' no-anim')
-      + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs')} style={{ '--fs': settings.fontSize + 'px' }}>
+      + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs') + ' wp-' + (settings.wallpaperStyle || 'textura')} style={{ '--fs': settings.fontSize + 'px' }}>
       {/* Barra de servidores */}
       <nav className="rail">
         <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', dm: dms[0]?.id })}>
@@ -269,7 +284,7 @@ export default function Main({ session, demo }) {
                 return (
                   <button key={d.id} className={'dm-row' + (view.dm === d.id ? ' active' : '') + (unread[d.id] ? ' unread' : '')} onClick={() => setView({ server: 'home', dm: d.id })}>
                     <Avatar p={o} size={34} status={statusOf(o.id)} />
-                    <div className="dm-txt"><b>{displayName(o)}{o.is_bot && <span className="bot-tag">BOT</span>}</b><span>{o.status_message || STATUS[statusOf(o.id)].label}</span></div>
+                    <div className="dm-txt"><b>{displayName(o)}<Badges p={o} /></b><span>{gameOf(o.id) ? <GameLine game={gameOf(o.id)} /> : (o.status_message || STATUS[statusOf(o.id)].label)}</span></div>
                     {unread[d.id] > 0 && <span className="badge small">{unread[d.id]}</span>}
                   </button>
                 )
@@ -285,7 +300,7 @@ export default function Main({ session, demo }) {
         <div className="user-panel">
           <button className="up-me" onClick={() => setStatusMenu(!statusMenu)}>
             <Avatar p={me} size={34} status={myStatus} />
-            <div className="up-txt"><b style={{ color: me.name_color || undefined }}>{displayName(me)}</b><span>{me.status_message || STATUS[myStatus].label}</span></div>
+            <div className="up-txt"><b style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>{sharedGame ? <GameLine game={sharedGame} /> : (me.status_message || STATUS[myStatus].label)}</span></div>
           </button>
           <button className="icon-btn" title="Configurações" onClick={() => setModal({ type: 'settings' })}>{Icon.gear}</button>
           {statusMenu && (
@@ -310,14 +325,14 @@ export default function Main({ session, demo }) {
             onAddSticker={addSticker} onSaveSticker={saveSticker}
             headerExtra={<button className="icon-btn" title="Membros">{Icon.users}</button>} />
         ) : dm && dmOther ? (
-          <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id) }}
+          <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id), game: gameOf(dmOther.id) }}
+            onNudge={() => { sendSpecial(dm.id, SPECIAL.nudge); sounds.nudge(); doShake() }}
             me={me} profiles={profiles} subscribe={subscribe} demoMessages={demo?.messages?.[dm.id]} myStickers={myStickers}
             onAddSticker={addSticker} onSaveSticker={saveSticker}
             onOpenProfile={(id) => setModal({ type: 'profile', id })}
             onJoinCall={() => joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view)}
             headerExtra={<>
               <button className="icon-btn" title="Chamada de voz" onClick={() => { joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view); sendSpecial(dm.id, SPECIAL.call) }}>{Icon.phone}</button>
-              <button className="icon-btn" title="Chamar atenção" onClick={() => { sendSpecial(dm.id, SPECIAL.nudge); sounds.nudge(); doShake() }}>{Icon.bell}</button>
             </>}>
             {inThisVoice && (demo ? <FakeStage people={[me, dmOther]} title="Chamada" /> : <Stage compact title={'Chamada com ' + displayName(dmOther)} onLeave={leaveVoice} />)}
           </Chat>
@@ -332,7 +347,7 @@ export default function Main({ session, demo }) {
       {server && channel?.type !== 'voice' && (
         <aside className="members">
           <div className="cat">ONLINE — {memberList.on.length}</div>
-          {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
+          {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           <div className="cat">OFFLINE — {memberList.off.length}</div>
           {memberList.off.map((p) => <MemberRow key={p.id} p={p} st="offline" owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
         </aside>
@@ -343,10 +358,10 @@ export default function Main({ session, demo }) {
       {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} onClose={() => setModal(null)} onChanged={loadServers}
         onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
       {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
-      {modal?.type === 'settings' && <SettingsScreen me={me} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
+      {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
         onLogout={() => { setModal(null); setVoice(null); if (!demo) sb().auth.signOut() }} />}
       {modal?.type === 'editProfile' && <ProfileEditor me={me} demo={demo} onClose={() => setModal(null)} onSaved={(p) => setProfiles((m) => ({ ...m, [uid]: p }))} />}
-      {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} isMe={modal.id === uid}
+      {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} game={gameOf(modal.id)} isMe={modal.id === uid}
         onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)} />}
       <ScreenPicker />
       <UpdateBanner />
@@ -361,11 +376,11 @@ export default function Main({ session, demo }) {
   )
 }
 
-function MemberRow({ p, st, owner, onClick }) {
+function MemberRow({ p, st, owner, game, onClick }) {
   return (
     <button className={'member' + (st === 'offline' ? ' off' : '')} onClick={onClick}>
       <Avatar p={p} size={32} status={st} />
-      <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}{p.is_bot && <span className="bot-tag">BOT</span>}</b>{p.status_message && <span>{p.status_message}</span>}</div>
+      <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}<Badges p={p} /></b>{game ? <span><GameLine game={game} /></span> : p.status_message && <span>{p.status_message}</span>}</div>
     </button>
   )
 }

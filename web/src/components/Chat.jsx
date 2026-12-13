@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon } from './ui'
+import { Avatar, Icon, Badges } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
 } from '../lib/core'
@@ -50,7 +50,7 @@ function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onC
   )
 }
 
-export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, myStickers, onAddSticker, onSaveSticker, children }) {
+export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, myStickers, onAddSticker, onSaveSticker, onNudge, children }) {
   const [msgs, setMsgs] = useState(demoMessages || [])
   const [text, setText] = useState('')
   const [picker, setPicker] = useState(null)
@@ -167,8 +167,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
       <div className="chat-head">
         {isGroup ? <span className="ch-ico round">{Icon.hash}</span> : <Avatar p={target.other} size={40} status={target.otherStatus} onClick={() => onOpenProfile(target.other.id)} />}
         <div className="chat-title">
-          <b>{target.title}{target.other?.is_bot && <span className="bot-tag">BOT</span>}</b>
-          <span>{typers.length ? <em className="typing-inline">{isGroup ? typers.join(', ') + ' digitando…' : 'digitando…'}</em> : (target.subtitle || (isGroup ? 'canal de texto' : ''))}</span>
+          <b>{target.title}<Badges p={target.other} /></b>
+          <span>{typers.length ? <em className="typing-inline">{isGroup ? typers.join(', ') + ' digitando…' : 'digitando…'}</em> : target.game ? <span className="game-line">🎮 Jogando <b>{target.game.name}</b></span> : (target.subtitle || (isGroup ? 'canal de texto' : ''))}</span>
         </div>
         <div className="head-actions">{headerExtra}</div>
       </div>
@@ -198,7 +198,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                   {isGroup && !mine && (cont ? <span className="av-space" /> : <Avatar p={a} size={32} onClick={() => onOpenProfile(m.author_id)} />)}
                   <div className={'bubble' + (sticker ? ' sticker' : '') + (img && !m.content ? ' media' : '') + (cont ? '' : ' tail')}>
                     {isGroup && !mine && !cont && !sticker && (
-                      <b className="sender" style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}{a.is_bot && <span className="bot-tag">BOT</span>}</b>
+                      <b className="sender" style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}<Badges p={a} /></b>
                     )}
                     {img && <LazyImg src={m.attachment_url} onOpen={() => setLightbox(m.attachment_url)} />}
                     {m.attachment_url && m.attachment_type?.startsWith('video/') && <video className="msg-img" src={m.attachment_url} controls />}
@@ -228,6 +228,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
             <button className="icon-btn picker-toggle" title="Figurinhas" onClick={() => setPicker(picker === 'pack' || picker === 'mine' ? null : 'pack')}>{Icon.sticker}</button>
             <textarea ref={inputRef} rows={1} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); sendFiles(fs) } }} />
+            {onNudge && <button className="icon-btn nudge-btn" title="Chamar atenção (treme a tela do amigo)" onClick={onNudge}>{Icon.zap}</button>}
             <button className="icon-btn" title="Enviar imagem ou arquivo" onClick={() => fileRef.current.click()} disabled={busy}>{busy ? '⏳' : Icon.clip}</button>
             <input ref={fileRef} type="file" multiple hidden onChange={(e) => { sendFiles([...e.target.files]); e.target.value = '' }} />
           </div>

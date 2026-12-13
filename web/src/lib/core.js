@@ -73,6 +73,12 @@ export const STATUS = {
   offline: { label: 'Offline', color: '#80848e' },
 }
 export const displayName = (p) => p?.display_name || p?.username || 'usuário'
+export const isPremium = (p) => !!(p?.premium_forever || (p?.premium_until && new Date(p.premium_until) > new Date()))
+export const steamCover = (id) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`
+export function since(ms) {
+  const m = Math.max(0, Math.floor((Date.now() - ms) / 60000))
+  return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`
+}
 
 // ---------- Upload de imagens e arquivos ----------
 export async function compressImage(file, max = 1600, quality = 0.82) {

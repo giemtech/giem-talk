@@ -53,6 +53,57 @@ async function checkForUpdate() {
 ipcMain.handle('install-update', async (_e, manifest) => {
   try { await installManifest(manifest); return true } catch (e) { console.warn(e); setTimeout(checkForUpdate, 60 * 1000); return false }
 })
+// ---------- Detecção de jogo (igual ao "Jogando..." do Discord) ----------
+const { execFile } = require('child_process')
+const GAMES = {
+  'cs2.exe': ['Counter-Strike 2', 730], 'valorant-win64-shipping.exe': ['VALORANT'], 'league of legends.exe': ['League of Legends'],
+  'dota2.exe': ['Dota 2', 570], 'fortniteclient-win64-shipping.exe': ['Fortnite'], 'gta5.exe': ['GTA V', 271590], 'gta5_enhanced.exe': ['GTA V', 3240220],
+  'rdr2.exe': ['Red Dead Redemption 2', 1174180], 'rocketleague.exe': ['Rocket League', 252950], 'r5apex.exe': ['Apex Legends', 1172470],
+  'r5apex_dx12.exe': ['Apex Legends', 1172470], 'overwatch.exe': ['Overwatch 2', 2357570], 'eldenring.exe': ['ELDEN RING', 1245620],
+  'cod.exe': ['Call of Duty'], 'tslgame.exe': ['PUBG: BATTLEGROUNDS', 578080], 'robloxplayerbeta.exe': ['Roblox'],
+  'fc25.exe': ['EA SPORTS FC 25', 2669320], 'fc26.exe': ['EA SPORTS FC 26', 3405690], 'rainbowsix.exe': ['Rainbow Six Siege', 359550],
+  'rainbowsix_vulkan.exe': ['Rainbow Six Siege', 359550], 'destiny2.exe': ['Destiny 2', 1085660], 'deadbydaylight-win64-shipping.exe': ['Dead by Daylight', 381210],
+  'rustclient.exe': ['Rust', 252490], 'terraria.exe': ['Terraria', 105600], 'stardew valley.exe': ['Stardew Valley', 413150],
+  'witcher3.exe': ['The Witcher 3', 292030], 'cyberpunk2077.exe': ['Cyberpunk 2077', 1091500], 'bg3.exe': ["Baldur's Gate 3", 1086940],
+  'bg3_dx11.exe': ["Baldur's Gate 3", 1086940], 'palworld-win64-shipping.exe': ['Palworld', 1623730], 'helldivers2.exe': ['HELLDIVERS 2', 553850],
+  'marvel-win64-shipping.exe': ['Marvel Rivals', 2767030], 'brawlhalla.exe': ['Brawlhalla', 291550], 'warframe.x64.exe': ['Warframe', 230410],
+  'pathofexile_x64.exe': ['Path of Exile', 238960], 'lostark.exe': ['Lost Ark', 1599340], 'osu!.exe': ['osu!'], 'hearthstone.exe': ['Hearthstone'],
+  'wow.exe': ['World of Warcraft'], 'diablo iv.exe': ['Diablo IV', 2344520], 'sotgame.exe': ['Sea of Thieves', 1172620],
+  'fallguys_client_game.exe': ['Fall Guys', 1097150], 'among us.exe': ['Among Us', 945360], 'valheim.exe': ['Valheim', 892970],
+  'phasmophobia.exe': ['Phasmophobia', 739630], 'discovery.exe': ['THE FINALS', 2073850], 'escapefromtarkov.exe': ['Escape from Tarkov'],
+  'minecraft.windows.exe': ['Minecraft'], 'deadlock.exe': ['Deadlock'], 'thefinals.exe': ['THE FINALS', 2073850], 'pioneergame.exe': ['Arena Breakout: Infinite'],
+}
+let customGames = {}
+let currentGame = null
+let lastProcs = []
+function listProcesses() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve([])
+    execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
+      if (err) return resolve([])
+      resolve([...new Set(out.split(/\r?\n/).map((l) => (l.match(/^"([^"]+)"/) || [])[1]).filter(Boolean).map((x) => x.toLowerCase()))])
+    })
+  })
+}
+async function detectGame() {
+  lastProcs = await listProcesses()
+  let found = null
+  for (const exe of lastProcs) {
+    if (customGames[exe]) { found = { name: customGames[exe], exe }; break }
+    if (GAMES[exe]) { found = { name: GAMES[exe][0], steam: GAMES[exe][1] || null, exe }; break }
+  }
+  if ((found?.exe || null) !== (currentGame?.exe || null)) {
+    currentGame = found ? { ...found, since: Date.now() } : null
+    win?.webContents.send('game', currentGame)
+  }
+}
+ipcMain.handle('get-game', () => currentGame)
+ipcMain.handle('list-processes', async () => {
+  const skip = /^(svchost|system|registry|smss|csrss|wininit|services|lsass|winlogon|fontdrvhost|dwm|explorer|runtimebroker|searchhost|sihost|taskhostw|ctfmon|conhost|dllhost|vubby|msedgewebview2|searchindexer|spoolsv|audiodg|wmiprvse|securityhealth|startmenuexperiencehost|textinputhost|shellexperiencehost|applicationframehost|lockapp|smartscreen|tasklist|backgroundtaskhost|memory compression|idle|secure system)/
+  return (await listProcesses()).filter((p) => p.endsWith('.exe') && !skip.test(p)).sort()
+})
+ipcMain.on('set-custom-games', (_e, map) => { customGames = map && typeof map === 'object' ? map : {}; currentGame = null; detectGame() })
+
 ipcMain.on('apply-update', () => win?.loadFile(path.join(currentWebDir(), 'index.html')))
 ipcMain.handle('app-info', () => ({ shell: app.getVersion(), web: readVersion(currentWebDir()) }))
 ipcMain.on('open-download', () => shell.openExternal('https://github.com/giemtech/giem-talk/blob/main/README.md'))
@@ -70,6 +121,8 @@ function createWindow() {
   win.loadFile(path.join(currentWebDir(), 'index.html'))
   win.webContents.once('did-finish-load', () => setTimeout(checkForUpdate, 4000))
   setInterval(checkForUpdate, 10 * 60 * 1000)
+  setTimeout(detectGame, 3000)
+  setInterval(detectGame, 15 * 1000)
 
   // Links abrem no navegador
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })

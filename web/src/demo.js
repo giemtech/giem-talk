@@ -2,7 +2,7 @@
 const P = (id, username, display_name, extra = {}) => ({ id, username, display_name, banner_color: '#35006F', status: 'online', ...extra })
 export function demoData(hash) {
   const profiles = {
-    me: P('me', 'paulo', 'Paulo', { avatar_url: 'dice:adventurer:paulo', status_message: 'Bora de CS hoje? 🎮', name_color: '#F000D8', bio: 'Torcedor do Furacão 🌪️ e jogador de CS2.' }),
+    me: P('me', 'paulo', 'Paulo', { is_admin: true, premium_forever: true, avatar_url: 'dice:adventurer:paulo', status_message: 'Bora de CS hoje? 🎮', name_color: '#F000D8', bio: 'Torcedor do Furacão 🌪️ e jogador de CS2.' }),
     u1: P('u1', 'felipe', 'Felipe', { avatar_url: 'dice:avataaars:felipe7', status_message: 'só mais uma partida…' }),
     u2: P('u2', 'davi', 'Davi', { avatar_url: 'dice:bigSmile:davi', status_message: 'AFK almoçando 🍔', status: 'ausente' }),
     u3: P('u3', 'edenilson', 'Ede', { avatar_url: 'dice:bottts:ede', name_color: '#60a5fa' }),
@@ -27,7 +27,7 @@ export function demoData(hash) {
   }
   const members = { s1: Object.keys(profiles).map((user_id) => ({ server_id: 's1', user_id })) }
   const presence = {
-    u1: { status: 'online', voice: { room: 'ch_v2' } }, u2: { status: 'ausente' }, u3: { status: 'online', voice: { room: 'ch_v2' } },
+    u1: { status: 'online', voice: { room: 'ch_v2' }, game: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 52 * 60000 } }, u2: { status: 'ausente' }, u3: { status: 'online', voice: { room: 'ch_v2' } },
     u4: { status: 'ocupado' }, u6: { status: 'online', voice: { room: 'ch_v1' } },
   }
   const sticker = (e) => `[[sticker:emoji:${e}]]`
@@ -76,7 +76,7 @@ export function demoData(hash) {
   return {
     me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',
     view: views[hash] || views['#demo'], unread: { c2: 3, d2: 2 }, openProfile: hash === '#demo-perfil',
-    stickers: [], openSettings: hash === '#demo-config',
+    stickers: [], myGame: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 20 * 60000 }, openSettings: hash === '#demo-config',
   }
 }
 

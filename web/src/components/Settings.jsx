@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from './ui'
-import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS } from '../lib/settings'
-import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember } from '../lib/core'
+import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS, THEMES } from '../lib/settings'
+import { Badges } from './ui'
+import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel } from '../lib/core'
 
 function Toggle({ k, label, hint, s }) {
   return (
@@ -31,11 +32,119 @@ function RememberRow() {
 }
 
 const SECTIONS = [
-  ['conta', 'Minha conta'], ['aparencia', 'Aparência'], ['desempenho', 'Desempenho'], ['voz', 'Voz e vídeo'],
+  ['conta', 'Minha conta'], ['aparencia', 'Aparência'], ['atividade', 'Jogos e atividade'], ['desempenho', 'Desempenho'], ['voz', 'Voz e vídeo'],
   ['notificacoes', 'Notificações'], ['privacidade', 'Privacidade'], ['avancado', 'Avançado'],
 ]
+const ACCENTS = ['#7C4DFF', '#5EEAD4', '#F9A8D4', '#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#a3e635']
+const WALLS = [['textura', 'Textura'], ['liso', 'Liso'], ['degrade', 'Degradê'], ['estrelas', 'Estrelas'], ['imagem', 'Minha imagem']]
 
-export default function SettingsScreen({ me, onClose, onLogout, onEditProfile }) {
+function ThemeCard({ id, t, on }) {
+  const v = t.v
+  return (
+    <button className={'theme-card' + (on ? ' on' : '')} onClick={() => setSettings({ theme: id, accent: '', bubbleOut: '' })}>
+      <div className="tc-preview" style={{ background: v.wall }}>
+        <div className="tc-side" style={{ background: v.bg1 }} />
+        <div className="tc-msgs">
+          <i style={{ background: v['bubble-in'] }} /><i className="out" style={{ background: v['bubble-out'] }} /><i style={{ background: v['bubble-in'], width: '45%' }} />
+        </div>
+      </div>
+      <span>{t.name}</span>
+    </button>
+  )
+}
+
+function AdminPanel() {
+  const [tab, setTab] = useState('usuarios')
+  const [users, setUsers] = useState([]), [sugs, setSugs] = useState([]), [stats, setStats] = useState(null), [q, setQ] = useState('')
+  const [err, setErr] = useState('')
+  const load = async () => {
+    const [u, st, sg] = await Promise.all([sb().rpc('admin_users'), sb().rpc('admin_stats'), sb().from('suggestions').select('*').order('created_at', { ascending: false })])
+    if (u.error) return setErr(u.error.message)
+    setUsers(u.data || []); setStats(st.data); setSugs(sg.data || [])
+  }
+  useEffect(() => { load() }, [])
+  const prem = async (id, days, forever) => { const { error } = await sb().rpc('admin_set_premium', { uid: id, days, forever }); error ? alert(error.message) : load() }
+  const unprem = async (id) => { if (confirm('Tirar o Premium deste usuário?')) { await sb().rpc('admin_remove_premium', { uid: id }); load() } }
+  const sugStatus = async (id, status) => { await sb().from('suggestions').update({ status }).eq('id', id); load() }
+  const names = Object.fromEntries(users.map((u) => [u.id, u.display_name || u.username]))
+  const list = users.filter((u) => (u.username + ' ' + (u.display_name || '') + ' ' + (u.email || '')).toLowerCase().includes(q.toLowerCase()))
+  if (err) return <div className="error">{err}</div>
+  return <>
+    {stats && <div className="stats-grid">
+      {[['Usuários', stats.usuarios], ['Premium', stats.premium], ['Servidores', stats.servidores], ['Mensagens', stats.mensagens], ['Mensagens hoje', stats.mensagens_hoje], ['Sugestões novas', stats.sugestoes_novas]]
+        .map(([l, n]) => <div key={l} className="stat"><b>{n}</b><span>{l}</span></div>)}
+    </div>}
+    <div className="seg big"><button className={tab === 'usuarios' ? 'on' : ''} onClick={() => setTab('usuarios')}>Usuários</button>
+      <button className={tab === 'sugestoes' ? 'on' : ''} onClick={() => setTab('sugestoes')}>Sugestões {stats?.sugestoes_novas ? `(${stats.sugestoes_novas})` : ''}</button></div>
+    {tab === 'usuarios' && <>
+      <input placeholder="Procurar por nome, usuário ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} style={{ margin: '10px 0' }} />
+      <div className="admin-list">{list.map((u) => {
+        const p = isPremium(u)
+        return (
+          <div key={u.id} className="admin-row">
+            <div className="ar-info"><b>{u.display_name || u.username} {p && '💎'} {u.is_admin && <span className="adm-tag">ADMIN</span>}</b>
+              <span>@{u.username} · {u.email}</span>
+              <span>Entrou {new Date(u.created_at).toLocaleDateString('pt-BR')} · {u.messages} mensagens{u.last_sign_in_at ? ' · último acesso ' + timeLabel(u.last_sign_in_at) : ''}</span>
+              {p && <span className="prem-info">💎 Premium {u.premium_forever ? 'para sempre' : 'até ' + new Date(u.premium_until).toLocaleDateString('pt-BR')}</span>}
+            </div>
+            <div className="ar-actions">
+              <button className="btn small primary" onClick={() => prem(u.id, 30, false)}>+30 dias</button>
+              <button className="btn small ghost" onClick={() => prem(u.id, 365, false)}>+1 ano</button>
+              <button className="btn small ghost" onClick={() => prem(u.id, 0, true)}>Para sempre</button>
+              {p && <button className="btn small danger" onClick={() => unprem(u.id)}>Tirar</button>}
+            </div>
+          </div>
+        )
+      })}</div>
+    </>}
+    {tab === 'sugestoes' && <div className="admin-list" style={{ marginTop: 10 }}>
+      {!sugs.length && <p className="muted">Nenhuma sugestão ainda. Seus amigos mandam com <b>!sugestao ideia</b> para o Vubby.</p>}
+      {sugs.map((g) => (
+        <div key={g.id} className={'admin-row sug ' + g.status}>
+          <div className="ar-info"><b>💡 {g.content}</b><span>{names[g.user_id] || 'usuário'} · {timeLabel(g.created_at)} · <em>{g.status}</em></span></div>
+          <div className="ar-actions">
+            {g.status === 'nova' && <button className="btn small ghost" onClick={() => sugStatus(g.id, 'lida')}>Marcar lida</button>}
+            {g.status !== 'feita' && <button className="btn small primary" onClick={() => sugStatus(g.id, 'feita')}>Feita ✔</button>}
+            {g.status !== 'descartada' && <button className="btn small danger" onClick={() => sugStatus(g.id, 'descartada')}>Descartar</button>}
+          </div>
+        </div>
+      ))}
+    </div>}
+  </>
+}
+
+function GamesPanel({ s, myGame }) {
+  const [procs, setProcs] = useState(null)
+  const can = isElectron() && !!window.giem.listProcesses
+  const custom = s.customGames || {}
+  const add = (exe) => {
+    const name = prompt(`Nome do jogo para ${exe}:`, exe.replace(/\.exe$/, ''))
+    if (name) { setSettings({ customGames: { ...custom, [exe]: name.trim() } }); setProcs(null) }
+  }
+  return <>
+    <Toggle s={s} k="showGame" label="Mostrar o jogo que estou jogando" hint="Seus amigos veem “Jogando …” embaixo do seu nome, igual ao Discord." />
+    <div className="field-label" style={{ marginTop: 16 }}>Jogo detectado agora</div>
+    {!can ? <p className="muted small">A detecção de jogos funciona no programa de PC a partir da versão 0.6. Baixe a versão nova para ativar.</p>
+      : myGame ? <div className="game-card big"><div className="gc-row">{myGame.steam ? <img src={steamCover(myGame.steam)} alt="" /> : <div className="gc-ico">🎮</div>}
+        <div><b>{myGame.name}</b><span>Jogando {since(myGame.since)}{!s.showGame && ' · oculto para os amigos'}</span></div></div></div>
+      : <p className="muted small">Nenhum jogo aberto. O Vubby reconhece sozinho mais de 50 jogos (CS2, Valorant, LoL, GTA, Fortnite…).</p>}
+    {can && <>
+      <div className="field-label" style={{ marginTop: 16 }}>Jogo não reconhecido?</div>
+      <p className="muted small">Abra o jogo e clique em “Adicionar jogo” para escolher qual programa é ele.</p>
+      <div className="row"><button className="btn ghost" onClick={async () => setProcs(await window.giem.listProcesses())}>➕ Adicionar jogo</button></div>
+      {procs && <div className="proc-list">{procs.map((p) => <button key={p} onClick={() => add(p)}>{p}</button>)}</div>}
+      {Object.keys(custom).length > 0 && <>
+        <div className="field-label" style={{ marginTop: 16 }}>Meus jogos adicionados</div>
+        {Object.entries(custom).map(([exe, name]) => (
+          <div key={exe} className="set-row"><div><b>{name}</b><span>{exe}</span></div>
+            <button className="link danger" onClick={() => { const c = { ...custom }; delete c[exe]; setSettings({ customGames: c }) }}>Remover</button></div>
+        ))}
+      </>}
+    </>}
+  </>
+}
+
+export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, onEditProfile }) {
   const s = useSettings()
   const [tab, setTab] = useState('conta')
   const [copied, setCopied] = useState(false)
@@ -57,6 +166,8 @@ export default function SettingsScreen({ me, onClose, onLogout, onEditProfile })
         <div className="set-nav-inner">
           <div className="set-cat">CONFIGURAÇÕES</div>
           {SECTIONS.map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
+          {me.is_admin && <><div className="set-cat" style={{ marginTop: 12 }}>DONO DO VUBBY</div>
+            <button className={tab === 'admin' ? 'on' : ''} onClick={() => setTab('admin')}>👑 Painel admin</button></>}
           <hr />
           <button className="danger" onClick={onLogout}>Sair da conta</button>
           <div className="set-version">Vubby {__APP_VERSION__}{info ? ` · programa ${info.shell}` : ''}</div>
@@ -69,7 +180,7 @@ export default function SettingsScreen({ me, onClose, onLogout, onEditProfile })
             <h2>Minha conta</h2>
             <div className="acc-card">
               <div className="acc-banner" style={{ background: me.banner_color || '#7C4DFF' }} />
-              <div className="acc-row"><Avatar p={me} size={72} /><div><b style={{ color: me.name_color || undefined }}>{displayName(me)}</b><span>@{me.username}</span></div>
+              <div className="acc-row"><Avatar p={me} size={72} /><div><b style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>@{me.username}{isPremium(me) ? ' · 💎 Premium' : ''}</span></div>
                 <button className="btn primary" onClick={onEditProfile}>Editar perfil</button></div>
             </div>
             <p className="muted small">Avatar, nome de exibição, frase pessoal, cores e bio ficam em “Editar perfil”.</p>
@@ -78,14 +189,42 @@ export default function SettingsScreen({ me, onClose, onLogout, onEditProfile })
 
           {tab === 'aparencia' && <>
             <h2>Aparência</h2>
+            <div className="field-label">Tema</div>
+            <div className="theme-grid">{Object.entries(THEMES).map(([id, t]) => <ThemeCard key={id} id={id} t={t} on={s.theme === id} />)}</div>
+            <div className="field-label" style={{ marginTop: 14 }}>Cor de destaque</div>
+            <div className="swatches">
+              {ACCENTS.map((c) => <button key={c} className={'sw' + (s.accent === c ? ' on' : '')} style={{ background: c }} onClick={() => setSettings({ accent: c })} />)}
+              <input type="color" value={s.accent || THEMES[s.theme]?.v.accent || '#7C4DFF'} onChange={(e) => setSettings({ accent: e.target.value })} />
+              {s.accent && <button className="link" onClick={() => setSettings({ accent: '' })}>Usar a do tema</button>}
+            </div>
+            <div className="field-label" style={{ marginTop: 14 }}>Cor do meu balão de mensagem</div>
+            <div className="swatches">
+              {['#7C4DFF', '#0f766e', '#be3a82', '#2563eb', '#16a34a', '#ea580c', '#dc2626', '#cfe5ff', '#dcf8c6', '#374151'].map((c) =>
+                <button key={c} className={'sw' + (s.bubbleOut === c ? ' on' : '')} style={{ background: c }} onClick={() => setSettings({ bubbleOut: c })} />)}
+              <input type="color" value={s.bubbleOut || THEMES[s.theme]?.v['bubble-out'] || '#7C4DFF'} onChange={(e) => setSettings({ bubbleOut: e.target.value })} />
+              {s.bubbleOut && <button className="link" onClick={() => setSettings({ bubbleOut: '' })}>Usar a do tema</button>}
+            </div>
+            <div className="field-label" style={{ marginTop: 14 }}>Papel de parede das conversas</div>
+            <div className="seg wrap">{WALLS.map(([v, t]) => <button key={v} className={s.wallpaperStyle === v ? 'on' : ''} onClick={() => setSettings({ wallpaperStyle: v })}>{t}</button>)}</div>
+            {s.wallpaperStyle === 'imagem' && <div className="row">
+              <label className="btn ghost">🖼️ Escolher imagem<input type="file" accept="image/*" hidden onChange={async (e) => {
+                const f = e.target.files[0]; if (!f) return
+                if (demo) return setSettings({ wallpaperImage: URL.createObjectURL(f) })
+                try { const up = await uploadFile(me.id, f, 1920); setSettings({ wallpaperImage: up.url }) } catch (x) { alert(x.message) }
+              }} /></label>
+              {s.wallpaperImage && <img className="wall-thumb" src={s.wallpaperImage} alt="" />}
+            </div>}
+            <div className="field-label" style={{ marginTop: 14 }}>Mais opções</div>
             <Toggle s={s} k="compact" label="Modo compacto" hint="Mensagens mais juntas, cabe mais conversa na tela." />
             <div className="set-row">
               <div><b>Tamanho da letra</b><span>Tamanho do texto nas conversas: {s.fontSize}px</span></div>
               <input type="range" min="12" max="20" value={s.fontSize} onChange={(e) => setSettings({ fontSize: +e.target.value })} />
             </div>
-            <Toggle s={s} k="wallpaper" label="Fundo com textura nas conversas" hint="Desligue para um fundo liso." />
             <Toggle s={s} k="animations" label="Animações" hint="Efeitos ao abrir menus, figurinhas e a tela tremendo." />
           </>}
+
+          {tab === 'atividade' && <><h2>Jogos e atividade</h2><GamesPanel s={s} myGame={myGame} /></>}
+          {tab === 'admin' && me.is_admin && <><h2>👑 Painel admin</h2>{demo ? <p className="muted">Painel disponível no app conectado.</p> : <AdminPanel />}</>}
 
           {tab === 'desempenho' && <>
             <h2>Desempenho</h2>

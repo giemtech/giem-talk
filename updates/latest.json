@@ -1,16 +1,16 @@
 {
-  "version": "0.5.0",
-  "dir": "v0.5.0",
+  "version": "0.6.0",
+  "dir": "v0.6.0",
   "minShell": "0.3.0",
-  "notes": "Agora o app se chama Vubby 💜 Visual novo com o mascote.",
+  "notes": "Temas, jogo que você está jogando, botão de chamar atenção no chat e sugestões pelo Vubby.",
   "files": [
     {
-      "path": "assets/index-CcydxGnH.css",
-      "sha256": "3cd3411c1fef8efc7500fb0bdad79bbd0f384731f2e2695d5a51dfbba667a492"
+      "path": "assets/index-BiDYnU3l.js",
+      "sha256": "415122691c33e13b785e3ba414a9d40fa4c3613030c50a1d217b82e3de6a1377"
     },
     {
-      "path": "assets/index-GjYSOf4z.js",
-      "sha256": "f1684c3638eb33f570dd86401f72327cda16d7db1dac05537113ed42dc3060de"
+      "path": "assets/index-kypBIC0K.css",
+      "sha256": "22de29d9a7aa2789b6efbc618a5686f3d6b1ffceac38a320499f19d5e39bcfef"
     },
     {
       "path": "brand/logo.png",
@@ -30,11 +30,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "9f12ea9fafaa4257f8e8805e3ddc9c8d43034f62cbc59767eee69cd90f2d8d3a"
+      "sha256": "7fce55819b8d64079a26843fe80fc13a9546372a1b7f1129f49d0ef1a9a52795"
     },
     {
       "path": "version.json",
-      "sha256": "1ca74bd4bc478f15fd14bea176074894a7a169d54acc3cde5594969d8fee8123"
+      "sha256": "9f2a0f085af1d8d75c044cb7d0b9b45db4e975a2fa9354cfdf62731a791a0899"
     }
   ]
 }
