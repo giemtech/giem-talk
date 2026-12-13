@@ -944,3 +944,43 @@ body.resizing * { pointer-events: none; }
 .hk-key.set { border-style: solid; color: var(--text); background: var(--bg3); }
 .hk-key.rec { border-color: var(--accent); color: var(--accent); animation: frpulse 1s infinite; }
 .hk-msg { color: #f59e0b; font-size: 13px; }
+
+/* ===== Mural "Procurando time" ===== */
+.lfg-ch { font-weight: 700; color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 8%, transparent); margin-bottom: 6px; }
+.lfg-ch span { margin-left: 4px; }
+.lfg { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
+.lfg-head .ch-ico.round { font-size: 26px; }
+.lfg-list { flex: 1; overflow-y: auto; padding: 18px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-content: start; }
+.lfg-card { background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 20px color-mix(in srgb, #3b1d8f 8%, transparent); }
+.lfg-card.mine { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.lfg-card.full { opacity: .75; }
+.lfg-top { display: flex; align-items: center; gap: 10px; }
+.lfg-who { flex: 1; min-width: 0; display: flex; flex-direction: column; } .lfg-who span { font-size: 12px; color: var(--muted); }
+.lfg-when { font-size: 12.5px; font-weight: 800; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.lfg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.lfg-tags span { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: var(--bg3); color: var(--muted); }
+.lfg-tags .lfg-game { background: #f59e0b; color: #1a1205; }
+.lfg-tags .lfg-mode { background: var(--accent); color: #fff; }
+.lfg-tags .lfg-rank { background: color-mix(in srgb, var(--rc) 22%, transparent); color: color-mix(in srgb, var(--rc) 75%, var(--text)); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); }
+.lfg-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lfg-slots { display: flex; align-items: center; gap: 4px; }
+.lfg-slots em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.lfg-empty { width: 30px; height: 30px; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; color: var(--faint); font-weight: 800; }
+.lfg-actions { display: flex; gap: 6px; }
+.lfg-empty-board { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); }
+.lfg-empty-board div { font-size: 54px; } .lfg-empty-board b { color: var(--text); font-size: 17px; }
+.lfg-form { width: min(520px, 94vw); max-height: 90vh; overflow-y: auto; background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 22px; box-shadow: 0 24px 70px #000a; display: flex; flex-direction: column; gap: 8px; }
+.lfg-form h3 { margin: 0 0 4px; }
+.lf-sec { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 8px; }
+.lf-sec small { text-transform: none; font-weight: 500; letter-spacing: 0; color: var(--faint); margin-left: 6px; }
+.seg.wrap { flex-wrap: wrap; } .seg input[type=time] { background: var(--bg1); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 4px 8px; margin-left: 6px; }
+.lf-ranks { display: flex; flex-wrap: wrap; gap: 6px; }
+.lf-ranks button { padding: 6px 11px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--bg1); color: var(--muted); border: 1.5px solid var(--line); }
+.lf-ranks button.on { background: color-mix(in srgb, var(--rc) 25%, transparent); border-color: var(--rc); color: var(--text); }
+.lfg-form select { background: var(--bg1); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.lf-check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 6px; }
+/* Avisos no canto */
+.toasts { position: fixed; right: 18px; bottom: 18px; z-index: 150; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, 92vw); }
+.toast-card { display: flex; align-items: center; gap: 10px; background: var(--bg2); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; padding: 10px 10px 10px 14px; box-shadow: 0 12px 34px #0006; font-size: 13.5px; animation: spin-in .2s ease-out; }
+.toast-card span { flex: 1; }
+.lf-check input { width: 18px !important; height: 18px; flex: none; margin: 0; } .lf-check { justify-content: flex-start; }

@@ -205,6 +205,15 @@ export const SPECIAL = {
   move: (gid, cell) => `[[move:${gid}:${cell}]]`, // jogada (fica escondida na conversa)
 }
 // Animações em tela cheia  [id, nome, emoji principal, partículas, estilo]
+// Mural "Procurando time" (CS2)
+export const LFG_MODES = [['premier', 'Premier'], ['competitivo', 'Competitivo'], ['wingman', 'Wingman'], ['faceit', 'FACEIT'], ['casual', 'Casual']]
+const PREMIER = [['Cinza', '#9ca3af'], ['Azul-claro', '#7dd3fc'], ['Azul', '#3b82f6'], ['Roxo', '#a855f7'], ['Rosa', '#ec4899'], ['Vermelho', '#ef4444'], ['Amarelo', '#facc15']]
+const COMP = [['Prata', '#b8c2cc'], ['Ouro', '#f5c542'], ['AK', '#60a5fa'], ['Xerife', '#38bdf8'], ['Águia', '#a78bfa'], ['Supremo', '#f472b6'], ['Global', '#facc15']]
+const FACEIT = Array.from({ length: 10 }, (_, i) => [`Nível ${i + 1}`, i < 1 ? '#e5e7eb' : i < 3 ? '#22c55e' : i < 7 ? '#facc15' : i < 9 ? '#f97316' : '#ef4444'])
+export const lfgRanks = (mode) => (mode === 'premier' ? PREMIER : mode === 'faceit' ? FACEIT : mode === 'casual' ? [] : COMP)
+export const lfgWhen = (p) => (!p.when_at ? 'Agora' : new Date(p.when_at).toDateString() === new Date().toDateString() ? 'Hoje ' + new Date(p.when_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : new Date(p.when_at).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }))
+export const lfgTitle = (p) => { const r = lfgRanks(p.mode); const m = LFG_MODES.find((x) => x[0] === p.mode)?.[1]; return r.length ? `${m} · ${r[p.rank_min]?.[0]}${p.rank_max !== p.rank_min ? ' a ' + r[p.rank_max]?.[0] : ''}` : m }
+
 // Atalhos de teclado
 export const HOTKEY_ACTIONS = [
   ['mute', '🎙️ Ligar / desligar o microfone'],

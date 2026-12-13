@@ -4,9 +4,10 @@ import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen, { PremiumInfo } from './Settings'
+import LfgBoard from './Lfg'
 import Friends from './Friends'
 import { useSettings, getSettings, setPremium, setSettings } from '../lib/settings'
-import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS, keyToAccel } from '../lib/core'
+import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS, keyToAccel, lfgTitle, lfgWhen } from '../lib/core'
 
 export default function Main({ session, demo }) {
   const uid = demo ? demo.me.id : session.user.id
@@ -29,6 +30,9 @@ export default function Main({ session, demo }) {
   const [myStickers, setMyStickers] = useState(demo?.stickers || [])
   const [myEmotes, setMyEmotes] = useState([])
   const [premAsk, setPremAsk] = useState(false)
+  const [toasts, setToasts] = useState([])
+  const pushToast = (t) => { const id = Math.random(); setToasts((l) => [...l.slice(-2), { ...t, id }]); setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), 9000) }
+  const profilesRef = useRef({})
   // ---------- Atalhos de teclado ----------
   const hk = useRef({})
   const runHotkey = (action) => {
@@ -142,6 +146,19 @@ export default function Main({ session, demo }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, ({ new: p }) => p?.id && setProfiles((m) => ({ ...m, [p.id]: p })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, () => loadServers())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'app_releases' }, ({ new: r }) => handleRelease(r))
+      // mural "Procurando time": aviso de time novo e de gente entrando no seu time
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lfg_posts' }, ({ new: p }) => {
+        if (p.author_id === uid || getSettings().lfgAlerts === false) return
+        sounds.join()
+        pushToast({ text: `🎯 ${displayName(profilesRef.current[p.author_id])} está montando time: ${lfgTitle(p)} · ${lfgWhen(p)}`, action: 'Ver', go: { server: p.server_id, lfg: true } })
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lfg_joins' }, async ({ new: j }) => {
+        if (j.user_id === uid) return
+        const { data: p } = await sb().from('lfg_posts').select('author_id, server_id, slots').eq('id', j.post_id).maybeSingle()
+        if (p?.author_id !== uid) return
+        sounds.message()
+        pushToast({ text: `✅ ${displayName(profilesRef.current[j.user_id])} entrou no seu time!`, action: 'Ver', go: { server: p.server_id, lfg: true } })
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'read_state' }, ({ new: r }) => r?.user_id && listeners.current.forEach((fn) => fn({ ...r, __read: true })))
       .subscribe()
 
@@ -343,7 +360,9 @@ export default function Main({ session, demo }) {
     ...dms.map((d) => { const o = profiles[d.user_a === uid ? d.user_b : d.user_a]; return o && !o.is_bot ? { kind: 'dm_id', id: d.id, label: displayName(o), sub: 'Conversa', p: o } : null }).filter(Boolean),
   ]
   const shareTo = async (t, content) => { if (!demo) { const { error } = await sb().from('messages').insert({ [t.kind]: t.id, author_id: uid, content }); if (error) return alert(error.message) } }
+  const lfgOpen = view.lfg && server
   const channelBlocks = (<>
+              <button className={'ch lfg-ch' + (view.lfg ? ' active' : '')} onClick={() => setView({ server: server.id, lfg: true })}>🎯<span>Procurando time</span></button>
               <div className="cat">CANAIS DE TEXTO</div>
               {sChannels.filter((c) => c.type === 'text').map((c) => (
                 <button key={c.id} className={'ch' + (view.channel === c.id ? ' active' : '') + (unread[c.id] ? ' unread' : '')} onClick={() => setView({ server: server.id, channel: c.id })}>
@@ -370,6 +389,7 @@ export default function Main({ session, demo }) {
               })}
   </>)
   const nv = settings.layout !== 'classico'
+  profilesRef.current = profiles
   hk.current = { voice, deafened, leave: leaveVoice }
   useEffect(() => {
     window.giem?.setHotkeys?.(settings.hotkeys || {})
@@ -556,7 +576,10 @@ export default function Main({ session, demo }) {
 
       {/* Área principal */}
       <main className="content">
-        {view.friends && view.server === 'home' ? (
+        {lfgOpen ? (
+          <LfgBoard key={server.id} server={server} me={me} profiles={profiles} demo={demo} voiceChannels={sChannels.filter((c) => c.type === 'voice')}
+            onJoinRoom={(room, title, back) => joinVoice(room, title, back)} />
+        ) : view.friends && view.server === 'home' ? (
           <Friends me={me} friends={friends} profiles={profiles} statusOf={statusOf} gameOf={gameOf} demo={demo}
             onMessage={openDmWith} onChanged={() => { loadFriends(); loadProfiles() }} />
         ) : channel?.type === 'voice' ? (
@@ -611,6 +634,11 @@ export default function Main({ session, demo }) {
         onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)} />}
       <ScreenPicker />
       <WinkOverlay />
+      <div className="toasts">{toasts.map((t) => (
+        <div key={t.id} className="toast-card"><span>{t.text}</span>
+          {t.go && <button className="btn primary small" onClick={() => { setView(t.go); setSideTab('servidores'); setToasts((l) => l.filter((x) => x.id !== t.id)) }}>{t.action}</button>}
+          <button className="icon-btn" onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))}>✕</button></div>
+      ))}</div>
       {premAsk && <PremiumInfo onClose={() => setPremAsk(false)} />}
       <UpdateBanner />
     </div>

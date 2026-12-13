@@ -12,6 +12,7 @@ export const DEFAULTS = {
   compact: false,
   msgStyle: 'auto',
   showMembers: true,
+  lfgAlerts: true,
   hotkeys: {},          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
   fontSize: 15,
   wallpaper: true,

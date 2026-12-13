@@ -1,4 +1,4 @@
-// Giem Talk - função "livekit-token" (Supabase Edge Function)
+// Vubby - função "livekit-token" (Supabase Edge Function)
 // Gera a "senha" temporária para entrar numa sala de voz/vídeo,
 // só para quem está logado e faz parte do servidor ou da conversa.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -32,6 +32,10 @@ Deno.serve(async (req) => {
     } else if (kind === "dm") {
       const { data } = await supabase.from("dms").select("id").eq("id", id).maybeSingle();
       if (!data) return json({ error: "Sem acesso a essa conversa" }, 403);
+    } else if (kind === "lfg") {
+      // sala do time montado no mural "Procurando time": só quem montou ou entrou no time
+      const { data } = await supabase.rpc("lfg_in", { pid: id });
+      if (!data) return json({ error: "Você não está nesse time" }, 403);
     } else {
       return json({ error: "Sala inválida" }, 400);
     }

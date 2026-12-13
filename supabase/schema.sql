@@ -268,3 +268,5 @@ create extension if not exists http with schema extensions; -- usado para public
 
 -- v0.9.1: emoticons, grupos de amigos, fixar, tópicos
 -- (ver migrações emotes_groups_unread_moves, premium_check_emotes_groups e pins_and_threads no Supabase)
+
+-- v0.9.9: mural "Procurando time" (tabelas lfg_posts e lfg_joins; ver migrações lfg_board, lfg_voice_channel e lfg_voice_channel_check)

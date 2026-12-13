@@ -383,6 +383,7 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
               ))}
             </Locked>
             <Toggle s={s} k="desktopNotif" label="Notificações no computador" hint="Aviso no canto da tela quando chega mensagem privada com o app minimizado." />
+            <Toggle s={s} k="lfgAlerts" label="Avisos de “Procurando time”" hint="Avisa quando alguém do servidor monta um time e quando alguém entra no seu." />
             <Toggle s={s} k="nudgeShake" label="Tremer a janela ao receber “chamar atenção”" locked={!prem} onAsk={ask} />
           </>}
 

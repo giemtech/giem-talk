@@ -1,16 +1,16 @@
 {
-  "version": "0.9.8",
-  "dir": "v0.9.8",
+  "version": "0.9.9",
+  "dir": "v0.9.9",
   "minShell": "0.3.0",
-  "notes": "Atalhos de teclado para microfone, fone e sair da voz.",
+  "notes": "Mural Procurando time: convites com modo, rank, vagas e horário, e quem aceita entra direto na sala de voz.",
   "files": [
     {
-      "path": "assets/index-7UK8LCz8.css",
-      "sha256": "68729fb32130c2e1d2c8643c1f74cbaf2a45d10a5e8d4676b71227588014a614"
+      "path": "assets/index-CIZF5KAf.css",
+      "sha256": "0cb122f717a799edcc3542b94d5c4302bdc001c6ffb8fa111e3ac145476dce79"
     },
     {
-      "path": "assets/index-BAklHw25.js",
-      "sha256": "f5f950b2ee08f1570081681838170757fa6b1861a660732663d1708109b38441"
+      "path": "assets/index-D9q3sZAk.js",
+      "sha256": "81d197f1fb79a0833ade1cf25c10bbb0f59274761813723fa12df4c0c397d267"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "bc1dc1fc710dc77022f9c9e2d8983e00286a5d7e70d88e56aaa7f6a6417477a4"
+      "sha256": "446fab8a91cdb4e9e44bf282297d7fd91d1f5e8e48fe988aed1f5761cdf78ad3"
     },
     {
       "path": "version.json",
-      "sha256": "cdcc9f442cefb0029cb573fcc5f82f20b725a361e011fd0d36683c81fe078714"
+      "sha256": "406b526990d0b7fb053d68c872749da42fd95b89850b4959cd6caa4dbf2c9bc9"
     }
   ]
 }
