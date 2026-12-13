@@ -33,5 +33,7 @@ contextBridge.exposeInMainWorld('giem', {
   clipDelete: (id) => ipcRenderer.invoke('clip-delete', id),
   clipRead: (id) => ipcRenderer.invoke('clip-read', id),
   clipsFolder: (id) => ipcRenderer.send('clips-folder', id),
+  clipFx: (id, opts) => ipcRenderer.invoke('clip-fx', id, opts),
+  onClipFx: (cb) => { ipcRenderer.removeAllListeners('clip-fx-progress'); ipcRenderer.on('clip-fx-progress', (_e, d) => cb(d)) },
   onClip: (cb) => { ipcRenderer.removeAllListeners('clip-saved'); ipcRenderer.on('clip-saved', (_e, c) => cb(c)) },
 })

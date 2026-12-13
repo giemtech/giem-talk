@@ -1137,3 +1137,12 @@ body.resizing * { pointer-events: none; }
 .clip-card.gone { padding: 10px 12px; color: var(--muted); font-size: 13px; }
 .clips-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; } .clips-top .seg { margin-right: auto; }
 .clips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; max-height: 60vh; overflow-y: auto; }
+.game-score { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font-weight: 800; font-size: .92em; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); white-space: nowrap; flex-shrink: 0; }
+.nv-phrase .game-line { white-space: normal; display: inline; line-height: 1.35; }
+.nv-phrase { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; }
+.fx-progress { position: relative; margin: 8px 10px 0; height: 22px; border-radius: 8px; background: var(--bg1); overflow: hidden; }
+.fx-progress div { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7c4dff, #f472b6); transition: width .3s; }
+.fx-progress span { position: relative; font-size: 11.5px; font-weight: 700; line-height: 22px; padding-left: 8px; color: var(--text); }
+.fx-progress div { opacity: .55; }
+.btn.fx-btn { background: linear-gradient(90deg, #7c4dff, #f472b6); color: #fff; }
+.clip-card.fx { border-color: #f472b6; }

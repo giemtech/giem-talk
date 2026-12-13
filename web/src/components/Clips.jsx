@@ -13,7 +13,7 @@ const when = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', mo
 export async function shareClip(clip, target, me) {
   const r = await window.giem.clipRead(clip.id)
   if (!r) throw new Error('O clipe não está mais no computador.')
-  const limit = uploadLimitMB(me)
+  const limit = isPremium(me) ? 50 : uploadLimitMB(me) // clipes do VUBBY+ podem ter até 50 MB
   if (r.bytes.length > limit * 1048576) throw new Error(`O clipe tem ${fmtSize(r.bytes.length)} e o limite de envio é ${limit} MB.`)
   const file = new File([r.bytes], r.name, { type: r.mime })
   const up = await uploadFile(me.id, file, 0, { limitMB: limit })
@@ -40,17 +40,33 @@ function ShareMenu({ clip, me, targets, onClose }) {
 }
 
 // Um clipe com o vídeo e os botões (guardar, apagar, compartilhar)
-export function ClipCard({ clip, me, targets, onChange, compact }) {
-  const [share, setShare] = useState(false)
+export function ClipCard({ clip, me, targets, onChange, onAdd, compact }) {
+  const [share, setShare] = useState(false), [fx, setFx] = useState(null), [fxErr, setFxErr] = useState('')
+  useEffect(() => {
+    if (fx === null) return
+    const h = (e) => setFx(e.detail)
+    window.addEventListener('vubby-fx-' + clip.id, h); return () => window.removeEventListener('vubby-fx-' + clip.id, h)
+  }, [fx === null])
   if (clip.gone) return <div className={'clip-card gone' + (compact ? ' compact' : '')}><span>🗑️ {clip.label} — apagado</span></div>
   const keep = async () => { await window.giem.clipKeep(clip.id); onChange?.({ ...clip, kept: true }) }
   const del = async () => { if (!confirm(`Apagar o clipe “${clip.label}”?`)) return; await window.giem.clipDelete(clip.id); onChange?.({ ...clip, gone: true }) }
+  const epic = async () => {
+    if (!window.giem.clipFx) return setFxErr('Baixe o programa novo do Vubby para usar os efeitos.')
+    setFxErr(''); setFx(0)
+    const part = clip.label.split('·').slice(1).join('·').trim()
+    const r = await (window.__vubbyFx || window.giem.clipFx)(clip.id, { sub: [part, clip.gameName, '@' + me.username].filter(Boolean).join(' · '), user: me.username })
+    setFx(null)
+    if (r?.error) setFxErr(r.error); else if (r?.clip) { onAdd?.(r.clip); if (!clip.kept) keep() }
+  }
   return (
-    <div className={'clip-card' + (compact ? ' compact' : '') + (clip.kept ? ' kept' : '')}>
+    <div className={'clip-card' + (compact ? ' compact' : '') + (clip.kept ? ' kept' : '') + (clip.fx ? ' fx' : '')}>
       <video src={clipSrc(clip.id)} controls preload="metadata" />
       <div className="clip-info"><b>🎬 {clip.label}</b><span>{[clip.gameName, clip.dur ? clip.dur + 's' : null, clip.size ? fmtSize(clip.size) : null, clip.at ? when(clip.at) : null].filter(Boolean).join(' · ')}</span></div>
+      {fx !== null && <div className="fx-progress"><div style={{ width: Math.round((fx || 0) * 100) + '%' }} /><span>✨ Aplicando efeitos… {Math.round((fx || 0) * 100)}% (leva o tempo do vídeo)</span></div>}
+      {fxErr && <div className="error small">{fxErr}</div>}
       <div className="clip-actions">
         {clip.kept ? <span className="clip-kept">⭐ Guardado</span> : <button className="btn small primary" onClick={keep}>⭐ Guardar</button>}
+        {!clip.fx && <button className="btn small fx-btn" disabled={fx !== null} onClick={epic}>✨ Deixar épico</button>}
         <button className="btn small ghost" onClick={() => setShare(true)}>📤 Compartilhar</button>
         <button className="btn small ghost" title="Mostrar na pasta" onClick={() => window.giem.clipsFolder(clip.id)}>📁</button>
         <button className="btn small ghost" title="Apagar" onClick={del}>🗑️</button>
@@ -58,6 +74,14 @@ export function ClipCard({ clip, me, targets, onChange, compact }) {
       {share && <ShareMenu clip={clip} me={me} targets={targets} onClose={() => setShare(false)} />}
     </div>
   )
+}
+
+// progresso dos efeitos (vem do programa) → avisa o cartão do clipe certo
+if (typeof window !== 'undefined' && window.giem?.onClipFx) {
+  let cur = null
+  window.giem.onClipFx((d) => { if (cur) window.dispatchEvent(new CustomEvent('vubby-fx-' + cur, { detail: d.p })) })
+  const orig = window.giem.clipFx
+  window.__vubbyFx = (id, opts) => { cur = id; return orig(id, opts).finally(() => { cur = null }) }
 }
 
 // Clipes que vieram junto com o resumo da partida (mensagem do bot)
@@ -76,7 +100,8 @@ export function MatchClips({ clips, me, targets }) {
   return (
     <div className="match-clips">
       <div className="mclips-head"><b>🎬 Suas melhores jogadas</b><span>{pending ? 'Escolha quais quer guardar. As que não guardar somem em 7 dias.' : 'Tudo escolhido!'}</span></div>
-      {state.map((c, i) => <ClipCard key={c.id} clip={c} me={me} targets={targets} compact onChange={(n) => setState((l) => l.map((x, j) => (j === i ? n : x)))} />)}
+      {state.map((c, i) => <ClipCard key={c.id} clip={c} me={me} targets={targets} compact onChange={(n) => setState((l) => l.map((x, j) => (j === i ? n : x)))}
+        onAdd={(n) => setState((l) => [...l.slice(0, i + 1), n, ...l.slice(i + 1)])} />)}
     </div>
   )
 }
@@ -101,7 +126,7 @@ export function ClipsGallery({ me, targets, onClose }) {
         {msg && <p className="muted small">{msg}</p>}
         {list === null ? <div className="loader small" /> : !shown.length
           ? <p className="muted">Nenhum clipe ainda. Jogue com o Vubby aberto: as jogadas boas (3 ou mais abates) são gravadas sozinhas, ou use o atalho “Salvar clipe”.</p>
-          : <div className="clips-grid">{shown.map((c) => <ClipCard key={c.id} clip={c} me={me} targets={targets} onChange={(n) => setList((l) => (n.gone ? l.filter((x) => x.id !== n.id) : l.map((x) => (x.id === n.id ? n : x))))} />)}</div>}
+          : <div className="clips-grid">{shown.map((c) => <ClipCard key={c.id} clip={c} me={me} targets={targets} onChange={(n) => setList((l) => (n.gone ? l.filter((x) => x.id !== n.id) : l.map((x) => (x.id === n.id ? n : x))))} onAdd={(n) => setList((l) => [n, ...l])} />)}</div>}
         <p className="muted small">Os vídeos ficam no seu computador, na pasta Vídeos → Vubby Clipes. Jogadas não guardadas são apagadas depois de 7 dias.</p>
       </>}
     </Modal>

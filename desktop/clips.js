@@ -21,7 +21,8 @@ module.exports = function createClips({ send, dir, indexFile }) {
   })
   persist()
 
-  let cfg = { on: false, auto: true }
+  const QUALITY = { alta: { w: 1920, h: 1080, fps: 60, bitrate: 9_000_000 }, media: { w: 1920, h: 1080, fps: 30, bitrate: 6_000_000 }, leve: { w: 1280, h: 720, fps: 30, bitrate: 3_000_000 } }
+  let cfg = { on: false, auto: true, quality: 'alta' }, recQuality = null
   let game = null, rec = null, recording = false, lastSave = 0, pend = null
   const waiting = new Map()
 
@@ -29,6 +30,7 @@ module.exports = function createClips({ send, dir, indexFile }) {
     if (rec && !rec.isDestroyed()) return rec
     rec = new BrowserWindow({ show: false, width: 320, height: 200, skipTaskbar: true,
       webPreferences: { preload: path.join(__dirname, 'recorder-preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } })
+    rec.webContents.setAudioMuted(true)
     rec.loadFile(path.join(__dirname, 'recorder.html'))
     rec.on('closed', () => { rec = null; recording = false })
     return rec
@@ -43,10 +45,12 @@ module.exports = function createClips({ send, dir, indexFile }) {
   }
   async function refresh() {
     const want = cfg.on && !!game
+    if (want && recording && recQuality !== cfg.quality) { rec?.webContents.send('rec-cmd', { cmd: 'stop' }); recording = false } // trocou a qualidade: recomeça
     if (want && !recording) {
       const id = await sourceId().catch(() => null); if (!id) return
       const w = ensureRecorder()
-      const go = () => w.webContents.send('rec-cmd', { cmd: 'start', sourceId: id, opts: { bitrate: 3_000_000 } })
+      recQuality = cfg.quality
+      const go = () => w.webContents.send('rec-cmd', { cmd: 'start', sourceId: id, opts: QUALITY[cfg.quality] || QUALITY.alta })
       if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go()
       recording = true
     } else if (!want && recording) {
@@ -74,6 +78,47 @@ module.exports = function createClips({ send, dir, indexFile }) {
     return clip
   }
 
+  function addClip(bytes, mime, meta) {
+    fs.mkdirSync(dir, { recursive: true })
+    const ext = /mp4/.test(mime) ? 'mp4' : 'webm', at = new Date()
+    const name = `${slug(meta.gameName || meta.game)}_${at.toISOString().slice(0, 19).replace(/[T:]/g, '-')}_${slug(meta.label)}.${ext}`
+    const file = path.join(dir, name)
+    fs.writeFileSync(file, Buffer.from(bytes))
+    const clip = { id: crypto.randomUUID(), file, name, mime, size: bytes.length, dur: meta.dur, label: meta.label, game: meta.game || null, gameName: meta.gameName || null,
+      at: at.toISOString(), kept: true, auto: false, attached: true, fx: !!meta.fx }
+    list.unshift(clip); persist()
+    return clip
+  }
+
+  // Efeitos ("Deixar épico"): numa janela escondida, refaz o vídeo com abertura, câmera lenta, flash e marca do Vubby
+  let editor = null, fxBusy = false
+  const fxWait = new Map()
+  ipcMain.on('fx-progress', (_e, id, p) => send('clip-fx-progress', { id, p }))
+  ipcMain.on('fx-done', (_e, id, data) => { const w = fxWait.get(id); if (w) { fxWait.delete(id); w(data) } })
+  async function fx(id, opts = {}) {
+    const c = list.find((x) => x.id === id)
+    if (!c || !fs.existsSync(c.file)) return { error: 'Clipe não encontrado' }
+    if (fxBusy) return { error: 'Já tem um clipe sendo editado. Espere terminar.' }
+    fxBusy = true
+    try {
+      if (!editor || editor.isDestroyed()) {
+        editor = new BrowserWindow({ show: false, width: 640, height: 360, skipTaskbar: true,
+          webPreferences: { preload: path.join(__dirname, 'editor-preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } })
+        editor.webContents.setAudioMuted(true)
+        await editor.loadFile(path.join(__dirname, 'editor.html'))
+      }
+      const jobId = crypto.randomUUID()
+      const out = await new Promise((res) => {
+        fxWait.set(jobId, res)
+        editor.webContents.send('fx-job', { id: jobId, bytes: fs.readFileSync(c.file), mime: c.mime, title: opts.title || c.label.split('·')[0].trim().toUpperCase(), sub: opts.sub || '', user: opts.user || '', bitrate: 10_000_000 })
+        setTimeout(() => { if (fxWait.has(jobId)) { fxWait.delete(jobId); res({ error: 'Demorou demais para editar.' }) } }, 5 * 60e3)
+      })
+      if (!out || out.error || !out.bytes?.length) return { error: out?.error || 'Não deu para aplicar os efeitos.' }
+      const n = addClip(out.bytes, out.mime, { label: c.label.split(' ✨')[0] + ' ✨', dur: out.dur, game: c.game, gameName: c.gameName, fx: true })
+      return { clip: pub(n) }
+    } finally { fxBusy = false }
+  }
+
   // jogada boa detectada: espera uns segundos (pega o final da jogada) e junta abates seguidos num clipe só
   function highlight({ gameKey, label, score = 0 }) {
     if (!cfg.on || !cfg.auto) return
@@ -90,9 +135,10 @@ module.exports = function createClips({ send, dir, indexFile }) {
     return out.reverse().map((c) => ({ id: c.id, label: c.label, dur: c.dur }))
   }
 
-  const pub = (c) => ({ id: c.id, name: c.name, label: c.label, dur: c.dur, size: c.size, mime: c.mime, game: c.game, gameName: c.gameName, at: c.at, kept: c.kept, auto: c.auto })
+  const pub = (c) => ({ id: c.id, name: c.name, label: c.label, dur: c.dur, size: c.size, mime: c.mime, game: c.game, gameName: c.gameName, at: c.at, kept: c.kept, auto: c.auto, fx: !!c.fx })
   ipcMain.on('clips-config', (_e, c) => { cfg = { ...cfg, ...c }; refresh() })
   ipcMain.handle('clips-list', () => list.map(pub))
+  ipcMain.handle('clip-fx', (_e, id, opts) => fx(id, opts))
   ipcMain.handle('clip-save', () => save({ label: 'Clipe', gameKey: game?.key, manual: true }).then((c) => (c ? pub(c) : null)))
   ipcMain.handle('clip-keep', (_e, id) => { const c = list.find((x) => x.id === id); if (c) { c.kept = true; persist() } return !!c })
   ipcMain.handle('clip-delete', (_e, id) => {

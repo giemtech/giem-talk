@@ -7,13 +7,14 @@
 // Ao salvar, entrega o gravador mais antigo inteiro (20–40 s) e começa outro na hora.
 const ROTATE = 20000, LIFE = 40000
 let stream = null, recs = [], timer = null, mime = '', cfg = {}
-const pickMime = () => ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+// H.264 primeiro (usa a placa de vídeo, não pesa no jogo); VP8 antes do VP9 porque é bem mais leve
+const pickMime = () => ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
   .find((t) => { try { return MediaRecorder.isTypeSupported(t) } catch { return false } }) || ''
 
 function newRec() {
   if (!stream) return
   const r = { chunks: [], startedAt: Date.now(), keep: false }
-  try { r.rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: cfg.bitrate || 3_000_000, audioBitsPerSecond: 128_000 } : undefined) }
+  try { r.rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: cfg.bitrate || 3_000_000, audioBitsPerSecond: 160_000 } : undefined) }
   catch (e) { vubbyRec.log('MediaRecorder: ' + e.message); return }
   r.rec.ondataavailable = (e) => { if (e.data && e.data.size) r.chunks.push(e.data) }
   r.rec.start(1000)
@@ -27,9 +28,10 @@ function rotate() {
 }
 async function start(sourceId, opts) {
   stop(); cfg = opts || {}
-  const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxWidth: 1280, maxHeight: 720, maxFrameRate: 30 } }
+  const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxWidth: cfg.w || 1920, maxHeight: cfg.h || 1080, maxFrameRate: cfg.fps || 60, minFrameRate: Math.min(30, cfg.fps || 60) } }
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'desktop' } }, video }) }
   catch { try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video }) } catch (e) { vubbyRec.log('captura: ' + e.message); stream = null; return false } }
+  stream.getVideoTracks().forEach((t) => { try { t.contentHint = 'motion' } catch { /* */ } })
   mime = pickMime()
   newRec()
   timer = setInterval(rotate, ROTATE)

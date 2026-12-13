@@ -444,6 +444,8 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
             <p className="muted small" style={{ margin: '0 0 8px' }}>{isElectron() ? 'Com um jogo aberto, o Vubby guarda sempre os últimos ~30 segundos da tela. Quando você faz 3 ou mais abates (CS2, Dota 2 e LoL), ele salva sozinho e o bot te manda no fim da partida para escolher o que guardar.' : 'Funciona no programa de PC do Vubby.'}</p>
             <Locked locked={!prem} onAsk={ask}>
               <Toggle s={s} k="clips" label="Ligar os clipes" hint="Grava a tela só enquanto um jogo está aberto. Usa um pouco de processador; se o PC pesar, desligue aqui." />
+              <Choice s={s} k="clipsQuality" label="Qualidade dos clipes" hint="Alta usa a placa de vídeo e quase não pesa no jogo. Se travar, escolha Média ou Leve."
+                options={[['alta', '1080p 60fps'], ['media', '1080p 30fps'], ['leve', '720p 30fps']]} />
               <Toggle s={s} k="clipsAuto" label="Salvar jogadas boas sozinho" hint="Triple kill, quadra, ACE, rampage, pentakill… Desligado, só salva quando você apertar o atalho “Salvar clipe” (em Atalhos)." />
               {isElectron() && window.giem?.clipsList && <div className="row"><button className="btn ghost" onClick={() => window.dispatchEvent(new CustomEvent('vubby-open-clips'))}>🎬 Ver meus clipes</button></div>}
               {isElectron() && !window.giem?.clipsList && <p className="muted small">Baixe o programa novo do Vubby (versão 0.9.11 ou mais nova) para usar os clipes.</p>}

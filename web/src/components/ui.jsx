@@ -52,7 +52,10 @@ export function GameLine({ game, short }) {
   if (!game) return null
   if (game.kind === 'music') return <span className="game-line music-line"><i className="music-ico">♫</i> {short ? '' : 'Ouvindo '}<b>{game.name}</b></span>
   const nm = game.detail ? game.name.replace(/^Counter-Strike 2$/i, 'CS2') : game.name
-  return <span className="game-line"><GameIcon game={game} size={14} /> {short ? '' : 'Jogando '}<b>{nm}</b>{game.detail && <span className="game-detail"> · {game.detail}</span>}</span>
+  // placar primeiro (nunca fica cortado), depois mapa/herói
+  const sc = game.detail?.match(/(\d+)\s*x\s*(\d+)/)
+  const rest = sc ? game.detail.replace(sc[0], '').replace(/^\s*·\s*|\s*·\s*$/g, '').replace(/\s*·\s*·\s*/g, ' · ') : game.detail
+  return <span className="game-line"><GameIcon game={game} size={14} /> {short ? '' : 'Jogando '}<b>{nm}</b>{sc && <span className="game-score">{sc[1]} x {sc[2]}</span>}{rest && <span className="game-detail"> · {rest}</span>}</span>
 }
 
 export function GameCard({ game }) {

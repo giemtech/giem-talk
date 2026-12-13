@@ -1,16 +1,16 @@
 {
-  "version": "1.2.0",
-  "dir": "v1.2.0",
+  "version": "1.2.1",
+  "dir": "v1.2.1",
   "minShell": "0.3.0",
-  "notes": "Clipes das jogadas (VUBBY+): grava sozinho triple kill, quadra, ACE e mais; atalho Salvar clipe; o bot manda as jogadas no fim da partida para você guardar ou apagar; Meus clipes",
+  "notes": "Placar do jogo sem cortar, clipes em 1080p 60fps com a placa de vídeo e botão Deixar épico (abertura, câmera lenta, flash e marca do Vubby)",
   "files": [
     {
-      "path": "assets/index-CnTTDFSW.css",
-      "sha256": "2fdebb522f869635847829d599cd905946fe1d48a9ac6c2f9ceaa243281a9739"
+      "path": "assets/index-BWwceHFO.js",
+      "sha256": "c79caf2ef5e3cfb7493a2481ccb16e8f30d0847f5b3f4e24c652526ebb32a810"
     },
     {
-      "path": "assets/index-vqh_0l4O.js",
-      "sha256": "301796ff78da1e44742211babf74ad5fc5f64ce8c2e4a334cdc5f770da91be49"
+      "path": "assets/index-IcpXS8e0.css",
+      "sha256": "5a0359645bc39e59fef61a7cd74bf3c62190b2a1f4aa75d81010fca815022efe"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "834cdca2a75ab01bdb1e2a8726bf7dfb4c08756aa62c937006f69b3a8a3dfa6b"
+      "sha256": "a50c278cdaf9abca2e34684efff6c9ed1b29158186c6e58d258cb34a88de4c06"
     },
     {
       "path": "version.json",
-      "sha256": "4f25424ad711ffeb3b5f95a37e8721106e915deb1838c65f3b7a6405497c82a8"
+      "sha256": "f8a9384e53b5dbfe215c430bd1b53ac2e48eac2c7f1fef643efc08d21ac1d551"
     }
   ]
 }

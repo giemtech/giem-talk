@@ -437,7 +437,7 @@ export default function Main({ session, demo }) {
   const nv = settings.layout !== 'classico'
   profilesRef.current = profiles
   hk.current = { voice, deafened, leave: leaveVoice }
-  useEffect(() => { window.giem?.setClips?.({ on: !!settings.clips, auto: settings.clipsAuto !== false }) }, [settings.clips, settings.clipsAuto])
+  useEffect(() => { window.giem?.setClips?.({ on: !!settings.clips, auto: settings.clipsAuto !== false, quality: settings.clipsQuality || 'alta' }) }, [settings.clips, settings.clipsAuto, settings.clipsQuality])
   useEffect(() => {
     if (!window.giem?.onClip) return
     window.giem.onClip((c) => {

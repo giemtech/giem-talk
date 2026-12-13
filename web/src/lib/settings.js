@@ -13,7 +13,7 @@ export const DEFAULTS = {
   msgStyle: 'auto',
   showMembers: true,
   lfgAlerts: true,
-  hotkeys: {}, hotkeyLabels: {}, clips: true, clipsAuto: true,          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
+  hotkeys: {}, hotkeyLabels: {}, clips: true, clipsAuto: true, clipsQuality: 'alta',          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
   fontSize: 15,
   wallpaper: true,
   animations: true,
