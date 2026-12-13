@@ -206,19 +206,26 @@ function ThemeCard({ id, t, on }) {
 function AdminPanel() {
   const [tab, setTab] = useState('usuarios')
   const [users, setUsers] = useState([]), [sugs, setSugs] = useState([]), [stats, setStats] = useState(null), [q, setQ] = useState('')
-  const [err, setErr] = useState(''), [reps, setReps] = useState([]), [pays, setPays] = useState([]), [plans, setPlans] = useState([])
+  const [err, setErr] = useState(''), [reps, setReps] = useState([]), [pays, setPays] = useState([]), [plans, setPlans] = useState([]), [invs, setInvs] = useState([]), [inv, setInv] = useState({ note: '', uses: 1, days: 7 }), [newInv, setNewInv] = useState(null)
   const load = async () => {
     const [u, st, sg, rp] = await Promise.all([sb().rpc('admin_users'), sb().rpc('admin_stats'), sb().from('suggestions').select('*').order('created_at', { ascending: false }), sb().rpc('admin_reports')])
     if (u.error) return setErr(u.error.message)
     setUsers(u.data || []); setStats(st.data); setSugs(sg.data || []); setReps(rp.data || [])
     const [py, pl] = await Promise.all([sb().rpc('admin_payments'), sb().from('plans').select('*').order('position')])
     setPays(py.data || []); setPlans(pl.data || [])
+    const iv = await sb().rpc('admin_invites'); setInvs(iv.data || [])
   }
   const resolve = async (r, act) => {
     const ask = { apagar: 'Apagar a mensagem denunciada?', suspender: `Apagar a mensagem e suspender ${r.target_name} por 7 dias?`, banir: `Banir ${r.target_name} do Vubby? Ele não consegue mais mandar nada.` }[act]
     if (ask && !confirm(ask)) return
     const { error } = await sb().rpc('admin_resolve_report', { rid: r.id, act, days: 7 }); error ? alert(error.message) : load()
   }
+  const createInv = async () => {
+    const { data, error } = await sb().rpc('admin_create_invite', { note: inv.note.trim() || null, max_uses: +inv.uses || 1, days: +inv.days || 0 })
+    if (error) return alert(error.message)
+    setNewInv(data); setInv({ note: '', uses: 1, days: 7 }); load()
+  }
+  const invMsg = (c) => `Oi! Te convidei para testar o Vubby 💜\nBaixe aqui: https://giemtech.com.br/vubby/?c=${c}\nCódigo do convite: ${c}`
   const savePlan = async (p, reais, active) => {
     const cents = Math.round(Number(String(reais).replace(',', '.')) * 100)
     if (!(cents >= 100)) return alert('Preço mínimo R$ 1,00')
@@ -244,7 +251,28 @@ function AdminPanel() {
     <div className="seg big"><button className={tab === 'usuarios' ? 'on' : ''} onClick={() => setTab('usuarios')}>Usuários</button>
       <button className={tab === 'denuncias' ? 'on' : ''} onClick={() => setTab('denuncias')}>🚩 Denúncias {stats?.denuncias_abertas ? `(${stats.denuncias_abertas})` : ''}</button>
       <button className={tab === 'pagamentos' ? 'on' : ''} onClick={() => setTab('pagamentos')}>💰 Vendas</button>
+      <button className={tab === 'convites' ? 'on' : ''} onClick={() => setTab('convites')}>📩 Convites</button>
       <button className={tab === 'sugestoes' ? 'on' : ''} onClick={() => setTab('sugestoes')}>Sugestões {stats?.sugestoes_novas ? `(${stats.sugestoes_novas})` : ''}</button></div>
+    {tab === 'convites' && <div style={{ marginTop: 10 }}>
+      <p className="muted small">Quem tem um código consegue baixar o programa em <b>giemtech.com.br/vubby</b>. A página não aparece no site nem no Google.</p>
+      <div className="inv-form">
+        <input placeholder="Para quem? (ex.: Felipe)" value={inv.note} onChange={(e) => setInv({ ...inv, note: e.target.value })} />
+        <label>Usos<input type="number" min="1" max="1000" value={inv.uses} onChange={(e) => setInv({ ...inv, uses: e.target.value })} /></label>
+        <label>Vale por (dias)<input type="number" min="0" max="365" value={inv.days} onChange={(e) => setInv({ ...inv, days: e.target.value })} /></label>
+        <button className="btn primary" onClick={createInv}>Gerar convite</button>
+      </div>
+      {newInv && <div className="inv-new"><b>{newInv}</b><button className="btn small primary" onClick={() => navigator.clipboard.writeText(invMsg(newInv))}>Copiar mensagem</button>
+        <a className="btn small ghost" href={'https://wa.me/?text=' + encodeURIComponent(invMsg(newInv))} target="_blank" rel="noreferrer">Mandar no WhatsApp</a></div>}
+      <div className="admin-list">{!invs.length && <p className="muted">Nenhum convite ainda.</p>}{invs.map((x) => {
+        const dead = (x.expires_at && new Date(x.expires_at) < new Date()) || x.uses >= x.max_uses
+        return (
+          <div key={x.code} className={'admin-row' + (dead ? ' inv-dead' : '')}><div className="ar-info"><b>{x.code}{x.note ? ' · ' + x.note : ''}</b>
+            <span>{x.uses}/{x.max_uses} usos · {x.expires_at ? (dead && x.uses < x.max_uses ? 'vencido' : 'vale até ' + new Date(x.expires_at).toLocaleDateString('pt-BR')) : 'sem validade'}{x.last_used_at ? ' · último uso ' + timeLabel(x.last_used_at) : ''}</span></div>
+            {!dead && <div className="ar-actions"><button className="btn small ghost" onClick={() => navigator.clipboard.writeText(invMsg(x.code))}>Copiar</button>
+              <button className="btn small danger" onClick={async () => { if (confirm('Cancelar este convite?')) { await sb().rpc('admin_disable_invite', { c: x.code }); load() } }}>Cancelar</button></div>}
+          </div>)
+      })}</div>
+    </div>}
     {tab === 'pagamentos' && <div style={{ marginTop: 10 }}>
       <div className="field-label">Preços dos planos</div>
       <div className="admin-list">{plans.map((p) => <PlanRow key={p.id} p={p} onSave={savePlan} />)}</div>
