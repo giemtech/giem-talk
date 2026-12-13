@@ -8,6 +8,7 @@ export function demoData(hash) {
     u3: P('u3', 'edenilson', 'Ede', { avatar_url: 'dice:bottts:ede', name_color: '#60a5fa' }),
     u4: P('u4', 'rafa', 'Rafa', { avatar_url: 'dice:funEmoji:rafa', status: 'ocupado', status_message: 'trabalhando 😩' }),
     u5: P('u5', 'lucas', 'Lucas', { avatar_url: 'dice:pixelArt:lucas' }),
+    bot: P('bot', 'giembot', 'Giem Bot', { avatar_url: 'dice:bottts:giembot', is_bot: true, name_color: '#F000D8', status_message: 'Digite !ajuda para testar o app 🤖' }),
     u6: P('u6', 'gabi', 'Gabi', { avatar_url: 'dice:lorelei:gabi', status_message: '✨' }),
   }
   const now = Date.now(), t = (min) => new Date(now - min * 60000).toISOString()
@@ -41,6 +42,16 @@ export function demoData(hash) {
       { id: 'm7', author_id: 'u2', content: '😂😂😂', created_at: t(10) },
       { id: 'm8', author_id: 'u3', content: sticker('🏆'), created_at: t(4) },
     ],
+    d0: [
+      { id: 'b1', author_id: 'bot', content: 'Bem-vindo(a) ao Giem Talk! 🎉 Eu sou o Giem Bot, o robô de testes.', created_at: t(9) },
+      { id: 'b2', author_id: 'bot', content: 'Me mande !ajuda para ver os comandos. Dá pra testar figurinhas, imagens, "chamar atenção" e mais.', created_at: t(9) },
+      { id: 'b3', author_id: 'me', content: 'oi', created_at: t(3) },
+      { id: 'b4', author_id: 'bot', content: 'Fala, Paulo! 👋 Tô funcionando. Manda !ajuda para ver o que eu sei fazer.', created_at: t(3) },
+      { id: 'b5', author_id: 'me', content: '!figurinha', created_at: t(2) },
+      { id: 'b6', author_id: 'bot', content: '[[sticker:emoji:🤖]]', created_at: t(2) },
+      { id: 'b7', author_id: 'me', content: '!dado', created_at: t(1) },
+      { id: 'b8', author_id: 'bot', content: '🎲 Deu 5!', created_at: t(1) },
+    ],
     d1: [
       { id: 'n1', author_id: 'u1', content: 'E aí, vai jogar hoje?', created_at: t(25) },
       { id: 'n2', author_id: 'me', content: 'Vou sim! Só terminar umas coisas aqui :)', created_at: t(24) },
@@ -50,12 +61,13 @@ export function demoData(hash) {
     ],
   }
   const dms = [
-    { id: 'd1', user_a: 'me', user_b: 'u1' }, { id: 'd2', user_a: 'me', user_b: 'u6' }, { id: 'd3', user_a: 'u4', user_b: 'me' },
+    { id: 'd0', user_a: 'bot', user_b: 'me' }, { id: 'd1', user_a: 'me', user_b: 'u1' }, { id: 'd2', user_a: 'me', user_b: 'u6' }, { id: 'd3', user_a: 'u4', user_b: 'me' },
   ]
   const views = {
     '#demo': { server: 's1', channel: 'c1' },
     '#demo-voz': { server: 's1', channel: 'v2' },
     '#demo-dm': { server: 'home', dm: 'd1' },
+    '#demo-bot': { server: 'home', dm: 'd0' },
     '#demo-perfil': { server: 's1', channel: 'c1' },
   }
   const voice = hash === '#demo-voz' ? { room: 'ch_v2', title: 'Jogando / Resenha CS' } : null

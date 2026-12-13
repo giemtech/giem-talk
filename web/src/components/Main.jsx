@@ -114,6 +114,7 @@ export default function Main({ session, demo }) {
   }
   const statusOf = (id) => {
     if (id === uid) return myStatus
+    if (profiles[id]?.is_bot) return 'online'
     const p = presence[id]
     if (!p || p.status === 'invisivel') return 'offline'
     return p.status || 'online'
@@ -251,7 +252,7 @@ export default function Main({ session, demo }) {
                 return (
                   <button key={d.id} className={'dm-row' + (view.dm === d.id ? ' active' : '') + (unread[d.id] ? ' unread' : '')} onClick={() => setView({ server: 'home', dm: d.id })}>
                     <Avatar p={o} size={34} status={statusOf(o.id)} />
-                    <div className="dm-txt"><b>{displayName(o)}</b><span>{o.status_message || STATUS[statusOf(o.id)].label}</span></div>
+                    <div className="dm-txt"><b>{displayName(o)}{o.is_bot && <span className="bot-tag">BOT</span>}</b><span>{o.status_message || STATUS[statusOf(o.id)].label}</span></div>
                     {unread[d.id] > 0 && <span className="badge small">{unread[d.id]}</span>}
                   </button>
                 )
@@ -346,7 +347,7 @@ function MemberRow({ p, st, owner, onClick }) {
   return (
     <button className={'member' + (st === 'offline' ? ' off' : '')} onClick={onClick}>
       <Avatar p={p} size={32} status={st} />
-      <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}</b>{p.status_message && <span>{p.status_message}</span>}</div>
+      <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}{p.is_bot && <span className="bot-tag">BOT</span>}</b>{p.status_message && <span>{p.status_message}</span>}</div>
     </button>
   )
 }

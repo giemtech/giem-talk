@@ -1,15 +1,15 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "minShell": "0.3.0",
-  "notes": "Primeira versão com atualização automática",
+  "notes": "Agora tem o Giem Bot para testar: mande !ajuda para ele.",
   "files": [
     {
-      "path": "assets/index-BsIqYBGC.js",
-      "sha256": "559b65ffd8a3b0a3567bbe7c72f10036459181d5758c97479f8b0723430d082c"
+      "path": "assets/index-BvwjOr23.js",
+      "sha256": "bee6bfe0663e2b909f55ed20de875b68fcec67cac8028c363bb0dbe2057d92b1"
     },
     {
-      "path": "assets/index-DXp50reJ.css",
-      "sha256": "0558ad342c5b49b10b57b425a64463f7e8d0d9835b892e5e120950a27eb2c6e7"
+      "path": "assets/index-CiSjRvdB.css",
+      "sha256": "9938ab4f8576031ae733df867572dcc4dc76614f96669bbeb2efe489ecaec407"
     },
     {
       "path": "icon.png",
@@ -17,11 +17,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "7f2b3146c68e5fe7798a9dc611f8ac64831957862db34682054b8bece86ba1d2"
+      "sha256": "8dfbeb5d0d4c75f81f72f3297012f6a06103a04c1f69a3e9cc9d039267f8e589"
     },
     {
       "path": "version.json",
-      "sha256": "293e6b176a226bf1f40025fc98f5c8d0cb7a914946398371da733205eb63f258"
+      "sha256": "de9328b622df7afb66ab146d8e37bac4acd54696d00879670eea2a5d6ef24744"
     }
   ]
 }

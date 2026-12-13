@@ -151,7 +151,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
               {grouped ? <span className="msg-time-side">{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                 : <Avatar p={a} size={40} onClick={() => onOpenProfile(m.author_id)} />}
               <div className="msg-body">
-                {!grouped && <div className="msg-head"><b style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}</b><span>{timeLabel(m.created_at)}</span></div>}
+                {!grouped && <div className="msg-head"><b style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}</b>{a.is_bot && <span className="bot-tag">BOT</span>}<span>{timeLabel(m.created_at)}</span></div>}
                 {special?.kind === 'sticker' ? (
                   special.value.startsWith('emoji:') ? <div className="sticker-emoji">{special.value.slice(6)}</div> : <img className="sticker-img" src={special.value} alt="figurinha" />
                 ) : m.content && <RichText text={m.content} />}
