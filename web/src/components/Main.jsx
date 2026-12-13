@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Icon, Badges, GameLine, GameIcon, MascotVideo, WinkOverlay, playWink } from './ui'
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
-import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
+import { TermsGate } from './Account'
+import { TERMS_VERSION } from '../lib/legal'
+import { ProfileEditor, ProfileCard, ReportModal, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen, { PremiumInfo } from './Settings'
 import LfgBoard from './Lfg'
 import MixBoard from './Mix'
@@ -16,6 +18,8 @@ export default function Main({ session, demo }) {
   const [servers, setServers] = useState(demo?.servers || [])
   const [channels, setChannels] = useState(demo?.channels || {})
   const [members, setMembers] = useState(demo?.members || {})
+  const [blocked, setBlocked] = useState(() => new Set())
+  const [mutes, setMutes] = useState({})
   const [dms, setDms] = useState(demo?.dms || [])
   const [view, setView] = useState(demo?.view || { server: 'home', friends: true })
   const [friends, setFriends] = useState(demo?.friends || []) // {server, channel} ou {server:'home', dm}
@@ -80,6 +84,12 @@ export default function Main({ session, demo }) {
     ;(chs || []).forEach((c) => (byS[c.server_id] ||= []).push(c))
     ;(mem || []).forEach((m) => (byM[m.server_id] ||= []).push(m))
     setChannels(byS); setMembers(byM)
+    const { data: mu } = await sb().from('server_mutes').select('*').in('server_id', ids).gt('until', new Date().toISOString())
+    const byMu = {}; (mu || []).forEach((m) => { byMu[m.server_id + ':' + m.user_id] = m.until }); setMutes(byMu)
+  }
+  const loadBlocks = async () => {
+    const { data } = await sb().from('user_blocks').select('blocked')
+    setBlocked(new Set((data || []).map((b) => b.blocked)))
   }
   const loadDms = async () => {
     const { data } = await sb().from('dms').select('*').order('created_at', { ascending: false })
@@ -113,7 +123,8 @@ export default function Main({ session, demo }) {
 
   useEffect(() => {
     if (demo) return
-    loadProfiles(); loadServers(); loadDms(); loadStickers(); loadFriends()
+    loadProfiles(); loadServers(); loadDms(); loadStickers(); loadFriends(); loadBlocks()
+    sb().rpc('log_access', { ver: __APP_VERSION__ }).then(() => {}, () => {})
     sb().rpc('my_unread').then(({ data }) => data && setUnread(Object.fromEntries(data.map((r) => [r.target_id, Number(r.total)]))))
 
     // Tempo real: mensagens, perfis e canais
@@ -146,6 +157,11 @@ export default function Main({ session, demo }) {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old }) => listeners.current.forEach((fn) => fn({ ...old, __deleted: true })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, ({ new: p }) => p?.id && setProfiles((m) => ({ ...m, [p.id]: p })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, () => loadServers())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'server_members' }, ({ eventType, old: o }) => {
+        loadServers()
+        if (eventType === 'DELETE' && o?.user_id === uid && viewRef.current.server === o.server_id) { setView({ server: 'home' }); pushToast({ text: 'Você foi removido de um servidor.' }) }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'server_mutes' }, () => loadServers())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'app_releases' }, ({ new: r }) => handleRelease(r))
       // mural "Procurando time": aviso de time novo e de gente entrando no seu time
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lfg_posts' }, ({ new: p }) => {
@@ -263,6 +279,33 @@ export default function Main({ session, demo }) {
   const leaveVoice = () => setVoice(null)
 
   // ---------- Ações ----------
+  // ---------- Moderação ----------
+  const myRoleIn = (sid) => (members[sid] || []).find((m) => m.user_id === uid)?.role
+  const canModerate = (sid) => !!sid && (me.is_admin || servers.find((x) => x.id === sid)?.owner_id === uid || myRoleIn(sid) === 'mod')
+  const toggleBlock = async (id) => {
+    const isB = blocked.has(id)
+    if (!isB && !confirm(`Bloquear ${displayName(profiles[id])}? Vocês deixam de ser amigos, ele não poderá te mandar mensagem e as mensagens dele ficam escondidas para você.`)) return
+    if (!demo) {
+      const { error } = isB ? await sb().from('user_blocks').delete().match({ blocker: uid, blocked: id }) : await sb().rpc('block_user', { uid: id })
+      if (error) return alert(error.message)
+    }
+    setBlocked((b) => { const n = new Set(b); isB ? n.delete(id) : n.add(id); return n })
+    if (!demo) loadFriends()
+  }
+  const moderate = async (sid, id, act, minutes) => {
+    const name = displayName(profiles[id])
+    const ask = { expulsar: `Expulsar ${name} do servidor? Ele poderá voltar com um convite.`, banir: `Banir ${name}? Ele sai e não consegue mais entrar com convite.` }[act]
+    if (ask && !confirm(ask)) return
+    const why = act === 'banir' ? (prompt('Motivo do banimento (opcional):') || null) : null
+    if (!demo) {
+      const { error } = await sb().rpc('server_moderate', { sid, uid: id, act, minutes: minutes || 10, why })
+      if (error) return alert(error.message)
+      await loadServers()
+    }
+    pushToast({ text: { silenciar: `🔇 ${name} foi silenciado.`, dessilenciar: `🔊 ${name} pode falar de novo.`, expulsar: `👢 ${name} foi expulso.`, banir: `⛔ ${name} foi banido.`, promover: `🛡️ ${name} agora é moderador.`, rebaixar: `${name} não é mais moderador.` }[act] })
+    if (act === 'expulsar' || act === 'banir') setModal(null)
+  }
+
   const openDmWith = async (otherId) => {
     setModal(null)
     let d = dms.find((x) => [x.user_a, x.user_b].includes(otherId))
@@ -593,12 +636,14 @@ export default function Main({ session, demo }) {
           <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} onNudge={() => nudge(channel.id, 'channel_id')} me={me} profiles={profiles} subscribe={subscribe}
             demoMessages={demo?.messages?.[channel.id]} onOpenProfile={(id) => setModal({ type: 'profile', id })} myStickers={myStickers}
             onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote} shareTargets={shareTargets} onShareTo={shareTo}
+            blocked={blocked} canModerate={canModerate(server?.id)} onReport={(m) => setModal({ type: 'report', msg: m })}
             titleExtra={<button className={"members-toggle" + (settings.showMembers ? " on" : "")} title={settings.showMembers ? "Esconder membros" : "Mostrar membros"} onClick={() => setSettings({ showMembers: !settings.showMembers })}>{Icon.users}<span>{memberList.on.length + memberList.off.length}</span></button>} />
         ) : dm && dmOther ? (
           <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id), game: gameOf(dmOther.id) }}
             onNudge={() => nudge(dm.id, 'dm_id')}
             me={me} profiles={profiles} subscribe={subscribe} demoMessages={demo?.messages?.[dm.id]} myStickers={myStickers}
             onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote} shareTargets={shareTargets} onShareTo={shareTo}
+            blocked={blocked} onReport={(m) => setModal({ type: 'report', msg: m })}
             onOpenProfile={(id) => setModal({ type: 'profile', id })}
             onJoinCall={() => joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view)}
             headerExtra={<>
@@ -619,23 +664,37 @@ export default function Main({ session, demo }) {
           <Resizer side="left" k="membersW" min={150} max={640} />
           <div className="members-list">
           <div className="cat">ONLINE — {memberList.on.length}</div>
-          {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
+          {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} mod={(members[server.id] || []).find((m) => m.user_id === p.id)?.role === 'mod'} muted={new Date(mutes[server.id + ':' + p.id] || 0) > new Date()} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           <div className="cat">OFFLINE — {memberList.off.length}</div>
-          {memberList.off.map((p) => <MemberRow key={p.id} p={p} st="offline" owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
+          {memberList.off.map((p) => <MemberRow key={p.id} p={p} st="offline" owner={server.owner_id === p.id} mod={(members[server.id] || []).find((m) => m.user_id === p.id)?.role === 'mod'} muted={new Date(mutes[server.id + ':' + p.id] || 0) > new Date()} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           </div>
         </aside>
       )}
 
       {/* Janelas */}
       {modal?.type === 'add' && <AddServer onClose={() => setModal(null)} onDone={async (sid) => { setModal(null); await loadServers(); await loadProfiles(); setView({ server: sid }) }} />}
-      {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} onClose={() => setModal(null)} onChanged={loadServers}
+      {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} canMod={canModerate(server.id)} onClose={() => setModal(null)} onChanged={loadServers}
         onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
       {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
       {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} myMusic={autoMusic} textChannels={servers.flatMap((sv) => (channels[sv.id] || []).filter((c) => c.type === 'text').map((c) => ({ id: c.id, label: `${sv.name} · #${c.name}` })))} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
         onLogout={() => { setModal(null); setVoice(null); if (!demo) sb().auth.signOut() }} />}
       {modal?.type === 'editProfile' && <ProfileEditor me={me} demo={demo} onClose={() => setModal(null)} onSaved={(p) => setProfiles((m) => ({ ...m, [uid]: p }))} />}
       {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} game={gameOf(modal.id)} isMe={modal.id === uid}
-        onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)} />}
+        onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)}
+        blocked={blocked.has(modal.id)} onBlock={() => toggleBlock(modal.id)} onReport={() => setModal({ type: 'report', user: modal.id })}
+        mod={server && canModerate(server.id) && (members[server.id] || []).some((m) => m.user_id === modal.id) && modal.id !== server.owner_id ? {
+          serverName: server.name, isOwner: server.owner_id === uid || me.is_admin,
+          role: (members[server.id] || []).find((m) => m.user_id === modal.id)?.role,
+          muted: new Date(mutes[server.id + ':' + modal.id] || 0) > new Date() } : null}
+        onModerate={(act, min) => moderate(server.id, modal.id, act, min)} />}
+      {modal?.type === 'report' && <ReportModal target={modal.user} msg={modal.msg} profiles={profiles} demo={demo} onClose={() => setModal(null)} />}
+      {!me.banned && me.username !== '…' && me.terms_version !== TERMS_VERSION && !(demo && !demo.termsGate) && <TermsGate me={me} demo={demo}
+        onAccepted={() => setProfiles((m) => ({ ...m, [uid]: { ...m[uid], terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() } }))}
+        onLogout={() => !demo && sb().auth.signOut()} />}
+      {me.banned && <div className="ban-screen"><div className="ban-card"><div className="big">⛔</div><h2>Sua conta foi banida</h2>
+        <p>Ela descumpriu os Termos de Uso do Vubby. Se acha que foi um engano, escreva para o suporte.</p>
+        <button className="btn ghost" onClick={() => !demo && sb().auth.signOut()}>Sair</button></div></div>}
+      {!me.banned && new Date(me.suspended_until || 0) > new Date() && <div className="suspend-bar">⏸️ Sua conta está suspensa até {new Date(me.suspended_until).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Você pode ler, mas não pode mandar mensagens.</div>}
       <ScreenPicker />
       <WinkOverlay />
       <div className="toasts">{toasts.map((t) => (
@@ -670,11 +729,11 @@ function preview(m) {
   return m.content.replace(/\[\[e:[^\]]+\]\]/g, '🙂')
 }
 
-function MemberRow({ p, st, owner, game, onClick }) {
+function MemberRow({ p, st, owner, mod, muted, game, onClick }) {
   return (
     <button className={'member' + (st === 'offline' ? ' off' : '') + (game ? ' playing' : '')} onClick={onClick}>
       <Avatar p={p} size={32} status={st} />
-      <div className="m-txt"><b className={nameFx(p)} style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}<Badges p={p} /></b>{game ? <span><GameLine game={game} /></span> : p.status_message && <span>{p.status_message}</span>}</div>
+      <div className="m-txt"><b className={nameFx(p)} style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}{mod && <span className="mod-tag" title="Moderador">MOD</span>}{muted && <span title="Silenciado">🔇</span>}<Badges p={p} /></b>{game ? <span><GameLine game={game} /></span> : p.status_message && <span>{p.status_message}</span>}</div>
       {game?.icon && <span className="member-game" title={'Jogando ' + game.name}><GameIcon game={game} size={26} /></span>}
     </button>
   )

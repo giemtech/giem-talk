@@ -167,14 +167,65 @@ export function ProfileCardBody({ p, status, game }) {
   )
 }
 
-export function ProfileCard({ p, status, game, isMe, onClose, onMessage, onEdit }) {
+export function ProfileCard({ p, status, game, isMe, onClose, onMessage, onEdit, blocked, onBlock, onReport, mod, onModerate }) {
+  const [more, setMore] = useState(false)
   return (
     <Modal title="Perfil" onClose={onClose}>
       <ProfileCardBody p={p} status={status} game={game} />
+      {!isMe && !p.is_bot && more && (
+        <div className="pc-more">
+          <button className="btn ghost" onClick={onBlock}>{blocked ? '✅ Desbloquear' : '🚫 Bloquear'}</button>
+          <button className="btn ghost" onClick={onReport}>🚩 Denunciar</button>
+          {mod && <>
+            <div className="field-label">Moderação em {mod.serverName}{mod.role === 'mod' && <span className="mod-tag">MOD</span>}</div>
+            <div className="pc-mod">
+              {mod.muted ? <button className="btn ghost" onClick={() => onModerate('dessilenciar')}>🔊 Tirar silêncio</button> : <>
+                <button className="btn ghost" onClick={() => onModerate('silenciar', 10)}>🔇 10 min</button>
+                <button className="btn ghost" onClick={() => onModerate('silenciar', 60)}>🔇 1 hora</button>
+                <button className="btn ghost" onClick={() => onModerate('silenciar', 1440)}>🔇 1 dia</button></>}
+              <button className="btn ghost" onClick={() => onModerate('expulsar')}>👢 Expulsar</button>
+              <button className="btn danger" onClick={() => onModerate('banir')}>⛔ Banir</button>
+              {mod.isOwner && (mod.role === 'mod'
+                ? <button className="btn ghost" onClick={() => onModerate('rebaixar')}>Tirar moderador</button>
+                : <button className="btn ghost" onClick={() => onModerate('promover')}>🛡️ Tornar moderador</button>)}
+            </div>
+          </>}
+        </div>
+      )}
       <div className="modal-foot">
+        {!isMe && !p.is_bot && <button className="btn ghost" onClick={() => setMore(!more)}>{more ? 'Menos' : '⋯ Mais'}</button>}
         {isMe ? <button className="btn primary" onClick={onEdit}>Editar perfil</button>
+          : blocked ? <span className="muted small">Você bloqueou esta pessoa.</span>
           : <button className="btn primary" onClick={onMessage}>💬 Enviar mensagem</button>}
       </div>
+    </Modal>
+  )
+}
+
+export const REPORT_REASONS = ['Spam ou propaganda', 'Assédio ou ofensa', 'Discurso de ódio', 'Ameaça ou violência', 'Conteúdo sexual', 'Golpe ou phishing', 'Envolve menor de idade', 'Outro']
+export function ReportModal({ target, msg, profiles, onClose, demo }) {
+  const [reason, setReason] = useState(''), [details, setDetails] = useState(''), [done, setDone] = useState(false), [err, setErr] = useState('')
+  const who = profiles[msg ? msg.author_id : target]
+  const send = async () => {
+    if (!reason) return setErr('Escolha um motivo')
+    if (demo) return setDone(true)
+    const { error } = await sb().rpc('report_content', { target: msg ? null : target, msg: msg?.id || null, reason, details: details.trim() || null })
+    error ? setErr(error.message) : setDone(true)
+  }
+  return (
+    <Modal title={msg ? 'Denunciar mensagem' : 'Denunciar usuário'} onClose={onClose}>
+      {done ? <div className="report-done"><div className="big">✅</div><b>Denúncia enviada</b>
+        <p className="muted">Obrigado! A equipe do Vubby vai analisar. {who && 'Se quiser, você também pode bloquear ' + displayName(who) + ' no perfil dele.'}</p>
+        <button className="btn primary" onClick={onClose}>Fechar</button></div> : <>
+        <p className="muted">{msg ? <>Mensagem de <b>{displayName(who)}</b>: “{(msg.content || 'anexo').slice(0, 120)}”</> : <>Usuário: <b>{who ? displayName(who) : ''}</b></>}</p>
+        <div className="field-label">Motivo</div>
+        <div className="report-reasons">{REPORT_REASONS.map((r) => <button key={r} className={reason === r ? 'on' : ''} onClick={() => setReason(r)}>{r}</button>)}</div>
+        <div className="field-label">Detalhes (opcional)</div>
+        <textarea rows={3} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Conte o que aconteceu" />
+        {err && <div className="error">{err}</div>}
+        <p className="muted small">A denúncia é anônima: a pessoa denunciada não fica sabendo quem denunciou.</p>
+        <div className="modal-foot"><button className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn danger" onClick={send}>Enviar denúncia</button></div>
+      </>}
     </Modal>
   )
 }
@@ -207,8 +258,12 @@ export function AddServer({ onClose, onDone }) {
 }
 
 // ---------- Configurações do servidor ----------
-export function ServerSettings({ server, channels, me, onClose, onChanged, onLeft }) {
+export function ServerSettings({ server, channels, me, canMod, onClose, onChanged, onLeft }) {
   const owner = server.owner_id === me.id
+  const [bans, setBans] = useState(null)
+  const loadBans = async () => { const { data } = await sb().rpc('server_banned_list', { sid: server.id }); setBans(data || []) }
+  const unban = async (b) => { if (!confirm(`Desbanir ${b.name}? Ele poderá entrar de novo com um convite.`)) return
+    const { error } = await sb().rpc('server_moderate', { sid: server.id, uid: b.user_id, act: 'desbanir' }); error ? alert(error.message) : loadBans() }
   const [name, setName] = useState(server.name)
   const [code, setCode] = useState(server.invite_code)
   const [nc, setNc] = useState({ name: '', type: 'text' })
@@ -250,6 +305,14 @@ export function ServerSettings({ server, channels, me, onClose, onChanged, onLef
           <button className="btn primary" onClick={addCh}>Criar canal</button>
         </div>
       </>)}
+      {canMod && <>
+        <div className="field-label">Moderação</div>
+        <p className="muted small">Para silenciar, expulsar, banir ou tornar alguém moderador, clique na pessoa na lista de membros e depois em “⋯ Mais”.</p>
+        {bans === null ? <button className="btn ghost" onClick={loadBans}>⛔ Ver banidos</button>
+          : bans.length === 0 ? <p className="muted small">Ninguém banido.</p>
+          : <div className="ch-admin">{bans.map((b) => (
+            <div key={b.user_id} className="ch-admin-row"><span>⛔ {b.name}{b.reason && <em className="muted"> · {b.reason}</em>}</span><button className="link" onClick={() => unban(b)}>Desbanir</button></div>))}</div>}
+      </>}
       <div className="modal-foot">
         {owner ? <button className="btn danger" onClick={destroy}>Apagar servidor</button> : <button className="btn danger" onClick={leave}>Sair do servidor</button>}
       </div>

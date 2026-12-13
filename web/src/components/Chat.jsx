@@ -110,7 +110,7 @@ function TicTacToe({ gm, moves, me, profiles, onMove }) {
   )
 }
 
-export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, titleExtra, myStickers, onAddSticker, onSaveSticker, onNudge, myEmotes, onAddEmote, onDelEmote, shareTargets = [], onShareTo, children }) {
+export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, titleExtra, myStickers, onAddSticker, onSaveSticker, onNudge, myEmotes, onAddEmote, onDelEmote, shareTargets = [], onShareTo, blocked, canModerate, onReport, children }) {
   const [msgs, setMsgs] = useState(demoMessages || [])
   const [text, setText] = useState('')
   const [picker, setPicker] = useState(null)
@@ -291,16 +291,16 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const del = async (m) => {
     if (!confirm('Apagar esta mensagem?')) return
     setMsgs((l) => l.filter((x) => x.id !== m.id))
-    if (!demoMessages) await sb().from('messages').delete().eq('id', m.id)
+    if (!demoMessages) { const { error } = await sb().from('messages').delete().eq('id', m.id); if (error) alert(error.message) }
   }
 
-  const rows = useMemo(() => msgs.filter((m) => parseSpecial(m.content)?.kind !== 'move' && !m.thread_id).map((m, i, arr) => {
+  const rows = useMemo(() => msgs.filter((m) => parseSpecial(m.content)?.kind !== 'move' && !m.thread_id && !blocked?.has(m.author_id)).map((m, i, arr) => {
     const prev = arr[i - 1]
     const special = parseSpecial(m.content)
     const grouped = prev && prev.author_id === m.author_id && !parseSpecial(prev.content)?.kind?.match(/nudge|call/) &&
       !special?.kind?.match(/nudge|call/) && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60 * 1000
     return { m, special, grouped }
-  }), [msgs])
+  }), [msgs, blocked])
 
   const typers = Object.keys(typing).map((id) => displayName(profiles[id]))
   const placeholder = 'Mensagem'
@@ -397,7 +397,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                     <button title={m.pinned_at ? 'Desafixar' : 'Fixar mensagem'} onClick={() => togglePin(m)}>{m.pinned_at ? '📍' : '📌'}</button>
                     {mine && m.content && !special && <button title="Editar" onClick={() => setEditing({ id: m.id, text: m.content })}>✏️</button>}
                     {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
-                    {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
+                    {(mine || canModerate) && <button title={mine ? 'Apagar' : 'Apagar (moderação)'} onClick={() => del(m)}>🗑️</button>}
+                    {!mine && onReport && !a.is_bot && <button title="Denunciar" onClick={() => onReport(m)}>🚩</button>}
                     {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => { toggleReact(m, e); setReactFor(null) }}><Emoji e={e} /></button>)}</div>}
                   </div>
                 </div>

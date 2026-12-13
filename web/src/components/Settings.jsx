@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from './ui'
+import { PrivacyPanel } from './Account'
 import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS, THEMES } from '../lib/settings'
 import { Badges } from './ui'
 import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack, HOTKEY_ACTIONS, keyToAccel, accelLabel } from '../lib/core'
@@ -58,27 +59,66 @@ function Cs2Status() {
 
 // ---------- Premium ----------
 export const PremTag = () => <span className="prem-pill">VUBBY+</span>
+const DEMO_PLANS = [{ id: 'mensal', name: 'Mensal', days: 30, price_cents: 990 }, { id: 'trimestral', name: '3 meses', days: 90, price_cents: 2690 }, { id: 'anual', name: 'Anual', days: 365, price_cents: 8990 }]
+const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export function PremiumInfo({ onClose }) {
+  const demo = location.hash.startsWith('#demo')
+  const [plans, setPlans] = useState(demo ? DEMO_PLANS : null), [pick, setPick] = useState('anual')
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [wait, setWait] = useState(null), [paid, setPaid] = useState(false)
+  useEffect(() => { if (!demo) sb().from('plans').select('*').eq('active', true).order('position').then(({ data }) => { setPlans(data || []); if (data?.length && !data.some((x) => x.id === 'anual')) setPick(data[0].id) }) }, [])
+  useEffect(() => { // espera a confirmação do pagamento
+    if (!wait) return
+    const t = setInterval(async () => {
+      const { data } = await sb().from('payments').select('status').eq('id', wait).maybeSingle()
+      if (data?.status === 'aprovado') { setPaid(true); setWait(null) }
+      if (data?.status === 'recusado' || data?.status === 'cancelado') { setErr('O pagamento não foi aprovado. Tente de novo ou use outra forma.'); setWait(null) }
+    }, 4000)
+    return () => clearInterval(t)
+  }, [wait])
+  const buy = async () => {
+    setErr(''); if (demo) return setWait('demo')
+    setBusy(true)
+    const { data, error } = await sb().functions.invoke('pay-create', { body: { plan: pick } })
+    setBusy(false)
+    let msg = data?.error
+    if (error && !msg) { try { msg = (await error.context?.json?.())?.error } catch { /* */ } }
+    if (msg || !data?.url) return setErr(msg || 'Não foi possível abrir o pagamento agora.')
+    window.open(data.url, '_blank'); setWait(data.id)
+  }
+  const month = (p) => brl(Math.round(p.price_cents / (p.days / 30)))
+  const base = plans?.find((p) => p.days <= 31)
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="prem-modal">
         <div className="prem-hero"><span className="plus-tag big">VUBBY+</span></div>
-        <h3>Recurso do Vubby+</h3>
-        <p>Com o Vubby+ (Premium) você libera:</p>
+        {paid ? <><h3>🎉 VUBBY+ liberado!</h3><p>Obrigado por apoiar o Vubby. Todos os recursos já estão liberados na sua conta.</p>
+          <button className="btn primary" onClick={onClose}>Aproveitar</button></> : <>
+        <h3>Assine o VUBBY+</h3>
         <ul>
           <li>🎨 Todos os temas, cores e papéis de parede</li>
           <li>🖼️ Molduras, avatar em GIF e galeria de avatares</li>
           <li>✨ Animações na tela, jogos, emoticons e sons próprios</li>
           <li>📁 Grupos de amigos e ♫ “Ouvindo agora”</li>
-          <li>🌌 Capas prontas ou com sua imagem</li>
-          <li>✨ Nome brilhante, emblema e cartão colorido</li>
+          <li>🌌 Capas, nome brilhante, emblema e cartão colorido</li>
           <li>⭐ Figurinhas ilimitadas e arquivos até 25 MB</li>
-          <li>🎮 Mostrar o jogo que você está jogando</li>
+          <li>🎮 Jogo no perfil e resumo das suas partidas</li>
           <li>📺 Compartilhar tela em 1080p 60fps</li>
-          <li>📳 Tremer a janela no “chamar atenção”</li>
         </ul>
-        <p className="muted small">Fale com o dono do Vubby para ativar o seu.</p>
-        <button className="btn primary" onClick={onClose}>Entendi</button>
+        {plans === null ? <div className="loader small" /> : !plans.length ? <p className="muted small">Assinaturas em breve.</p> : <>
+          <div className="plan-list">{plans.map((p) => {
+            const save = base && p.days > 31 ? Math.round(100 - (p.price_cents / (p.days / 30)) / base.price_cents * 100) : 0
+            return (
+              <button key={p.id} className={'plan' + (pick === p.id ? ' on' : '')} onClick={() => setPick(p.id)}>
+                {save >= 5 && <span className="plan-save">-{save}%</span>}
+                <b>{p.name}</b><strong>{brl(p.price_cents)}</strong><span>{p.days > 31 ? month(p) + '/mês' : 'por mês'}</span>
+              </button>)
+          })}</div>
+          {wait ? <div className="pay-wait"><div className="loader small" /><div><b>Aguardando o pagamento…</b><span>Termine na página que abriu. Com PIX, a liberação é na hora.</span></div></div>
+            : <button className="btn primary" disabled={busy} onClick={buy}>{busy ? 'Abrindo…' : 'Assinar com PIX ou cartão'}</button>}
+          {err && <div className="error">{err}</div>}
+          <p className="muted small">Pagamento seguro pelo Mercado Pago. Sem renovação automática: quando acabar, é só renovar. Arrependeu? Devolvemos em até 7 dias.</p>
+        </>}
+        <button className="link" onClick={onClose}>Agora não</button></>}
       </div>
     </div>
   )
@@ -121,7 +161,7 @@ function RememberRow() {
 
 const SECTIONS = [
   ['conta', 'Minha conta'], ['aparencia', 'Aparência'], ['atividade', 'Jogos e atividade'], ['desempenho', 'Desempenho'], ['voz', 'Voz e vídeo'], ['atalhos', 'Atalhos'],
-  ['notificacoes', 'Notificações'], ['privacidade', 'Privacidade'], ['avancado', 'Avançado'],
+  ['notificacoes', 'Notificações'], ['privacidade', 'Privacidade'], ['seguranca', 'Conta e segurança'], ['avancado', 'Avançado'],
 ]
 const ACCENTS = ['#7C4DFF', '#5EEAD4', '#F9A8D4', '#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#a3e635']
 const WALLS = [['textura', 'Textura'], ['liso', 'Liso'], ['degrade', 'Degradê'], ['estrelas', 'Estrelas'], ['imagem', 'Minha imagem']]
@@ -144,11 +184,28 @@ function ThemeCard({ id, t, on }) {
 function AdminPanel() {
   const [tab, setTab] = useState('usuarios')
   const [users, setUsers] = useState([]), [sugs, setSugs] = useState([]), [stats, setStats] = useState(null), [q, setQ] = useState('')
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState(''), [reps, setReps] = useState([]), [pays, setPays] = useState([]), [plans, setPlans] = useState([])
   const load = async () => {
-    const [u, st, sg] = await Promise.all([sb().rpc('admin_users'), sb().rpc('admin_stats'), sb().from('suggestions').select('*').order('created_at', { ascending: false })])
+    const [u, st, sg, rp] = await Promise.all([sb().rpc('admin_users'), sb().rpc('admin_stats'), sb().from('suggestions').select('*').order('created_at', { ascending: false }), sb().rpc('admin_reports')])
     if (u.error) return setErr(u.error.message)
-    setUsers(u.data || []); setStats(st.data); setSugs(sg.data || [])
+    setUsers(u.data || []); setStats(st.data); setSugs(sg.data || []); setReps(rp.data || [])
+    const [py, pl] = await Promise.all([sb().rpc('admin_payments'), sb().from('plans').select('*').order('position')])
+    setPays(py.data || []); setPlans(pl.data || [])
+  }
+  const resolve = async (r, act) => {
+    const ask = { apagar: 'Apagar a mensagem denunciada?', suspender: `Apagar a mensagem e suspender ${r.target_name} por 7 dias?`, banir: `Banir ${r.target_name} do Vubby? Ele não consegue mais mandar nada.` }[act]
+    if (ask && !confirm(ask)) return
+    const { error } = await sb().rpc('admin_resolve_report', { rid: r.id, act, days: 7 }); error ? alert(error.message) : load()
+  }
+  const savePlan = async (p, reais, active) => {
+    const cents = Math.round(Number(String(reais).replace(',', '.')) * 100)
+    if (!(cents >= 100)) return alert('Preço mínimo R$ 1,00')
+    const { error } = await sb().rpc('admin_set_plan', { pid: p.id, price: cents, act: active }); error ? alert(error.message) : load()
+  }
+  const modUser = async (u, act, days = 7) => {
+    const ask = { suspender: `Suspender ${u.display_name || u.username} por ${days} dias?`, banir: `Banir ${u.display_name || u.username} do Vubby?`, liberar: 'Tirar a suspensão/banimento?' }[act]
+    if (!confirm(ask)) return
+    const { error } = await sb().rpc('admin_moderate_user', { uid: u.id, act, days }); error ? alert(error.message) : load()
   }
   useEffect(() => { load() }, [])
   const prem = async (id, days, forever) => { const { error } = await sb().rpc('admin_set_premium', { uid: id, days, forever }); error ? alert(error.message) : load() }
@@ -159,11 +216,40 @@ function AdminPanel() {
   if (err) return <div className="error">{err}</div>
   return <>
     {stats && <div className="stats-grid">
-      {[['Usuários', stats.usuarios], ['Premium', stats.premium], ['Servidores', stats.servidores], ['Mensagens', stats.mensagens], ['Mensagens hoje', stats.mensagens_hoje], ['Sugestões novas', stats.sugestoes_novas]]
+      {[['Usuários', stats.usuarios], ['Premium', stats.premium], ['Servidores', stats.servidores], ['Mensagens', stats.mensagens], ['Mensagens hoje', stats.mensagens_hoje], ['Sugestões novas', stats.sugestoes_novas], ['Denúncias abertas', stats.denuncias_abertas || 0]]
         .map(([l, n]) => <div key={l} className="stat"><b>{n}</b><span>{l}</span></div>)}
     </div>}
     <div className="seg big"><button className={tab === 'usuarios' ? 'on' : ''} onClick={() => setTab('usuarios')}>Usuários</button>
+      <button className={tab === 'denuncias' ? 'on' : ''} onClick={() => setTab('denuncias')}>🚩 Denúncias {stats?.denuncias_abertas ? `(${stats.denuncias_abertas})` : ''}</button>
+      <button className={tab === 'pagamentos' ? 'on' : ''} onClick={() => setTab('pagamentos')}>💰 Vendas</button>
       <button className={tab === 'sugestoes' ? 'on' : ''} onClick={() => setTab('sugestoes')}>Sugestões {stats?.sugestoes_novas ? `(${stats.sugestoes_novas})` : ''}</button></div>
+    {tab === 'pagamentos' && <div style={{ marginTop: 10 }}>
+      <div className="field-label">Preços dos planos</div>
+      <div className="admin-list">{plans.map((p) => <PlanRow key={p.id} p={p} onSave={savePlan} />)}</div>
+      <div className="field-label">Vendas {(() => { const ok = pays.filter((x) => x.status === 'aprovado'); return ok.length ? `· ${ok.length} aprovadas · ${brl(ok.reduce((a, x) => a + x.amount_cents, 0))}` : '' })()}</div>
+      <div className="admin-list">{!pays.length && <p className="muted">Nenhuma venda ainda.</p>}{pays.map((x) => (
+        <div key={x.id} className={'admin-row pay ' + x.status}><div className="ar-info"><b>{brl(x.amount_cents)} · {x.plan_id} · <em>{x.status}</em>{x.method ? ' · ' + x.method : ''}</b>
+          <span>{x.user_name} · {x.email} · {timeLabel(x.created_at)}</span></div></div>))}</div>
+    </div>}
+    {tab === 'denuncias' && <div className="admin-list" style={{ marginTop: 10 }}>
+      {!reps.length && <p className="muted">Nenhuma denúncia. Quando alguém denunciar uma mensagem ou usuário, aparece aqui.</p>}
+      {reps.map((r) => (
+        <div key={r.id} className={'admin-row rep ' + r.status}>
+          <div className="ar-info"><b>🚩 {r.reason} · contra {r.target_name || 'usuário'} {r.target_banned && <span className="adm-tag">BANIDO</span>}{new Date(r.target_suspended || 0) > new Date() && <span className="adm-tag">SUSPENSO</span>}</b>
+            {r.snapshot && <span className="rep-snap">“{r.snapshot}”</span>}
+            {r.details && <span>Detalhes: {r.details}</span>}
+            <span>Por {r.reporter_name} · {timeLabel(r.created_at)}{r.server_name ? ' · servidor ' + r.server_name : ' · conversa privada / perfil'}{r.previous ? ` · ${r.previous} outra(s) denúncia(s) contra ele` : ''}</span>
+            {r.status !== 'aberta' && <em>{r.status}{r.action ? ' · ' + r.action : ''}</em>}
+          </div>
+          {r.status === 'aberta' && <div className="ar-actions">
+            <button className="btn small ghost" onClick={() => resolve(r, 'descartar')}>Descartar</button>
+            {r.message_id && <button className="btn small ghost" onClick={() => resolve(r, 'apagar')}>Apagar mensagem</button>}
+            <button className="btn small primary" onClick={() => resolve(r, 'suspender')}>Suspender 7 dias</button>
+            <button className="btn small danger" onClick={() => resolve(r, 'banir')}>Banir</button>
+          </div>}
+        </div>
+      ))}
+    </div>}
     {tab === 'usuarios' && <>
       <input placeholder="Procurar por nome, usuário ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} style={{ margin: '10px 0' }} />
       <div className="admin-list">{list.map((u) => {
@@ -174,12 +260,16 @@ function AdminPanel() {
               <span>@{u.username} · {u.email}</span>
               <span>Entrou {new Date(u.created_at).toLocaleDateString('pt-BR')} · {u.messages} mensagens{u.last_sign_in_at ? ' · último acesso ' + timeLabel(u.last_sign_in_at) : ''}</span>
               {p && <span className="prem-info">💎 Premium {u.premium_forever ? 'para sempre' : 'até ' + new Date(u.premium_until).toLocaleDateString('pt-BR')}</span>}
+              {u.banned ? <span className="ban-info">⛔ Banido</span> : new Date(u.suspended_until || 0) > new Date() && <span className="ban-info">⏸️ Suspenso até {new Date(u.suspended_until).toLocaleDateString('pt-BR')}</span>}
             </div>
             <div className="ar-actions">
               <button className="btn small primary" onClick={() => prem(u.id, 30, false)}>+30 dias</button>
               <button className="btn small ghost" onClick={() => prem(u.id, 365, false)}>+1 ano</button>
               <button className="btn small ghost" onClick={() => prem(u.id, 0, true)}>Para sempre</button>
               {p && <button className="btn small danger" onClick={() => unprem(u.id)}>Tirar</button>}
+              {!u.is_admin && (u.banned || new Date(u.suspended_until || 0) > new Date()
+                ? <button className="btn small ghost" onClick={() => modUser(u, 'liberar')}>Liberar conta</button>
+                : <><button className="btn small ghost" onClick={() => modUser(u, 'suspender')}>Suspender</button><button className="btn small danger" onClick={() => modUser(u, 'banir')}>Banir</button></>)}
             </div>
           </div>
         )
@@ -199,6 +289,16 @@ function AdminPanel() {
       ))}
     </div>}
   </>
+}
+
+function PlanRow({ p, onSave }) {
+  const [v, setV] = useState((p.price_cents / 100).toFixed(2).replace('.', ','))
+  return (
+    <div className="admin-row"><div className="ar-info"><b>{p.name} · {p.days} dias</b><span>{p.active ? 'À venda' : 'Escondido'}</span></div>
+      <div className="ar-actions"><span className="muted">R$</span><input className="price-in" value={v} onChange={(e) => setV(e.target.value)} />
+        <button className="btn small primary" onClick={() => onSave(p, v, p.active)}>Salvar</button>
+        <button className="btn small ghost" onClick={() => onSave(p, v, !p.active)}>{p.active ? 'Esconder' : 'Mostrar'}</button></div></div>
+  )
 }
 
 function GamesPanel({ s, myGame }) {
@@ -254,6 +354,7 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
       <main className="set-main">
         <button className="set-close" onClick={onClose} title="Fechar (Esc)">✕<span>ESC</span></button>
         <div className="set-content">
+          {tab === 'seguranca' && <PrivacyPanel me={me} demo={demo} />}
           {tab === 'conta' && <>
             <h2>Minha conta</h2>
             <div className="acc-card">
