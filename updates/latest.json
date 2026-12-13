@@ -1,16 +1,16 @@
 {
-  "version": "0.3.1",
-  "dir": "v0.3.1",
+  "version": "0.3.2",
+  "dir": "v0.3.2",
   "minShell": "0.3.0",
-  "notes": "Agora tem o Giem Bot para testar: mande !ajuda para ele.",
+  "notes": "Conversa com visual novo estilo WhatsApp.",
   "files": [
     {
-      "path": "assets/index-BvwjOr23.js",
-      "sha256": "bee6bfe0663e2b909f55ed20de875b68fcec67cac8028c363bb0dbe2057d92b1"
+      "path": "assets/index-AGCUuFSZ.css",
+      "sha256": "19443361e7655b9fe3bf92d4235f4eb49db3f6242695f23e28dc157a410a2f05"
     },
     {
-      "path": "assets/index-CiSjRvdB.css",
-      "sha256": "9938ab4f8576031ae733df867572dcc4dc76614f96669bbeb2efe489ecaec407"
+      "path": "assets/index-DkBoxHKI.js",
+      "sha256": "ee5f72cc9ede279f251d89c4ad1a3732c46297d3f226e364ec718c5a5ffee5dc"
     },
     {
       "path": "icon.png",
@@ -18,11 +18,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "8dfbeb5d0d4c75f81f72f3297012f6a06103a04c1f69a3e9cc9d039267f8e589"
+      "sha256": "830035b77109c26c4903ecb496b2e319b8a09eadc477710759f7a0fb6ff32895"
     },
     {
       "path": "version.json",
-      "sha256": "de9328b622df7afb66ab146d8e37bac4acd54696d00879670eea2a5d6ef24744"
+      "sha256": "6276491fe8dcb244e6ef6a9a1c9d9a0c5cbd361d4208a0e07bbe5840117795fe"
     }
   ]
 }

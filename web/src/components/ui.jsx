@@ -34,5 +34,7 @@ export const Icon = {
   sticker: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v9l-7 7H4V4zm9 15v-4a2 2 0 012-2h4"/></svg>,
   bell: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 00-5-5.9V4a1 1 0 00-2 0v1.1A6 6 0 006 11v5l-2 2v1h16v-1l-2-2z"/></svg>,
   users: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zm7 0a3 3 0 100-6 3 3 0 000 6zM2 20a7 7 0 0114 0H2zm14 0a8.9 8.9 0 00-2.3-6A5 5 0 0122 19v1h-6z"/></svg>,
+  clip: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 6.5v10a4.5 4.5 0 01-9 0V5a3 3 0 016 0v10.5a1.5 1.5 0 01-3 0V6.5H9v9a3 3 0 006 0V5a4.5 4.5 0 00-9 0v11.5a6 6 0 0012 0v-10h-1.5z"/></svg>,
+  send: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4L21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>,
   leave: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5c-1.6-1.2-4.6-2.5-9-2.5s-7.4 1.3-9 2.5l2 3 3.5-1.5V14a19 19 0 017 0v3l3.5 1.5 2-3z"/></svg>,
 }

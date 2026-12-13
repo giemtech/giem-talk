@@ -119,51 +119,68 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   }), [msgs])
 
   const typers = Object.keys(typing).map((id) => displayName(profiles[id]))
-  const placeholder = target.kind === 'channel' ? `Conversar em #${target.title}` : `Conversar com ${target.title}`
+  const placeholder = 'Mensagem'
+  const isGroup = target.kind === 'channel'
+  const hm = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const dayLabel = (iso) => {
+    const d = new Date(iso), now = new Date(), y = new Date(); y.setDate(now.getDate() - 1)
+    if (d.toDateString() === now.toDateString()) return 'Hoje'
+    if (d.toDateString() === y.toDateString()) return 'Ontem'
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
+  }
 
   return (
     <div className="chat" onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
       onDrop={(e) => { e.preventDefault(); setDrag(false); e.dataTransfer.files.length && sendFiles([...e.dataTransfer.files]) }}>
       <div className="chat-head">
-        {target.kind === 'channel' ? <span className="ch-ico">{Icon.hash}</span> : <Avatar p={target.other} size={28} status={target.otherStatus} />}
-        <div className="chat-title"><b>{target.title}</b>{target.subtitle && <span>{target.subtitle}</span>}</div>
+        {isGroup ? <span className="ch-ico round">{Icon.hash}</span> : <Avatar p={target.other} size={40} status={target.otherStatus} onClick={() => onOpenProfile(target.other.id)} />}
+        <div className="chat-title">
+          <b>{target.title}{target.other?.is_bot && <span className="bot-tag">BOT</span>}</b>
+          <span>{typers.length ? <em className="typing-inline">{isGroup ? typers.join(', ') + ' digitando…' : 'digitando…'}</em> : (target.subtitle || (isGroup ? 'canal de texto' : ''))}</span>
+        </div>
         <div className="head-actions">{headerExtra}</div>
       </div>
       {children}
-      <div className="messages" ref={listRef}>
-        <div className="chat-welcome">
-          <div className="welcome-ico">{target.kind === 'channel' ? '#' : <Avatar p={target.other} size={72} />}</div>
-          <h2>{target.kind === 'channel' ? `Bem-vindo(a) a #${target.title}!` : target.title}</h2>
-          <p>{target.kind === 'channel' ? 'Este é o começo do canal.' : 'Este é o começo da sua conversa privada.'}</p>
-        </div>
-        {rows.map(({ m, special, grouped }) => {
+      <div className="messages wallpaper" ref={listRef}>
+        <div className="day-pill intro">{isGroup ? `🔒 Começo do canal #${target.title}` : '🔒 Começo da sua conversa privada'}</div>
+        {rows.map(({ m, special }, i) => {
+          const prev = rows[i - 1]?.m
+          const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString()
           const a = profiles[m.author_id] || { username: '…' }
           const mine = m.author_id === me.id
-          if (special?.kind === 'nudge') return (
-            <div key={m.id} className="sys-line nudge-line">⚡ <b>{displayName(a)}</b> {mine ? 'chamou a atenção.' : 'chamou sua atenção!'}<span>{timeLabel(m.created_at)}</span></div>
-          )
-          if (special?.kind === 'call') return (
-            <div key={m.id} className="sys-line call-line">📞 <b>{displayName(a)}</b> iniciou uma chamada.
-              <button className="btn small primary" onClick={onJoinCall}>Entrar na chamada</button><span>{timeLabel(m.created_at)}</span></div>
-          )
+          const sys = special?.kind === 'nudge' || special?.kind === 'call'
+          const prevSys = prev && ['nudge', 'call'].includes(parseSpecial(prev.content)?.kind)
+          const cont = !newDay && prev && !prevSys && !sys && prev.author_id === m.author_id && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60 * 1000
+          const sticker = special?.kind === 'sticker'
+          const img = m.attachment_url && m.attachment_type?.startsWith('image/')
           return (
-            <div key={m.id} className={'msg' + (grouped ? ' grouped' : '')}>
-              {grouped ? <span className="msg-time-side">{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-                : <Avatar p={a} size={40} onClick={() => onOpenProfile(m.author_id)} />}
-              <div className="msg-body">
-                {!grouped && <div className="msg-head"><b style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}</b>{a.is_bot && <span className="bot-tag">BOT</span>}<span>{timeLabel(m.created_at)}</span></div>}
-                {special?.kind === 'sticker' ? (
-                  special.value.startsWith('emoji:') ? <div className="sticker-emoji">{special.value.slice(6)}</div> : <img className="sticker-img" src={special.value} alt="figurinha" />
-                ) : m.content && <RichText text={m.content} />}
-                {m.attachment_url && (m.attachment_type?.startsWith('image/')
-                  ? <img className="msg-img" src={m.attachment_url} alt="" onClick={() => setLightbox(m.attachment_url)} />
-                  : m.attachment_type?.startsWith('video/') ? <video className="msg-img" src={m.attachment_url} controls />
-                  : <a className="msg-file" href={m.attachment_url} target="_blank" rel="noreferrer">📎 {m.attachment_name || 'arquivo'}</a>)}
-              </div>
-              <div className="msg-actions">
-                {m.attachment_type?.startsWith('image/') && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
-                {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
-              </div>
+            <div key={m.id}>
+              {newDay && <div className="day-pill">{dayLabel(m.created_at)}</div>}
+              {special?.kind === 'nudge' ? (
+                <div className="sys-pill nudge">⚡ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'chamou a atenção' : 'chamou sua atenção!'} · {hm(m.created_at)}</div>
+              ) : special?.kind === 'call' ? (
+                <div className="sys-pill call">📞 <b>{mine ? 'Você' : displayName(a)}</b> iniciou uma chamada · {hm(m.created_at)}
+                  <button className="btn small primary" onClick={onJoinCall}>Entrar</button></div>
+              ) : (
+                <div className={'row ' + (mine ? 'out' : 'in') + (cont ? ' cont' : '')}>
+                  {isGroup && !mine && (cont ? <span className="av-space" /> : <Avatar p={a} size={32} onClick={() => onOpenProfile(m.author_id)} />)}
+                  <div className={'bubble' + (sticker ? ' sticker' : '') + (img && !m.content ? ' media' : '') + (cont ? '' : ' tail')}>
+                    {isGroup && !mine && !cont && !sticker && (
+                      <b className="sender" style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}{a.is_bot && <span className="bot-tag">BOT</span>}</b>
+                    )}
+                    {img && <img className="msg-img" src={m.attachment_url} alt="" onClick={() => setLightbox(m.attachment_url)} />}
+                    {m.attachment_url && m.attachment_type?.startsWith('video/') && <video className="msg-img" src={m.attachment_url} controls />}
+                    {m.attachment_url && !img && !m.attachment_type?.startsWith('video/') && <a className="msg-file" href={m.attachment_url} target="_blank" rel="noreferrer">📎 {m.attachment_name || 'arquivo'}</a>}
+                    {sticker ? (special.value.startsWith('emoji:') ? <div className="sticker-emoji">{special.value.slice(6)}</div> : <img className="sticker-img" src={special.value} alt="figurinha" />)
+                      : m.content && <RichText text={m.content} />}
+                    <span className="meta">{hm(m.created_at)}{mine && <i className="ticks">✓✓</i>}</span>
+                  </div>
+                  <div className="msg-actions">
+                    {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
+                    {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
+                  </div>
+                </div>
+              )}
             </div>
           )
         })}
@@ -173,14 +190,16 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
           onEmoji={(e) => { setText((t) => t + e); inputRef.current?.focus() }}
           onSticker={(s) => { setPicker(null); send({ content: SPECIAL.sticker(s) }) }} />}
         <div className="composer">
-          <button className="icon-btn" title="Enviar imagem ou arquivo" onClick={() => fileRef.current.click()} disabled={busy}>{busy ? '⏳' : Icon.attach}</button>
-          <input ref={fileRef} type="file" multiple hidden onChange={(e) => { sendFiles([...e.target.files]); e.target.value = '' }} />
-          <textarea ref={inputRef} rows={1} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-            onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); sendFiles(fs) } }} />
-          <button className="icon-btn picker-toggle" title="Figurinhas" onClick={() => setPicker(picker === 'pack' || picker === 'mine' ? null : 'pack')}>{Icon.sticker}</button>
-          <button className="icon-btn picker-toggle" title="Emoticons" onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}>{Icon.smile}</button>
+          <div className="composer-box">
+            <button className="icon-btn picker-toggle" title="Emoticons" onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}>{Icon.smile}</button>
+            <button className="icon-btn picker-toggle" title="Figurinhas" onClick={() => setPicker(picker === 'pack' || picker === 'mine' ? null : 'pack')}>{Icon.sticker}</button>
+            <textarea ref={inputRef} rows={1} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+              onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); sendFiles(fs) } }} />
+            <button className="icon-btn" title="Enviar imagem ou arquivo" onClick={() => fileRef.current.click()} disabled={busy}>{busy ? '⏳' : Icon.clip}</button>
+            <input ref={fileRef} type="file" multiple hidden onChange={(e) => { sendFiles([...e.target.files]); e.target.value = '' }} />
+          </div>
+          <button className={'send-btn' + (text.trim() ? ' on' : '')} title="Enviar" onClick={sendText}>{Icon.send}</button>
         </div>
-        <div className="typing">{typers.length > 0 && <><span className="dots"><i /><i /><i /></span> <b>{typers.join(', ')}</b> {typers.length > 1 ? 'estão' : 'está'} digitando…</>}</div>
       </div>
       {drag && <div className="drop-hint">Solte para enviar</div>}
       {lightbox && <div className="lightbox" onClick={() => setLightbox(null)}><img src={lightbox} alt="" /></div>}
