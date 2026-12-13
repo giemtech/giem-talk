@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LOCAL_EMOJI_LIST } from '../lib/localEmoji'
-import { avatarSrc, STATUS, isPremium, steamCover, since, frameOf, badgeOf } from '../lib/core'
+import { avatarSrc, STATUS, isPremium, steamCover, since, frameOf, badgeOf, WINKS } from '../lib/core'
 
 // Emoji em desenho vetorial (fica liso em qualquer tamanho). Sem internet, usa o do sistema.
 const LOCAL_EMOJI = new Set(LOCAL_EMOJI_LIST)
@@ -43,17 +43,25 @@ export function Badges({ p }) {
 }
 
 export function GameIcon({ game, size = 16 }) {
+  if (game?.kind === 'music') return <span className="music-ico" style={{ fontSize: size * 0.9 }}>♫</span>
   if (game?.icon) return <img className="game-ico" src={game.icon} alt="" style={{ width: size, height: size }} />
   return <span style={{ fontSize: size * 0.9 }}>🎮</span>
 }
 
 export function GameLine({ game, short }) {
   if (!game) return null
+  if (game.kind === 'music') return <span className="game-line music-line"><i className="music-ico">♫</i> {short ? '' : 'Ouvindo '}<b>{game.name}</b></span>
   return <span className="game-line"><GameIcon game={game} size={14} /> {short ? '' : 'Jogando '}<b>{game.name}</b></span>
 }
 
 export function GameCard({ game }) {
   if (!game) return null
+  if (game.kind === 'music') return (
+    <div className="game-card music">
+      <div className="field-label">OUVINDO AGORA</div>
+      <div className="gc-row"><div className="gc-ico music-disc">♫</div><div><b>{game.name}</b>{game.since && <span>{since(game.since)}</span>}</div></div>
+    </div>
+  )
   return (
     <div className="game-card">
       <div className="field-label">JOGANDO</div>
@@ -93,4 +101,37 @@ export const Icon = {
   send: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4L21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>,
   zap: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>,
   leave: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5c-1.6-1.2-4.6-2.5-9-2.5s-7.4 1.3-9 2.5l2 3 3.5-1.5V14a19 19 0 017 0v3l3.5 1.5 2-3z"/></svg>,
+}
+
+// ---------- Animações em tela cheia ----------
+export const playWink = (id) => window.dispatchEvent(new CustomEvent('vubby-wink', { detail: id }))
+export const askPremium = () => window.dispatchEvent(new Event('vubby-premium'))
+export function WinkOverlay() {
+  const [w, setW] = useState(null)
+  useEffect(() => {
+    let t
+    const h = (e) => {
+      const def = WINKS.find((x) => x[0] === e.detail); if (!def) return
+      clearTimeout(t); setW({ def, key: Date.now() }); t = setTimeout(() => setW(null), 3600)
+    }
+    window.addEventListener('vubby-wink', h); return () => { window.removeEventListener('vubby-wink', h); clearTimeout(t) }
+  }, [])
+  if (!w) return null
+  const [id, , emo, parts, style] = w.def
+  const n = style === 'burst' ? 26 : 34
+  const ps = Array.from({ length: n }, (_, i) => {
+    const e = parts[i % parts.length]
+    const ang = (i / n) * Math.PI * 2
+    const st = style === 'burst'
+      ? { '--dx': Math.cos(ang) * (35 + Math.random() * 25) + 'vw', '--dy': Math.sin(ang) * (30 + Math.random() * 25) + 'vh', animationDelay: Math.random() * 0.25 + 's' }
+      : { left: Math.random() * 100 + '%', animationDelay: Math.random() * 1.4 + 's', animationDuration: 1.6 + Math.random() * 1.2 + 's', '--sz': 28 + Math.random() * 34 + 'px', '--rot': (Math.random() * 120 - 60) + 'deg' }
+    return <span key={i} className={'wk-p ' + style} style={st}><Emoji e={e} /></span>
+  })
+  return (
+    <div className={'wink-overlay wk-' + id + ' wk-' + style} key={w.key} onClick={() => setW(null)}>
+      {style === 'flash' && <div className="wk-flash" />}
+      {ps}
+      <div className="wk-main"><Emoji e={emo} /></div>
+    </div>
+  )
 }

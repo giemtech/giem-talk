@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon, Badges, GameLine, GameIcon, MascotVideo } from './ui'
+import { Avatar, Icon, Badges, GameLine, GameIcon, MascotVideo, WinkOverlay, playWink } from './ui'
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
-import SettingsScreen from './Settings'
+import SettingsScreen, { PremiumInfo } from './Settings'
 import Friends from './Friends'
 import { useSettings, getSettings, setPremium, setSettings } from '../lib/settings'
 import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS } from '../lib/core'
@@ -24,9 +24,13 @@ export default function Main({ session, demo }) {
   const [modal, setModal] = useState(demo?.openProfile ? { type: 'editProfile' } : demo?.openSettings ? { type: 'settings' } : null)
   const [statusMenu, setStatusMenu] = useState(false)
   const [myStickers, setMyStickers] = useState(demo?.stickers || [])
+  const [myEmotes, setMyEmotes] = useState([])
+  const [premAsk, setPremAsk] = useState(false)
+  useEffect(() => { const h = () => setPremAsk(true); window.addEventListener('vubby-premium', h); return () => window.removeEventListener('vubby-premium', h) }, [])
   const [shake, setShake] = useState(false)
   const settings = useSettings()
   const [myGame, setMyGame] = useState(demo?.myGame || null)
+  const [autoMusic, setAutoMusic] = useState(demo?.myMusic || null)
   const listeners = useRef(new Set())
   const presenceCh = useRef()
   const viewRef = useRef(view); viewRef.current = view
@@ -67,6 +71,21 @@ export default function Main({ session, demo }) {
   const loadStickers = async () => {
     const { data } = await sb().from('user_stickers').select('*').order('created_at', { ascending: false })
     setMyStickers(data || [])
+    const { data: em } = await sb().from('custom_emotes').select('*').order('created_at')
+    setMyEmotes(em || [])
+  }
+  const addEmote = async (file, code) => {
+    if (demo) return setMyEmotes((l) => [...l, { id: Math.random() + '', code, url: URL.createObjectURL(file) }])
+    try {
+      const up = await uploadFile(uid, file, 128)
+      const { data, error } = await sb().from('custom_emotes').insert({ code, url: up.url }).select().single()
+      if (error) throw new Error(error.code === '23505' ? `Você já tem o atalho :${code}:` : error.message)
+      setMyEmotes((l) => [...l, data])
+    } catch (e) { alert(e.message) }
+  }
+  const delEmote = async (e) => {
+    setMyEmotes((l) => l.filter((x) => x.id !== e.id))
+    if (!demo) await sb().from('custom_emotes').delete().eq('id', e.id)
   }
 
   useEffect(() => {
@@ -79,6 +98,9 @@ export default function Main({ session, demo }) {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
         listeners.current.forEach((fn) => fn(m))
         if (m.author_id === uid) return
+        const kind = parseSpecial(m.content)?.kind
+        if (kind === 'move') return // jogada do jogo da velha: sem aviso
+        if (kind === 'wink') { sounds.wink(); playWink(parseSpecial(m.content).value) }
         const key = m.channel_id || m.dm_id
         const v = viewRef.current
         const open = (v.channel === key || v.dm === key) && document.hasFocus()
@@ -122,15 +144,21 @@ export default function Main({ session, demo }) {
     if (demo || !isElectron() || !window.giem.onGame) return
     window.giem.onGame(setMyGame)
     window.giem.getGame().then(setMyGame)
+    window.giem.onMusic?.(setAutoMusic)
+    window.giem.getMusic?.().then(setAutoMusic)
   }, [])
   useEffect(() => { if (!demo && window.giem?.setCustomGames) window.giem.setCustomGames(settings.customGames || {}) }, [JSON.stringify(settings.customGames)])
-  const sharedGame = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null } : null
+  const gameShared = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null } : null
+  const musicName = settings.showMusic ? (settings.musicText.trim() || autoMusic?.name || '') : ''
+  const musicSince = useMemo(() => Date.now(), [musicName])
+  // atividade mostrada para os outros: o jogo tem prioridade, senão a música
+  const sharedGame = gameShared || (musicName ? { kind: 'music', name: musicName, since: autoMusic?.name === musicName ? autoMusic.since : musicSince } : null)
 
   // Atualiza presença quando muda status, sala de voz ou jogo
   useEffect(() => {
     if (demo || !presenceCh.current) return
     presenceCh.current.track({ status: myStatus, voice: voice ? { room: voice.room } : null, game: sharedGame })
-  }, [myStatus, voice?.room, sharedGame?.name, sharedGame?.icon])
+  }, [myStatus, voice?.room, sharedGame?.name, sharedGame?.icon, sharedGame?.kind])
 
   // Zera não lidas ao abrir
   useEffect(() => {
@@ -176,6 +204,8 @@ export default function Main({ session, demo }) {
     try {
       const { data, error } = await sb().functions.invoke('livekit-token', { body: { room } })
       if (error || !data?.token) throw new Error(data?.error || error?.message || 'sem token')
+      // trocando de sala: sai da antiga primeiro, senão fica conectado nas duas
+      if (voice) { setVoice(null); await new Promise((r) => setTimeout(r, 600)) }
       setVoice({ room, title, token: data.token, back })
     } catch (e) {
       alert('Não foi possível entrar na sala de voz.\n' + e.message + '\n\nConfira se a função livekit-token foi publicada no Supabase.')
@@ -254,7 +284,11 @@ export default function Main({ session, demo }) {
   }, [totalUnread])
   const serverUnread = (sid) => (channels[sid] || []).reduce((n, c) => n + (unread[c.id] || 0), 0)
   const dmUnread = dms.reduce((n, d) => n + (unread[d.id] || 0), 0)
-  const voiceInRoom = (room) => Object.entries(presence).filter(([, p]) => p.voice?.room === room).map(([id]) => profiles[id]).filter(Boolean)
+  const voiceInRoom = (room) => {
+    // eu: vale a sala em que estou de verdade agora (a presença pode demorar a atualizar)
+    const others = Object.entries(presence).filter(([id, p]) => id !== uid && p.voice?.room === room).map(([id]) => profiles[id]).filter(Boolean)
+    return voice?.room === room && profiles[uid] ? [profiles[uid], ...others] : others
+  }
 
   const memberList = useMemo(() => {
     const ids = server ? (members[server.id] || []).map((m) => m.user_id) : []
@@ -343,7 +377,7 @@ export default function Main({ session, demo }) {
         {voice && (demo
           ? <div className="voice-panel"><div className="vp-info"><b style={{ color: '#22c55e' }}>Voz conectada</b><span>{voice.title}</span></div><div className="vp-btns"><button className="icon-btn">🎙️</button><button className="icon-btn">🎧</button><button className="icon-btn danger">{Icon.leave}</button></div></div>
           : <VoicePanel title={voice.title} deafened={deafened} setDeafened={setDeafened} onLeave={leaveVoice} onOpen={() => voice.back && setView(voice.back)} />)}
-        {/* Painel do usuário (status estilo MSN) */}
+        {/* Painel do usuário (status) */}
         <div className="user-panel">
           <button className="up-me" onClick={() => setStatusMenu(!statusMenu)}>
             <Avatar p={me} size={34} status={myStatus} />
@@ -372,13 +406,13 @@ export default function Main({ session, demo }) {
         ) : channel ? (
           <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} me={me} profiles={profiles} subscribe={subscribe}
             demoMessages={demo?.messages?.[channel.id]} onOpenProfile={(id) => setModal({ type: 'profile', id })} myStickers={myStickers}
-            onAddSticker={addSticker} onSaveSticker={saveSticker}
-            headerExtra={<button className={"icon-btn" + (settings.showMembers ? " on" : "")} title={settings.showMembers ? "Esconder membros" : "Mostrar membros"} onClick={() => setSettings({ showMembers: !settings.showMembers })}>{Icon.users}</button>} />
+            onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote}
+            titleExtra={<button className={"members-toggle" + (settings.showMembers ? " on" : "")} title={settings.showMembers ? "Esconder membros" : "Mostrar membros"} onClick={() => setSettings({ showMembers: !settings.showMembers })}>{Icon.users}<span>{memberList.on.length + memberList.off.length}</span></button>} />
         ) : dm && dmOther ? (
           <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id), game: gameOf(dmOther.id) }}
             onNudge={() => { sendSpecial(dm.id, SPECIAL.nudge); sounds.nudge(); doShake() }}
             me={me} profiles={profiles} subscribe={subscribe} demoMessages={demo?.messages?.[dm.id]} myStickers={myStickers}
-            onAddSticker={addSticker} onSaveSticker={saveSticker}
+            onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote}
             onOpenProfile={(id) => setModal({ type: 'profile', id })}
             onJoinCall={() => joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view)}
             headerExtra={<>
@@ -393,7 +427,7 @@ export default function Main({ session, demo }) {
         )}
       </main>
 
-      {/* Membros (estilo lista de contatos do MSN) */}
+      {/* Membros */}
       {server && channel?.type !== 'voice' && settings.showMembers && (
         <aside className="members" style={{ width: settings.membersW }}>
           <Resizer side="left" k="membersW" min={150} max={640} />
@@ -409,12 +443,14 @@ export default function Main({ session, demo }) {
       {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} onClose={() => setModal(null)} onChanged={loadServers}
         onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
       {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
-      {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
+      {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} myMusic={autoMusic} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
         onLogout={() => { setModal(null); setVoice(null); if (!demo) sb().auth.signOut() }} />}
       {modal?.type === 'editProfile' && <ProfileEditor me={me} demo={demo} onClose={() => setModal(null)} onSaved={(p) => setProfiles((m) => ({ ...m, [uid]: p }))} />}
       {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} game={gameOf(modal.id)} isMe={modal.id === uid}
         onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)} />}
       <ScreenPicker />
+      <WinkOverlay />
+      {premAsk && <PremiumInfo onClose={() => setPremAsk(false)} />}
       <UpdateBanner />
     </div>
   )

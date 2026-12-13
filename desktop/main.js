@@ -53,7 +53,7 @@ async function checkForUpdate() {
 ipcMain.handle('install-update', async (_e, manifest) => {
   try { await installManifest(manifest); return true } catch (e) { console.warn(e); setTimeout(checkForUpdate, 60 * 1000); return false }
 })
-// ---------- Detecção de jogo (igual ao "Jogando..." do Discord) ----------
+// ---------- Detecção de jogo ("Jogando...") ----------
 const { execFile } = require('child_process')
 const GAMES = {
   'cs2.exe': ['Counter-Strike 2', 730], 'valorant-win64-shipping.exe': ['VALORANT'], 'league of legends.exe': ['League of Legends'],
@@ -76,6 +76,8 @@ const GAMES = {
 let customGames = {}
 let currentGame = null
 let lastProcs = []
+let lastWindows = []
+let currentMusic = null
 function parseCsvLine(l) { const out = []; l.replace(/"([^"]*)"/g, (_, v) => out.push(v)); return out }
 function listProcesses(withWindow) {
   return new Promise((resolve) => {
@@ -84,6 +86,7 @@ function listProcesses(withWindow) {
     execFile('tasklist', withWindow ? ['/v', '/fo', 'csv', '/nh'] : ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 10000 }, (err, out) => {
       if (err) return resolve([])
       const rows = out.split(/\r?\n/).map(parseCsvLine).filter((c) => c.length)
+      if (withWindow) lastWindows = rows.map((c) => ({ exe: (c[0] || '').toLowerCase(), title: c[c.length - 1] || '' })).filter((w) => w.title && w.title !== 'N/A' && w.title !== 'N/D')
       const list = rows.filter((c) => !withWindow || (c[c.length - 1] && c[c.length - 1] !== 'N/A' && c[c.length - 1] !== 'N/D')).map((c) => c[0].toLowerCase())
       resolve([...new Set(list)])
     })
@@ -91,6 +94,7 @@ function listProcesses(withWindow) {
 }
 async function detectGame() {
   lastProcs = await listProcesses(true)
+  detectMusic()
   let found = null
   for (const exe of lastProcs) {
     if (customGames[exe]) { found = { name: customGames[exe], exe }; break }
@@ -118,13 +122,30 @@ function gameIcon(exe) {
   })
 }
 ipcMain.handle('get-game', () => currentGame)
+ipcMain.handle('get-music', () => currentMusic)
+
+// "♫ Ouvindo agora": lê o título da janela do Spotify, Deezer ou YouTube Music
+const BROWSERS = /^(chrome|msedge|firefox|opera|brave|vivaldi)\.exe$/
+function detectMusic() {
+  let name = null
+  for (const w of lastWindows) {
+    const t = w.title.trim()
+    if (w.exe === 'spotify.exe' && / - /.test(t) && !/^spotify/i.test(t)) { name = t; break }
+    if (w.exe === 'deezer.exe' && / - /.test(t) && !/^deezer$/i.test(t)) { name = t.replace(/\s*-\s*Deezer$/i, ''); break }
+    if (BROWSERS.test(w.exe) && / - YouTube Music/i.test(t)) { name = t.replace(/\s*-\s*YouTube Music.*$/i, ''); break }
+  }
+  if ((name || null) !== (currentMusic?.name || null)) {
+    currentMusic = name ? { name, since: Date.now() } : null
+    win?.webContents.send('music', currentMusic)
+  }
+}
 ipcMain.handle('list-processes', async () => {
   const skip = /^(svchost|system|registry|smss|csrss|wininit|services|lsass|winlogon|fontdrvhost|dwm|explorer|runtimebroker|searchhost|sihost|taskhostw|ctfmon|conhost|dllhost|vubby|msedgewebview2|searchindexer|spoolsv|audiodg|wmiprvse|securityhealth|startmenuexperiencehost|textinputhost|shellexperiencehost|applicationframehost|lockapp|smartscreen|tasklist|backgroundtaskhost|memory compression|idle|secure system)/
   return (await listProcesses()).filter((p) => p.endsWith('.exe') && !skip.test(p)).sort()
 })
 ipcMain.on('set-custom-games', (_e, map) => { customGames = map && typeof map === 'object' ? map : {}; currentGame = null; detectGame() })
 
-// Contador de mensagens no ícone da barra de tarefas (igual ao Discord)
+// Contador de mensagens no ícone da barra de tarefas
 ipcMain.on('set-badge', (_e, { count, image }) => {
   if (!win) return
   try {

@@ -33,7 +33,10 @@ export function demoData(hash) {
   const sticker = (e) => `[[sticker:emoji:${e}]]`
   const messages = {
     c1: [
-      { id: 'm1', author_id: 'u1', content: 'Fala galera! Hoje tem mix às 21h?', created_at: t(52) },
+      { id: 'm1', author_id: 'u1', content: 'Fala galera! Hoje tem mix às 21h?', created_at: t(52), pinned_at: t(50) },
+      { id: 't1', author_id: 'u3', content: 'Eu e o Ede confirmados', created_at: t(48), thread_id: 'm1' },
+      { id: 't2', author_id: 'me', content: 'Levo o mapa novo [[e:./brand/vubby-feliz.webp]]', created_at: t(47), thread_id: 'm1' },
+      { id: 't3', author_id: 'u2', content: 'Chego 21h15 blz?', created_at: t(45), thread_id: 'm1' },
       { id: 'm2', author_id: 'u1', content: 'Já reservei o servidor 😎', created_at: t(51) },
       { id: 'm3', author_id: 'u3', content: 'Tô dentro! (y)', created_at: t(40) },
       { id: 'm4', author_id: 'me', content: 'Bora! Vou entrar na sala "Jogando" daqui a pouco', created_at: t(30), edited_at: t(29) },

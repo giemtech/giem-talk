@@ -1,16 +1,16 @@
 {
-  "version": "0.9.0",
-  "dir": "v0.9.0",
+  "version": "0.9.1",
+  "dir": "v0.9.1",
   "minShell": "0.3.0",
-  "notes": "Selo VUBBY+ no lugar do diamante e painel de voz arrumado.",
+  "notes": "Animações na tela, jogo da velha, emoticons e sons próprios, grupos de amigos, Ouvindo agora, fixar mensagens, tópicos e busca.",
   "files": [
     {
-      "path": "assets/index-B6xm2AnT.js",
-      "sha256": "710c525ce143b662585607e12eaba463642fe6822e0c7f466e58316837068790"
+      "path": "assets/index-PFbdv4sA.css",
+      "sha256": "7bfbb1c8ac696259cab0b2b98a479fca52ec011915d29dd497fcd46f583f4f68"
     },
     {
-      "path": "assets/index-CgLiz9q_.css",
-      "sha256": "ca2ba1331ff08fadb4bbe051a1455ef20760c91020211167c27bed955ee8ebf7"
+      "path": "assets/index-hYX8Rzuj.js",
+      "sha256": "fa84332e82b5417eb1535edb44f4bfef2513284279279ed5493725a42c7fef58"
     },
     {
       "path": "brand/logo.png",
@@ -35,6 +35,10 @@
     {
       "path": "emoji/1f31f.svg",
       "sha256": "417f2724229cce0e9f529aab4634f23e7d2a2fc517ac7c2dd63962f529759d2d"
+    },
+    {
+      "path": "emoji/1f32a.svg",
+      "sha256": "e0b9088af09efb1bd5355811479cb050e1b7792760bbd7d641606603150f21b4"
     },
     {
       "path": "emoji/1f32d.svg",
@@ -85,6 +89,10 @@
       "sha256": "57c671ed5406bfa5a2f6991d934ab5abe6954d73b6df00b29558c267815f665b"
     },
     {
+      "path": "emoji/1f3af.svg",
+      "sha256": "0acf0784f3349228c6c5f00d5f5e95198061575209e0f6fb92a503fcf92d1ef5"
+    },
+    {
       "path": "emoji/1f3b5.svg",
       "sha256": "dd79eda8100e46339a9110ce4310bdfff247e7a0551a755d3a6a45dfc7a4b2b7"
     },
@@ -99,6 +107,10 @@
     {
       "path": "emoji/1f3c8.svg",
       "sha256": "10416c80d476281548d90443d07b55ed299a93ee04b91f06fb1c618f37f99c52"
+    },
+    {
+      "path": "emoji/1f410.svg",
+      "sha256": "bf99dd8ddd784038dd02d7059047294a45b2c4d712147042f52f43bc9e0f4f3c"
     },
     {
       "path": "emoji/1f440.svg",
@@ -125,6 +137,10 @@
       "sha256": "6683898aae7a932e44a6a113034a33ab7266f2a46b46742eae71d3aae4f95929"
     },
     {
+      "path": "emoji/1f451.svg",
+      "sha256": "e49c304b1918b7b955c3d07bd0e1f239509828b88eaf1a0e462467b17ba79aab"
+    },
+    {
       "path": "emoji/1f47b.svg",
       "sha256": "8e47cfb4cdc550a6bff58dfc508a3ed54c1663bde61f4ea1961332a721aa466f"
     },
@@ -149,6 +165,10 @@
       "sha256": "cb04cb6d50393865bf46dfc90b12e5630d739b08cf4e2a53d00fc2d22c7e613b"
     },
     {
+      "path": "emoji/1f496.svg",
+      "sha256": "b11caef8a8a6c76abb0d9e5f8cf6e1d2e1bd3ef6ff8cadbe859e9491ae41ca77"
+    },
+    {
       "path": "emoji/1f499.svg",
       "sha256": "44cb18486c627b7e38f3d6fd9bb5c3609ef8193d66046933230ec104420bf314"
     },
@@ -163,6 +183,10 @@
     {
       "path": "emoji/1f49c.svg",
       "sha256": "8b9e2ea52d39785bade667af9bdb0363fb5f949a413805ccb297c7be44a9b9cd"
+    },
+    {
+      "path": "emoji/1f4a3.svg",
+      "sha256": "1edf623d7c435062f0646332e21978228003f1784c04f44c7f7de9ccea39de86"
     },
     {
       "path": "emoji/1f4a5.svg",
@@ -193,6 +217,26 @@
       "sha256": "404cd5aa4827036d2b09be35ec032c377aa50b419a18a519f96cdf51404fca9b"
     },
     {
+      "path": "emoji/1f4b0.svg",
+      "sha256": "e73e18375f7836c029366ee166ba22652496062888673edc6d5ee835250db0c7"
+    },
+    {
+      "path": "emoji/1f4b5.svg",
+      "sha256": "7ef75d2ed6bc39976690b8a6ad7c8c7a09f7ec562336e177eb0af580a7efdd05"
+    },
+    {
+      "path": "emoji/1f4b8.svg",
+      "sha256": "87490f1b5aedc62a556ef46743bbc9484f82abc89f6789087967febf237ead0a"
+    },
+    {
+      "path": "emoji/1f4cc.svg",
+      "sha256": "1d76a9c0304d9598418573dffd0f07be8d5b355ffbc95c139b4d792288d5957b"
+    },
+    {
+      "path": "emoji/1f4cd.svg",
+      "sha256": "f573ae011f6418d1a409a6701755ee0dfcf2549fd4159057a3c28340a6192ede"
+    },
+    {
       "path": "emoji/1f4ce.svg",
       "sha256": "f29e0b9fc2b40b270aed6dd6217c3414c530382c280eb32981ca104f33829121"
     },
@@ -203,6 +247,10 @@
     {
       "path": "emoji/1f4f7.svg",
       "sha256": "daee78828786fa23706e8fc0839edc40b239173e2a4017c774dd79cc6843f830"
+    },
+    {
+      "path": "emoji/1f50d.svg",
+      "sha256": "f5ceff466a754b63a673b4184f82b1bfe1e4539aa024c47f47dda68f7d80347d"
     },
     {
       "path": "emoji/1f512.svg",
@@ -413,8 +461,16 @@
       "sha256": "08dd7a9a4405fa9908bc56ca1db612ea3e119e69ed495ff3efd4cfa9185ca13f"
     },
     {
+      "path": "emoji/1f680.svg",
+      "sha256": "cc183b293014350e8ab7b90fa696b75b1a93861c845f5646637d04a43e2078ea"
+    },
+    {
       "path": "emoji/1f90d.svg",
       "sha256": "51a00ee7247f707d292238195dee7683340b034c7843a9e6297d395bda0ee941"
+    },
+    {
+      "path": "emoji/1f911.svg",
+      "sha256": "50bed24e34cf614b927aa23d81685ef7060c3d7d4249504e7e71641dd30720ff"
     },
     {
       "path": "emoji/1f913.svg",
@@ -525,12 +581,20 @@
       "sha256": "49e7c94a207a015e7b8092c75846aec1987161a6a2b7cd72cbce661a7f13f7d9"
     },
     {
+      "path": "emoji/1f981.svg",
+      "sha256": "84811888ad7d8e4502237b423b739b3f508a2ca50c2f562dda70bab8c1562066"
+    },
+    {
       "path": "emoji/1f9d0.svg",
       "sha256": "25ea17558f9e2b153cfa7fbf713ac05ba95410908f619f07b132fdc820e57dc7"
     },
     {
       "path": "emoji/1f9e1.svg",
       "sha256": "fe2e02935144ec1d4768e0322153899587b1e005100a3d455131636efe0e6657"
+    },
+    {
+      "path": "emoji/1f9f5.svg",
+      "sha256": "710327192bc5284e50a6ae5e5ef075533d31c55c3f08c41e13e6e8d8f4fe7324"
     },
     {
       "path": "emoji/1fae1.svg",
@@ -547,6 +611,10 @@
     {
       "path": "emoji/23f3.svg",
       "sha256": "bb27dae0b80762591da5b7fce51486d59f19a814f3d09ea5ef367c30e41fbc2e"
+    },
+    {
+      "path": "emoji/25b6.svg",
+      "sha256": "ddc755f9384c348f41f28d39559f4d0a9de59368e1368f71203f2afafe446bed"
     },
     {
       "path": "emoji/2615.svg",
@@ -577,6 +645,10 @@
       "sha256": "dc309cd43630c4aa2a63ac0f6a6bc2ef3fff6f145ee5da78af05b81f8e48556e"
     },
     {
+      "path": "emoji/274c.svg",
+      "sha256": "f8ac0d89afc00ee24bec3bb2d92cb7b7dc2f70afcc625fdaec2f18ac175b0d9d"
+    },
+    {
       "path": "emoji/2763.svg",
       "sha256": "a5b54192492c9042cdef9cc053ba65912157a825df51aa4d7838acb0c9835ae5"
     },
@@ -589,16 +661,20 @@
       "sha256": "0e19c6400d8e588e305cc6b80195926feb73bd09f05732aac6cce1483a509a75"
     },
     {
+      "path": "emoji/2b55.svg",
+      "sha256": "5902ffd2b365f06db61fbebe2addae16082240141877fa5fbe2d6a7cd35ea5bb"
+    },
+    {
       "path": "icon.png",
       "sha256": "93d3c9e04eb608347a35e33d0142aea0e12b63a712c8bf34019a839c8995a574"
     },
     {
       "path": "index.html",
-      "sha256": "7b9af9dc3ec4ec3b3a3373deb0f8adda4d332de0048c1a75576e7fa6f8b5376c"
+      "sha256": "920497bc4fbca1d97c9e0160b2bdddfa3fe1beca69b0d36f1fd3ee1678338aa3"
     },
     {
       "path": "version.json",
-      "sha256": "d975817b27fe2aa3aa6275bb7059e4b45298ef98fb34a60112845b42726966cc"
+      "sha256": "8f1079ca1dfed77b013f1e878104aa3a25aeb49a5af39724b8e3eb17bab5bb93"
     }
   ]
 }

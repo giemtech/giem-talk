@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Avatar } from './ui'
 import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS, THEMES } from '../lib/settings'
 import { Badges } from './ui'
-import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf } from '../lib/core'
+import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack } from '../lib/core'
 
 // ---------- Premium ----------
 export const PremTag = () => <span className="prem-pill">VUBBY+</span>
@@ -16,6 +16,8 @@ export function PremiumInfo({ onClose }) {
         <ul>
           <li>🎨 Todos os temas, cores e papéis de parede</li>
           <li>🖼️ Molduras, avatar em GIF e galeria de avatares</li>
+          <li>✨ Animações na tela, jogos, emoticons e sons próprios</li>
+          <li>📁 Grupos de amigos e ♫ “Ouvindo agora”</li>
           <li>🌌 Capas prontas ou com sua imagem</li>
           <li>✨ Nome brilhante, emblema e cartão colorido</li>
           <li>⭐ Figurinhas ilimitadas e arquivos até 25 MB</li>
@@ -155,7 +157,7 @@ function GamesPanel({ s, myGame }) {
     if (name) { setSettings({ customGames: { ...custom, [exe]: name.trim() } }); setProcs(null) }
   }
   return <>
-    <Toggle s={s} k="showGame" label="Mostrar o jogo que estou jogando" hint="Seus amigos veem “Jogando …” embaixo do seu nome, igual ao Discord." />
+    <Toggle s={s} k="showGame" label="Mostrar o jogo que estou jogando" hint="Seus amigos veem “Jogando …” embaixo do seu nome." />
     <div className="field-label" style={{ marginTop: 16 }}>Jogo detectado agora</div>
     {!can ? <p className="muted small">A detecção de jogos funciona no programa de PC a partir da versão 0.6. Baixe a versão nova para ativar.</p>
       : myGame ? <div className="game-card big"><div className="gc-row">{myGame.steam ? <img src={steamCover(myGame.steam)} alt="" /> : myGame.icon ? <img className="gc-exe" src={myGame.icon} alt="" /> : <div className="gc-ico">🎮</div>}
@@ -164,7 +166,7 @@ function GamesPanel({ s, myGame }) {
   </>
 }
 
-export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, onEditProfile }) {
+export default function SettingsScreen({ me, myGame, myMusic, demo, onClose, onLogout, onEditProfile }) {
   const s = useSettings()
   const [tab, setTab] = useState('conta')
   const [copied, setCopied] = useState(false)
@@ -242,7 +244,7 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             </div>}
             </Locked>
             <div className="field-label" style={{ marginTop: 14 }}>Mais opções</div>
-            <Choice s={s} k="msgStyle" label="Estilo das mensagens" hint="Lista: avatar e nome em cada mensagem, como no Discord. Balões: igual ao WhatsApp."
+            <Choice s={s} k="msgStyle" label="Estilo das mensagens" hint="Lista: avatar e nome em cada mensagem. Balões: suas mensagens de um lado e as dos outros do outro."
               options={[['auto', 'Automático'], ['lista', 'Lista'], ['balao', 'Balões']]} />
             <Toggle s={s} k="compact" label="Modo compacto" hint="Mensagens mais juntas, cabe mais conversa na tela." />
             <div className="set-row">
@@ -254,7 +256,16 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
 
           {tab === 'atividade' && <><h2>Jogos e atividade</h2>
             {!prem && <div className="prem-banner" onClick={ask}><b>💎 Mostre o que você está jogando</b><span>O “Jogando…” com o ícone do jogo do lado do seu nome é do Premium.</span></div>}
-            <Locked locked={!prem} onAsk={ask}><GamesPanel s={s} myGame={myGame} /></Locked></>}
+            <Locked locked={!prem} onAsk={ask}><GamesPanel s={s} myGame={myGame} /></Locked>
+            <h3 className="set-sub">♫ Ouvindo agora {!prem && <PremTag />}</h3>
+            <Locked locked={!prem} onAsk={ask}>
+              <Toggle s={s} k="showMusic" label="Mostrar a música que estou ouvindo" hint="Aparece embaixo do seu nome quando você não está jogando. O programa reconhece sozinho os principais aplicativos de música." />
+              <div className="set-row col">
+                <div><b>Música detectada</b><span>{myMusic?.name ? '♫ ' + myMusic.name : isElectron() ? 'Nada tocando agora (ou o programa ainda é antigo)' : 'A detecção automática funciona no programa de PC'}</span></div>
+              </div>
+              <label className="set-row col"><div><b>Escrever na mão</b><span>Se preencher, aparece isso no lugar da música detectada.</span></div>
+                <input value={s.musicText} maxLength={80} placeholder="Ex.: Racionais - Vida Loka" onChange={(e) => setSettings({ musicText: e.target.value })} /></label>
+            </Locked></>}
           {tab === 'admin' && me.is_admin && <><h2>👑 Painel admin</h2>{demo ? <p className="muted">Painel disponível no app conectado.</p> : <AdminPanel />}</>}
 
           {tab === 'desempenho' && <>
@@ -286,13 +297,37 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             <h2>Notificações</h2>
             <Toggle s={s} k="sounds" label="Sons" hint="Mensagem nova, alguém entrando ou saindo da sala, chamar atenção." />
             <div className="row"><button className="btn ghost" onClick={() => { sounds.message() }}>🔔 Testar som</button></div>
-            <Toggle s={s} k="desktopNotif" label="Notificações do Windows" hint="Aviso no canto da tela quando chega mensagem privada com o app minimizado." />
+            <h3 className="set-sub">🎵 Sons personalizados {!prem && <PremTag />}</h3>
+            <Locked locked={!prem} onAsk={ask}>
+              <div className="sound-packs">{Object.entries(SOUND_PACKS).map(([k, p]) => (
+                <button key={k} className={s.soundPack === k ? 'on' : ''} onClick={() => { setSettings({ soundPack: k }); playPack(k, 'message') }}>
+                  <b>{p.name}</b><span onClick={(e) => { e.stopPropagation(); playPack(k, 'nudge') }}>▶ chamar atenção</span>
+                </button>
+              ))}</div>
+              {[['message', 'Som de mensagem nova'], ['nudge', 'Som do “chamar atenção”']].map(([ev, label]) => (
+                <div key={ev} className="set-row">
+                  <div><b>{label}</b><span>{s.customSounds?.[ev] ? 'Usando o seu som' : 'Envie um áudio curto (mp3, wav ou ogg)'}</span></div>
+                  <div className="row" style={{ margin: 0 }}>
+                    <label className="btn ghost small">📁 Meu som<input type="file" accept="audio/*" hidden onChange={async (e) => {
+                      const f = e.target.files[0]; if (!f) return
+                      if (f.size > 2 * 1024 * 1024) return alert('Use um áudio de até 2 MB.')
+                      try {
+                        const url = demo ? URL.createObjectURL(f) : (await uploadFile(me.id, f, undefined, { limitMB: 2 })).url
+                        setSettings({ customSounds: { ...(s.customSounds || {}), [ev]: url } }); new Audio(url).play().catch(() => {})
+                      } catch (x) { alert(x.message) }
+                    }} /></label>
+                    {s.customSounds?.[ev] && <button className="btn ghost small" onClick={() => { const c = { ...s.customSounds }; delete c[ev]; setSettings({ customSounds: c }) }}>Tirar</button>}
+                  </div>
+                </div>
+              ))}
+            </Locked>
+            <Toggle s={s} k="desktopNotif" label="Notificações no computador" hint="Aviso no canto da tela quando chega mensagem privada com o app minimizado." />
             <Toggle s={s} k="nudgeShake" label="Tremer a janela ao receber “chamar atenção”" locked={!prem} onAsk={ask} />
           </>}
 
           {tab === 'privacidade' && <>
             <h2>Privacidade</h2>
-            <Toggle s={s} k="readReceipts" label="Confirmação de leitura" hint="Mostra ✓✓ azul quando você lê. Se desligar, você também não vê quando os outros leram (igual ao WhatsApp)." />
+            <Toggle s={s} k="readReceipts" label="Confirmação de leitura" hint="Mostra ✓✓ azul quando você lê. Se desligar, você também não vê quando os outros leram." />
             <Toggle s={s} k="sendTyping" label="Mostrar quando estou digitando" />
             <p className="muted small">Para ficar invisível, clique no seu avatar no canto inferior esquerdo e escolha “Invisível”.</p>
           </>}

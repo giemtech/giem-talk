@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Avatar, Badges, GameLine, Icon } from './ui'
-import { sb, displayName, STATUS } from '../lib/core'
+import { useEffect, useState } from 'react'
+import { Avatar, Badges, GameLine, Icon, askPremium } from './ui'
+import { sb, displayName, STATUS, isPremium } from '../lib/core'
 
-// Tela de amigos, igual ao Discord: Online / Todos / Pendentes / Adicionar
+// Tela de amigos: Online / Todos / Pendentes / Adicionar
 export default function Friends({ me, friends, profiles, statusOf, gameOf, onMessage, onChanged, demo }) {
   const [tab, setTab] = useState('online')
   const [who, setWho] = useState('')
@@ -14,6 +14,43 @@ export default function Friends({ me, friends, profiles, statusOf, gameOf, onMes
   const outgoing = friends.filter((f) => f.status === 'pending' && f.requester === me.id)
   const online = accepted.filter((f) => otherOf(f) && statusOf(otherOf(f).id) !== 'offline')
   const list = tab === 'online' ? online : accepted
+
+  // ---------- Grupos de amigos (VUBBY+) ----------
+  const prem = isPremium(me)
+  const [groups, setGroups] = useState(demo ? [{ id: 'g1', name: 'Galera do CS', members: ['u1', 'u3'], pos: 0 }, { id: 'g2', name: 'Família', members: ['u2'], pos: 1 }] : [])
+  const [closed, setClosed] = useState(() => { try { return JSON.parse(localStorage.getItem('vubby.groupsClosed') || '{}') } catch { return {} } })
+  const [moving, setMoving] = useState(null)
+  useEffect(() => { if (!demo) sb().from('friend_groups').select('*').order('pos').then(({ data }) => setGroups(data || [])) }, [])
+  const toggle = (id) => { const c = { ...closed, [id]: !closed[id] }; setClosed(c); try { localStorage.setItem('vubby.groupsClosed', JSON.stringify(c)) } catch { /* sem armazenamento */ } }
+  const saveGroup = async (g, patch) => {
+    const ng = { ...g, ...patch }
+    setGroups((l) => l.map((x) => (x.id === g.id ? ng : x)))
+    if (!demo) { const { error } = await sb().from('friend_groups').update(patch).eq('id', g.id); if (error) alert(error.message) }
+  }
+  const newGroup = async () => {
+    if (!prem) return askPremium()
+    const name = (prompt('Nome do grupo (ex.: Galera do CS, Família):') || '').trim().slice(0, 30)
+    if (!name) return
+    if (demo) return setGroups((l) => [...l, { id: Math.random() + '', name, members: [], pos: l.length }])
+    const { data, error } = await sb().from('friend_groups').insert({ name, pos: groups.length }).select().single()
+    if (error) return alert(error.message)
+    setGroups((l) => [...l, data])
+  }
+  const renameGroup = (g) => { const name = (prompt('Novo nome do grupo:', g.name) || '').trim().slice(0, 30); if (name) saveGroup(g, { name }) }
+  const delGroup = async (g) => {
+    if (!confirm(`Apagar o grupo "${g.name}"? Os amigos continuam, só voltam para "Sem grupo".`)) return
+    setGroups((l) => l.filter((x) => x.id !== g.id))
+    if (!demo) await sb().from('friend_groups').delete().eq('id', g.id)
+  }
+  const moveTo = async (fid, gid) => {
+    setMoving(null)
+    for (const g of groups) {
+      const has = g.members.includes(fid)
+      if (g.id === gid && !has) await saveGroup(g, { members: [...g.members, fid] })
+      if (g.id !== gid && has) await saveGroup(g, { members: g.members.filter((x) => x !== fid) })
+    }
+  }
+  const groupOf = (fid) => groups.find((g) => g.members.includes(fid))
 
   const add = async (e) => {
     e.preventDefault(); setMsg(null)
@@ -36,7 +73,16 @@ export default function Friends({ me, friends, profiles, statusOf, gameOf, onMes
         <Avatar p={p} size={40} status={statusOf(p.id)} />
         <div className="fr-txt"><b>{displayName(p)}<Badges p={p} /> <span className="fr-at">@{p.username}</span></b>
           <span>{gameOf(p.id) ? <GameLine game={gameOf(p.id)} /> : (p.status_message || STATUS[statusOf(p.id)].label)}</span></div>
-        <div className="fr-actions">{children}</div>
+        <div className="fr-actions">
+          {(tab === 'online' || tab === 'todos') && <div className="fr-move">
+            <button className="icon-btn" title="Mover para um grupo" onClick={() => (prem ? setMoving(moving === p.id ? null : p.id) : askPremium())}>📁</button>
+            {moving === p.id && <div className="fr-move-menu">
+              {groups.map((g) => <button key={g.id} className={groupOf(p.id)?.id === g.id ? 'on' : ''} onClick={() => moveTo(p.id, g.id)}>📁 {g.name}</button>)}
+              <button onClick={() => moveTo(p.id, null)}>Sem grupo</button>
+              <button className="new" onClick={() => { setMoving(null); newGroup() }}>＋ Novo grupo</button>
+            </div>}
+          </div>}
+          {children}</div>
       </div>
     )
   }
@@ -69,11 +115,27 @@ export default function Friends({ me, friends, profiles, statusOf, gameOf, onMes
         </>}
 
         {(tab === 'online' || tab === 'todos') && <>
-          <div className="cat">{tab === 'online' ? 'ONLINE' : 'TODOS OS AMIGOS'} — {list.length}</div>
-          {list.map((f) => <Row key={f.id} f={f}>
-            <button className="icon-btn" title="Mensagem" onClick={() => onMessage(otherOf(f).id)}>{Icon.chat}</button>
-            <button className="icon-btn danger" title="Desfazer amizade" onClick={() => remove(f, `Desfazer amizade com ${displayName(otherOf(f))}?`)}>✕</button>
-          </Row>)}
+          <div className="cat fr-cat">{tab === 'online' ? 'ONLINE' : 'TODOS OS AMIGOS'} — {list.length}
+            <button className="fr-newgroup" onClick={newGroup}>＋ Novo grupo{!prem && <span className="prem-pill">VUBBY+</span>}</button></div>
+          {[...(prem ? groups : []), null].map((g) => {
+            const items = list.filter((f) => { const fid = otherOf(f)?.id; const gg = prem ? groupOf(fid) : null; return g ? gg?.id === g.id : !gg })
+            if (!g && !items.length && groups.length && prem) return null
+            const total = g ? accepted.filter((f) => g.members.includes(otherOf(f)?.id)).length : null
+            return (
+              <div key={g?.id || 'none'} className="fr-group">
+                {(g || (prem && groups.length > 0)) && (
+                  <div className="fr-ghead" onClick={() => g && toggle(g.id)}>
+                    <span className={'fr-arrow' + (g && closed[g.id] ? ' closed' : '')}>▾</span>
+                    <b>{g ? g.name : 'Sem grupo'}</b><span>({g ? `${items.length}/${total}` : items.length})</span>
+                    {g && <span className="fr-gactions" onClick={(e) => e.stopPropagation()}><button title="Renomear" onClick={() => renameGroup(g)}>✏️</button><button title="Apagar grupo" onClick={() => delGroup(g)}>🗑️</button></span>}
+                  </div>)}
+                {!(g && closed[g.id]) && items.map((f) => <Row key={f.id} f={f}>
+                  <button className="icon-btn" title="Mensagem" onClick={() => onMessage(otherOf(f).id)}>{Icon.chat}</button>
+                  <button className="icon-btn danger" title="Desfazer amizade" onClick={() => remove(f, `Desfazer amizade com ${displayName(otherOf(f))}?`)}>✕</button>
+                </Row>)}
+              </div>
+            )
+          })}
           {!list.length && <div className="fr-empty"><video src="./brand/vubby-anim.webm" poster="./brand/vubby-anim.jpg" autoPlay loop muted playsInline /><p className="muted">{tab === 'online' ? 'Nenhum amigo online agora.' : 'Você ainda não adicionou ninguém.'}</p>
             <button className="btn primary" onClick={() => setTab('adicionar')}>Adicionar amigo</button></div>}
         </>}

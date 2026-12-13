@@ -64,7 +64,7 @@ export function avatarSrc(profile) {
   return cache.get(k)
 }
 
-// ---------- Status estilo MSN ----------
+// ---------- Status ----------
 export const STATUS = {
   online: { label: 'Disponível', color: '#22c55e' },
   ausente: { label: 'Ausente', color: '#f59e0b' },
@@ -158,11 +158,33 @@ function tone(freqs, dur = 0.12, type = 'sine', gap = 0.09, vol = 0.15) {
     })
   } catch { /* sem áudio */ }
 }
+// Pacotes de sons (Premium escolhe; o padrão é o "vubby")
+export const SOUND_PACKS = {
+  vubby: { name: 'Vubby (padrão)', message: [[880, 1320], 0.18], nudge: [[180, 140, 180, 140, 180, 140], 0.1, 'square', 0.07, 0.08], join: [[523, 784], 0.15], leave: [[784, 523], 0.15], wink: [[660, 880, 1100, 1320], 0.12, 'triangle', 0.07] },
+  classico: { name: 'Clássico', message: [[1046, 784, 1318], 0.14, 'sine', 0.08, 0.13], nudge: [[300, 260, 300, 260, 300], 0.09, 'sawtooth', 0.06, 0.06], join: [[659, 880, 1046], 0.16, 'sine', 0.1], leave: [[880, 659], 0.16], wink: [[784, 988, 1175, 1568], 0.12, 'sine', 0.08] },
+  suave: { name: 'Suave', message: [[660, 990], 0.35, 'sine', 0.16, 0.08], nudge: [[220, 196, 220], 0.25, 'sine', 0.2, 0.12], join: [[440, 660], 0.3, 'sine', 0.15, 0.1], leave: [[660, 440], 0.3, 'sine', 0.15, 0.1], wink: [[523, 659, 784], 0.3, 'sine', 0.14, 0.1] },
+  gamer: { name: 'Gamer', message: [[1200, 1600], 0.08, 'square', 0.06, 0.07], nudge: [[90, 70, 90, 70, 90, 70], 0.12, 'sawtooth', 0.08, 0.1], join: [[400, 800, 1200], 0.08, 'square', 0.06, 0.07], leave: [[1200, 600], 0.1, 'square', 0.07, 0.07], wink: [[800, 1200, 1600, 2000], 0.07, 'square', 0.05, 0.06] },
+  bit8: { name: '8-bit', message: [[988, 1319], 0.09, 'square', 0.09, 0.09], nudge: [[131, 165, 131, 165, 131], 0.08, 'square', 0.08, 0.09], join: [[523, 659, 784, 1047], 0.07, 'square', 0.07, 0.08], leave: [[1047, 784, 523], 0.07, 'square', 0.07, 0.08], wink: [[1319, 1568, 2093], 0.08, 'square', 0.08, 0.08] },
+}
+const customAudio = {}
+function play(event) {
+  const s = getSettings()
+  if (!s.sounds) return
+  const url = s.customSounds?.[event]
+  if (url) {
+    try { const a = customAudio[url] || (customAudio[url] = new Audio(url)); a.currentTime = 0; a.volume = 0.8; a.play().catch(() => {}); return } catch { /* cai no som normal */ }
+  }
+  const pack = SOUND_PACKS[s.soundPack] || SOUND_PACKS.vubby
+  const [freqs, ...rest] = pack[event] || SOUND_PACKS.vubby[event]
+  tone(freqs, ...rest)
+}
+export const playPack = (pack, event = 'message') => { const [f, ...r] = (SOUND_PACKS[pack] || SOUND_PACKS.vubby)[event]; tone(f, ...r) }
 export const sounds = {
-  message: () => tone([880, 1320], 0.18),
-  nudge: () => tone([180, 140, 180, 140, 180, 140], 0.1, 'square', 0.07, 0.08),
-  join: () => tone([523, 784], 0.15),
-  leave: () => tone([784, 523], 0.15),
+  message: () => play('message'),
+  nudge: () => play('nudge'),
+  join: () => play('join'),
+  leave: () => play('leave'),
+  wink: () => play('wink'),
 }
 
 // ---------- Emoticons e figurinhas ----------
@@ -178,10 +200,28 @@ export const SPECIAL = {
   sticker: (src) => `[[sticker:${src}]]`,
   nudge: '[[nudge]]',
   call: '[[call]]',
+  wink: (id) => `[[wink:${id}]]`,
+  game: (g) => `[[game:${g}]]`,              // começa um jogo (ex.: velha)
+  move: (gid, cell) => `[[move:${gid}:${cell}]]`, // jogada (fica escondida na conversa)
 }
+// Animações em tela cheia  [id, nome, emoji principal, partículas, estilo]
+export const WINKS = [
+  ['beijo', 'Beijo', '😘', ['💋', '❤️', '😘'], 'rise'],
+  ['risada', 'Risada', '😂', ['😂', '🤣'], 'fall'],
+  ['explosao', 'Explosão', '💥', ['💥', '✨', '🔥'], 'burst'],
+  ['fogo', 'Fogo', '🔥', ['🔥'], 'rise'],
+  ['dinheiro', 'Dinheiro', '🤑', ['💸', '💵', '💰'], 'fall'],
+  ['festa', 'Festa', '🥳', ['🎉', '🎊', '✨'], 'fall'],
+  ['coracao', 'Coração', '❤️', ['💖', '💕', '❤️'], 'rise'],
+  ['raio', 'Raio', '⚡', ['⚡'], 'flash'],
+  ['palmas', 'Palmas', '👏', ['👏', '🙌'], 'fall'],
+  ['coco', 'Cocô', '💩', ['💩'], 'fall'],
+  ['gg', 'GG', '🏆', ['🏆', '🥇', '⭐'], 'burst'],
+  ['bomba', 'Bomba', '💣', ['💥', '💨'], 'burst'],
+]
 export function parseSpecial(content) {
   if (!content) return null
-  const m = content.match(/^\[\[(sticker|nudge|call)(?::(.+))?\]\]$/)
+  const m = content.match(/^\[\[(sticker|nudge|call|wink|game|move)(?::(.+))?\]\]$/)
   return m ? { kind: m[1], value: m[2] } : null
 }
 

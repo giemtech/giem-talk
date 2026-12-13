@@ -117,7 +117,7 @@ export function Stage({ title, onLeave, compact, profiles = {} }) {
   )
 }
 
-// Painel "Voz conectada" no canto, igual ao Discord
+// Painel "Voz conectada" no canto
 export function VoicePanel({ title, deafened, setDeafened, onLeave, onOpen }) {
   const state = useConnectionState()
   return (

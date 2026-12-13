@@ -27,11 +27,15 @@ export const DEFAULTS = {
   sounds: true,
   desktopNotif: true,
   nudgeShake: true,
+  soundPack: 'vubby',
+  customSounds: {},   // { message: url, nudge: url } (Premium)
   // Privacidade
   readReceipts: true,
   sendTyping: true,
   // Atividade
   showGame: true,
+  showMusic: true,
+  musicText: '',
   customGames: {},
 }
 
@@ -40,7 +44,7 @@ export const THEMES = {
   vubby: { name: 'Vubby', dark: true, v: { bg0: '#070b1c', bg1: '#0B1026', bg2: '#111735', bg3: '#1b2248', bg4: '#262e5c', line: '#1f2750', text: '#eef0ff', muted: '#a3a9d1', faint: '#6b7299', accent: '#7C4DFF', mint: '#5EEAD4', 'bubble-in': '#1b2248', 'bubble-out': '#7C4DFF', 'out-text': '#ffffff', wall: '#0a0f24' } },
   meia: { name: 'Meia-noite', dark: true, v: { bg0: '#000000', bg1: '#050505', bg2: '#0b0b0b', bg3: '#171717', bg4: '#242424', line: '#1d1d1d', text: '#f2f2f2', muted: '#9c9c9c', faint: '#666666', accent: '#7C4DFF', mint: '#5EEAD4', 'bubble-in': '#1a1a1a', 'bubble-out': '#5b3bd6', 'out-text': '#ffffff', wall: '#000000' } },
   cinza: { name: 'Cinza clássico', dark: true, v: { bg0: '#1e1f22', bg1: '#2b2d31', bg2: '#313338', bg3: '#383a40', bg4: '#45474e', line: '#26282c', text: '#dbdee1', muted: '#b5bac1', faint: '#80848e', accent: '#5865F2', mint: '#23a55a', 'bubble-in': '#383a40', 'bubble-out': '#5865F2', 'out-text': '#ffffff', wall: '#313338' } },
-  msn: { name: 'Messenger 2009', dark: false, v: { bg0: '#d6e4f5', bg1: '#e8f0fa', bg2: '#ffffff', bg3: '#e1ebf7', bg4: '#c9d9ee', line: '#c3d4ea', text: '#1b2a41', muted: '#4d6280', faint: '#7d8fa8', accent: '#2f7fd8', mint: '#3cb043', 'bubble-in': '#ffffff', 'bubble-out': '#cfe5ff', 'out-text': '#13304f', wall: '#eef4fb' } },
+  msn: { name: 'Retrô 2009', dark: false, v: { bg0: '#d6e4f5', bg1: '#e8f0fa', bg2: '#ffffff', bg3: '#e1ebf7', bg4: '#c9d9ee', line: '#c3d4ea', text: '#1b2a41', muted: '#4d6280', faint: '#7d8fa8', accent: '#2f7fd8', mint: '#3cb043', 'bubble-in': '#ffffff', 'bubble-out': '#cfe5ff', 'out-text': '#13304f', wall: '#eef4fb' } },
   claro: { name: 'Claro', dark: false, v: { bg0: '#e6e8f0', bg1: '#f3f4f9', bg2: '#ffffff', bg3: '#eceef6', bg4: '#dcdfec', line: '#dde0ea', text: '#1c1f2e', muted: '#5b6178', faint: '#8b90a5', accent: '#7C4DFF', mint: '#0f9f8a', 'bubble-in': '#eef0f7', 'bubble-out': '#7C4DFF', 'out-text': '#ffffff', wall: '#f6f7fb' } },
   neon: { name: 'Neon', dark: true, v: { bg0: '#07010f', bg1: '#0e0320', bg2: '#140629', bg3: '#220c40', bg4: '#311456', line: '#26104a', text: '#f5ecff', muted: '#b9a4dd', faint: '#7a64a3', accent: '#ff2fd8', mint: '#00f0ff', 'bubble-in': '#220c40', 'bubble-out': '#c21aa8', 'out-text': '#ffffff', wall: '#0b0219' } },
   menta: { name: 'Menta', dark: true, v: { bg0: '#03100f', bg1: '#061a19', bg2: '#0a2523', bg3: '#113532', bg4: '#184541', line: '#123230', text: '#e8fffb', muted: '#9ccfc7', faint: '#5f8f88', accent: '#2dd4bf', mint: '#5EEAD4', 'bubble-in': '#113532', 'bubble-out': '#0f766e', 'out-text': '#ffffff', wall: '#041513' } },
@@ -81,14 +85,14 @@ const subs = new Set()
 // ---------- Premium ----------
 // Sem Premium: visual padrão do Vubby, sem tremer a janela, sem mostrar o jogo e compartilhamento até 30 fps.
 // As escolhas ficam guardadas e voltam sozinhas quando o Premium é ativado.
-export const PREMIUM_KEYS = ['theme', 'accent', 'bubbleOut', 'wallpaperStyle', 'wallpaperImage', 'nudgeShake', 'showGame']
+export const PREMIUM_KEYS = ['theme', 'accent', 'bubbleOut', 'wallpaperStyle', 'wallpaperImage', 'nudgeShake', 'showGame', 'showMusic', 'musicText', 'soundPack', 'customSounds']
 let premium = false
 export const hasPremium = () => premium
 function effective(s) {
   if (premium) return s
   const e = { ...s }
   PREMIUM_KEYS.forEach((k) => { e[k] = DEFAULTS[k] })
-  e.nudgeShake = false; e.showGame = false
+  e.nudgeShake = false; e.showGame = false; e.showMusic = false
   if (e.screenQuality === '1080p60') e.screenQuality = '1080p30'
   return e
 }

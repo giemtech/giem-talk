@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon, Badges, Emoji, emojify } from './ui'
+import { Avatar, Icon, Badges, Emoji, emojify, playWink, askPremium, GameLine } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
-  nameFx, uploadLimitMB,
+  nameFx, uploadLimitMB, WINKS, isPremium,
 } from '../lib/core'
 import { useSettings, getSettings } from '../lib/settings'
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '💜']
 function RichText({ text }) {
-  const emojiOnly = /^(\p{Extended_Pictographic}|️|‍|\s){1,12}$/u.test(text) && [...text.matchAll(/\p{Extended_Pictographic}/gu)].length <= 3
+  const onlyEmotes = /^(\s*\[\[e:[^\]]+\]\]\s*){1,3}$/.test(text)
+  const emojiOnly = onlyEmotes || /^(\p{Extended_Pictographic}|️|‍|\s){1,12}$/u.test(text) && [...text.matchAll(/\p{Extended_Pictographic}/gu)].length <= 3
   return (
     <div className={'msg-text' + (emojiOnly ? ' jumbo' : '')}>
-      {text.split(URL_RE).map((part, i) => /^https?:\/\//.test(part)
+      {text.split(/(\[\[e:[^\]]+\]\]|https?:\/\/[^\s]+)/g).filter(Boolean).map((part, i) => /^https?:\/\//.test(part)
         ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a>
-        : <span key={i}>{emojify(part)}</span>)}
+        : <span key={i}>{part.split(/\[\[e:([^\]]+)\]\]/).map((x, j) => (j % 2 ? <img key={j} className="cemote" src={x} alt="emoticon" /> : emojify(x)))}</span>)}
     </div>
   )
 }
@@ -26,8 +27,9 @@ function LazyImg({ src, onOpen }) {
   return <img className="msg-img" src={src} alt="" loading="lazy" onClick={onOpen} />
 }
 
-function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onClose }) {
+function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onClose, myEmotes = [], onAddEmote, onDelEmote, onEmote, prem }) {
   const fileRef = useRef()
+  const emoteRef = useRef()
   useEffect(() => {
     const h = (e) => !e.target.closest('.picker, .picker-toggle') && onClose()
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h)
@@ -38,6 +40,7 @@ function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onC
         <button className={tab === 'emoji' ? 'on' : ''} onClick={() => setTab('emoji')}>Emoticons</button>
         <button className={tab === 'pack' ? 'on' : ''} onClick={() => setTab('pack')}>Figurinhas</button>
         <button className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>Minhas</button>
+        <button className={tab === 'emotes' ? 'on' : ''} onClick={() => setTab('emotes')}>Meus emoticons</button>
       </div>
       {tab === 'emoji' && <div className="emoji-grid">{EMOJIS.map((e) => <button key={e} title={e} onClick={() => onEmoji(e)}><Emoji e={e} /></button>)}</div>}
       {tab === 'pack' && <div className="sticker-grid">{STICKER_PACK.map((e) => <button key={e} className="st-emoji" onClick={() => onSticker('emoji:' + e)}><Emoji e={e} /></button>)}</div>}
@@ -48,11 +51,66 @@ function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onC
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { e.target.files[0] && onAddSticker(e.target.files[0]); e.target.value = '' }} />
         </div>
       )}
+      {tab === 'emotes' && (
+        <div className="emote-tab">
+          <p className="muted small">{prem ? 'Crie um atalho, como :furacao:, e escreva ele na mensagem para virar a sua imagem.' : 'Emoticons personalizados são do VUBBY+. Crie atalhos como :furacao: que viram a sua imagem.'}</p>
+          <div className="emote-grid">
+            <button className="st-add" onClick={() => (prem ? emoteRef.current.click() : askPremium())}>＋<span>Novo</span></button>
+            {myEmotes.map((e) => (
+              <div key={e.id} className="emote-item" title={':' + e.code + ':'}>
+                <button onClick={() => onEmote(e.code)}><img src={e.url} alt="" /></button>
+                <span>:{e.code}:</span>
+                <i onClick={() => confirm(`Apagar o emoticon :${e.code}:?`) && onDelEmote(e)}>✕</i>
+              </div>
+            ))}
+          </div>
+          <input ref={emoteRef} type="file" accept="image/*" hidden onChange={(e) => {
+            const f = e.target.files[0]; e.target.value = ''; if (!f) return
+            const code = (prompt('Qual o atalho? (só letras, números e _, ex.: furacao)') || '').trim().replace(/^:|:$/g, '').toLowerCase()
+            if (!/^[a-z0-9_]{2,20}$/.test(code)) return code && alert('Use de 2 a 20 letras, números ou _.')
+            onAddEmote(f, code)
+          }} />
+        </div>
+      )}
     </div>
   )
 }
 
-export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, myStickers, onAddSticker, onSaveSticker, onNudge, children }) {
+// Jogo da velha: o tabuleiro é calculado a partir das jogadas (mensagens escondidas)
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]
+function TicTacToe({ gm, moves, me, profiles, onMove }) {
+  const X = gm.author_id
+  let O = null, board = Array(9).fill(null), turn = 'X', win = null
+  for (const mv of moves) {
+    const cell = +mv.content.slice(-3, -2)
+    const who = mv.author_id
+    if (win || board[cell] || isNaN(cell)) continue
+    if (turn === 'X' && who !== X) continue
+    if (turn === 'O') { if (who === X) continue; if (!O) O = who; else if (who !== O) continue }
+    board[cell] = turn
+    const line = LINES.find((l) => l.every((i) => board[i] === turn))
+    if (line) win = { mark: turn, line }
+    turn = turn === 'X' ? 'O' : 'X'
+  }
+  const full = board.every(Boolean)
+  const name = (id) => (id === me.id ? 'Você' : displayName(profiles[id]))
+  const myMark = me.id === X ? 'X' : (O ? (me.id === O ? 'O' : null) : 'O')
+  const canPlay = !win && !full && myMark === turn && !(me.id === X && turn === 'O')
+  const status = win ? `🏆 ${name(win.mark === 'X' ? X : O)} ${win.mark === 'X' ? (X === me.id ? 'ganhou' : 'ganhou') : 'ganhou'}!` : full ? '🤝 Deu velha! Empate.'
+    : canPlay ? 'Sua vez!' : `Vez de ${turn === 'X' ? name(X) : O ? name(O) : 'quem aceitar o desafio'}`
+  return (
+    <div className="ttt">
+      <div className="ttt-head"><b>❌⭕ Jogo da velha</b><span>{name(X)} (❌) vs {O ? name(O) : '…'} (⭕)</span></div>
+      <div className="ttt-board">{board.map((v, i) => (
+        <button key={i} className={(v ? 'v' + v : '') + (win?.line.includes(i) ? ' win' : '')} disabled={!canPlay || !!v} onClick={() => onMove(i)}>
+          {v === 'X' ? '❌' : v === 'O' ? '⭕' : ''}</button>
+      ))}</div>
+      <div className={'ttt-status' + (canPlay ? ' my' : '')}>{status}</div>
+    </div>
+  )
+}
+
+export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, titleExtra, myStickers, onAddSticker, onSaveSticker, onNudge, myEmotes, onAddEmote, onDelEmote, children }) {
   const [msgs, setMsgs] = useState(demoMessages || [])
   const [text, setText] = useState('')
   const [picker, setPicker] = useState(null)
@@ -65,6 +123,39 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const [replyTo, setReplyTo] = useState(null)
   const [editing, setEditing] = useState(null) // { id, text }
   const [reactFor, setReactFor] = useState(null)
+  const [extras, setExtras] = useState(false)
+  const [side, setSide] = useState(null) // 'pins' | 'topics' | 'search' | { thread: id }
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState(null)
+  const [threadText, setThreadText] = useState('')
+  useEffect(() => { setSide(null); setQ(''); setFound(null) }, [target.id])
+  const pinned = msgs.filter((m) => m.pinned_at).sort((a, b) => new Date(b.pinned_at) - new Date(a.pinned_at))
+  const threadsOf = useMemo(() => { const t = {}; msgs.forEach((m) => { if (m.thread_id) (t[m.thread_id] ||= []).push(m) }); return t }, [msgs])
+  const topics = msgs.filter((m) => threadsOf[m.id]).sort((a, b) => new Date(threadsOf[b.id].at(-1).created_at) - new Date(threadsOf[a.id].at(-1).created_at))
+  const togglePin = async (m) => {
+    if (demoMessages) return setMsgs((l) => l.map((x) => (x.id === m.id ? { ...x, pinned_at: x.pinned_at ? null : new Date().toISOString() } : x)))
+    const { data, error } = await sb().rpc('toggle_pin', { mid: m.id })
+    if (error) return alert(error.message)
+    setMsgs((l) => l.map((x) => (x.id === m.id ? { ...x, pinned_at: data } : x)))
+  }
+  const doSearch = async (e) => {
+    e?.preventDefault()
+    const term = q.trim(); if (term.length < 2) return setFound(null)
+    const local = msgs.filter((m) => m.content && !parseSpecial(m.content) && m.content.toLowerCase().includes(term.toLowerCase()))
+    if (demoMessages) return setFound(local.reverse())
+    const { data } = await sb().from('messages').select('*').eq(col, target.id).ilike('content', `%${term.replace(/[%_]/g, '')}%`).not('content', 'like', '[[%').order('created_at', { ascending: false }).limit(50)
+    setFound(data || local.reverse())
+  }
+  const openAt = (m) => { if (m.thread_id) setSide({ thread: m.thread_id }); else jumpTo(m.id) }
+  const sendThread = () => {
+    const t = applyShortcuts(threadText.trim()); if (!t || !side?.thread) return
+    setThreadText(''); send({ content: t, thread_id: side.thread })
+  }
+  useEffect(() => {
+    if (!extras) return
+    const h = (e) => !e.target.closest?.('.extras, .extras-toggle') && setExtras(false)
+    document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h)
+  }, [extras])
   const lastMark = useRef(0)
   const settings = useSettings()
   const isDm = target.kind === 'dm'
@@ -107,7 +198,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
         })
         return
       }
-      if (m.__updated) return setMsgs((l) => l.map((x) => (x.id === m.id ? { ...x, content: m.content, edited_at: m.edited_at } : x)))
+      if (m.__updated) return setMsgs((l) => l.map((x) => (x.id === m.id ? { ...x, content: m.content, edited_at: m.edited_at, pinned_at: m.pinned_at, pinned_by: m.pinned_by } : x)))
       if (m.__deleted) return setMsgs((l) => l.filter((x) => x.id !== m.id))
       if (m[col] === target.id) {
         setMsgs((l) => (l.some((x) => x.id === m.id) ? l : [...l, m]))
@@ -131,14 +222,16 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   useEffect(() => { listRef.current && (listRef.current.scrollTop = listRef.current.scrollHeight) }, [msgs.length])
 
   const send = async (fields) => {
-    if (replyTo) { fields = { ...fields, reply_to: replyTo.id }; setReplyTo(null) }
+    if (replyTo && !fields.thread_id) { fields = { ...fields, reply_to: replyTo.id }; setReplyTo(null) }
     if (demoMessages) { setMsgs((l) => [...l, { id: Math.random() + '', author_id: me.id, created_at: new Date().toISOString(), ...fields }]); return }
     const { data, error } = await sb().from('messages').insert({ [col]: target.id, author_id: me.id, ...fields }).select().single()
     if (error) return alert('Erro ao enviar: ' + error.message)
     setMsgs((l) => (l.some((x) => x.id === data.id) ? l : [...l, data]))
   }
   const sendText = () => {
-    const t = applyShortcuts(text.trim())
+    let t = applyShortcuts(text.trim())
+    // emoticons personalizados: :nome: vira a imagem
+    if (myEmotes?.length && isPremium(me)) t = t.replace(/:([a-z0-9_]{2,20}):/gi, (all, c) => { const e = myEmotes.find((x) => x.code.toLowerCase() === c.toLowerCase()); return e ? `[[e:${e.url}]]` : all })
     if (!t) return
     setText(''); send({ content: t })
   }
@@ -199,8 +292,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
     if (!demoMessages) await sb().from('messages').delete().eq('id', m.id)
   }
 
-  const rows = useMemo(() => msgs.map((m, i) => {
-    const prev = msgs[i - 1]
+  const rows = useMemo(() => msgs.filter((m) => parseSpecial(m.content)?.kind !== 'move' && !m.thread_id).map((m, i, arr) => {
+    const prev = arr[i - 1]
     const special = parseSpecial(m.content)
     const grouped = prev && prev.author_id === m.author_id && !parseSpecial(prev.content)?.kind?.match(/nudge|call/) &&
       !special?.kind?.match(/nudge|call/) && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60 * 1000
@@ -232,8 +325,9 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
         {isGroup ? <span className="ch-ico round">{Icon.hash}</span> : <Avatar p={target.other} size={40} status={target.otherStatus} onClick={() => onOpenProfile(target.other.id)} />}
         <div className="chat-title">
           <b>{target.title}<Badges p={target.other} /></b>
-          <span>{typers.length ? <em className="typing-inline">{isGroup ? typers.join(', ') + ' digitando…' : 'digitando…'}</em> : target.game ? <span className="game-line">🎮 Jogando <b>{target.game.name}</b></span> : (target.subtitle || (isGroup ? 'canal de texto' : ''))}</span>
+          <span>{typers.length ? <em className="typing-inline">{isGroup ? typers.join(', ') + ' digitando…' : 'digitando…'}</em> : target.game ? <GameLine game={target.game} /> : (target.subtitle || (isGroup ? 'canal de texto' : ''))}</span>
         </div>
+        {titleExtra}
         <div className="head-actions">{headerExtra}</div>
       </div>
       {children}
@@ -244,15 +338,21 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
           const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString()
           const a = profiles[m.author_id] || { username: '…' }
           const mine = m.author_id === me.id
-          const sys = special?.kind === 'nudge' || special?.kind === 'call'
-          const prevSys = prev && ['nudge', 'call'].includes(parseSpecial(prev.content)?.kind)
+          const sys = ['nudge', 'call', 'wink', 'game'].includes(special?.kind)
+          const prevSys = prev && ['nudge', 'call', 'wink', 'game'].includes(parseSpecial(prev.content)?.kind)
           const cont = !newDay && prev && !prevSys && !sys && prev.author_id === m.author_id && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60 * 1000
           const sticker = special?.kind === 'sticker'
           const img = m.attachment_url && m.attachment_type?.startsWith('image/')
           return (
             <div key={m.id}>
               {newDay && <div className="day-pill">{dayLabel(m.created_at)}</div>}
-              {special?.kind === 'nudge' ? (
+              {special?.kind === 'wink' ? (
+                <div className="sys-pill wink">✨ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'mandou' : 'te mandou'} uma animação: <b>{WINKS.find((w) => w[0] === special.value)?.[1] || 'Animação'}</b> · {hm(m.created_at)}
+                  <button className="btn small ghost" onClick={() => playWink(special.value)}>▶ Ver</button></div>
+              ) : special?.kind === 'game' ? (
+                <TicTacToe gm={m} moves={msgs.filter((x) => x.content?.startsWith('[[move:' + m.id + ':'))} me={me} profiles={profiles}
+                  onMove={(cell) => send({ content: SPECIAL.move(m.id, cell) })} />
+              ) : special?.kind === 'nudge' ? (
                 <div className="sys-pill nudge">⚡ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'chamou a atenção' : 'chamou sua atenção!'} · {hm(m.created_at)}</div>
               ) : special?.kind === 'call' ? (
                 <div className="sys-pill call">📞 <b>{mine ? 'Você' : displayName(a)}</b> iniciou uma chamada · {hm(m.created_at)}
@@ -288,11 +388,21 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                   <div className={"msg-actions" + (reactFor === m.id ? " open" : "")}>
                     <button title="Reagir" onClick={() => setReactFor(reactFor === m.id ? null : m.id)}>😊</button>
                     <button title="Responder" onClick={() => { setReplyTo(m); inputRef.current?.focus() }}>↩️</button>
+                    <button title="Abrir tópico (conversa paralela sobre esta mensagem)" onClick={() => setSide({ thread: m.id })}>🧵</button>
+                    <button title={m.pinned_at ? 'Desafixar' : 'Fixar mensagem'} onClick={() => togglePin(m)}>{m.pinned_at ? '📍' : '📌'}</button>
                     {mine && m.content && !special && <button title="Editar" onClick={() => setEditing({ id: m.id, text: m.content })}>✏️</button>}
                     {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
                     {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
                     {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => { toggleReact(m, e); setReactFor(null) }}><Emoji e={e} /></button>)}</div>}
                   </div>
+                </div>
+              )}
+              {(threadsOf[m.id] || m.pinned_at) && (
+                <div className={'msg-extra ' + (list ? 'lm-indent' : mine ? 'out' : 'in' + (isGroup ? ' indent' : ''))}>
+                  {m.pinned_at && <span className="pin-tag">📌 fixada</span>}
+                  {threadsOf[m.id] && <button className="thread-link" onClick={() => setSide({ thread: m.id })}>
+                    <span className="tl-avs">{[...new Set(threadsOf[m.id].map((x) => x.author_id))].slice(0, 3).map((id) => <Avatar key={id} p={profiles[id] || {}} size={18} />)}</span>
+                    <b>{threadsOf[m.id].length} {threadsOf[m.id].length === 1 ? 'resposta' : 'respostas'}</b><span>última {hm(threadsOf[m.id].at(-1).created_at)}</span></button>}
                 </div>
               )}
               {(reacts[m.id] || []).length > 0 && (
@@ -309,10 +419,27 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
       </div>
       <div className="composer-wrap">
         {picker && <Picker tab={picker} setTab={setPicker} onClose={() => setPicker(null)} myStickers={myStickers} onAddSticker={onAddSticker}
+          myEmotes={myEmotes} onAddEmote={onAddEmote} onDelEmote={onDelEmote} prem={isPremium(me)}
+          onEmote={(code) => { setText((t) => (t && !t.endsWith(' ') ? t + ' ' : t) + ':' + code + ': '); inputRef.current?.focus() }}
           onEmoji={(e) => { setText((t) => t + e); inputRef.current?.focus() }}
           onSticker={(s) => { setPicker(null); send({ content: SPECIAL.sticker(s) }) }} />}
+        {extras && <div className="extras" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="ex-head"><b>✨ Animações</b>{!isPremium(me) && <span className="prem-pill">VUBBY+</span>}</div>
+          <div className="ex-winks">{WINKS.map(([id, name, emo]) => (
+            <button key={id} title={name} onClick={() => { if (!isPremium(me)) return askPremium(); setExtras(false); send({ content: SPECIAL.wink(id) }); playWink(id) }}>
+              <Emoji e={emo} /><span>{name}</span></button>
+          ))}</div>
+          <div className="ex-head"><b>🎮 Jogos</b>{!isPremium(me) && <span className="prem-pill">VUBBY+</span>}</div>
+          <button className="ex-game" onClick={() => { if (!isPremium(me)) return askPremium(); setExtras(false); send({ content: SPECIAL.game('velha') }) }}>
+            <span className="ex-ttt">❌⭕</span><div><b>Jogo da velha</b><span>{isGroup ? 'Quem jogar primeiro vira seu adversário' : 'Desafie seu amigo'}</span></div></button>
+        </div>}
         {replyTo && <div className="reply-bar"><div><b>Respondendo a {replyTo.author_id === me.id ? 'você mesmo' : displayName(profiles[replyTo.author_id])}</b><span>{snippet(replyTo)}</span></div>
           <button className="icon-btn" onClick={() => setReplyTo(null)}>✕</button></div>}
+        <div className="chat-tools">
+          <button className={side === 'pins' ? 'on' : ''} onClick={() => setSide(side === 'pins' ? null : 'pins')}>📌 Fixadas{pinned.length ? <b>{pinned.length}</b> : null}</button>
+          <button className={side === 'topics' || side?.thread ? 'on' : ''} onClick={() => setSide(side === 'topics' ? null : 'topics')}>🧵 Tópicos{topics.length ? <b>{topics.length}</b> : null}</button>
+          <button className={side === 'search' ? 'on' : ''} onClick={() => setSide(side === 'search' ? null : 'search')}>🔍 Buscar</button>
+        </div>
         <div className="composer">
           <div className="composer-box">
             <button className="icon-btn picker-toggle" title="Emoticons" onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}>{Icon.smile}</button>
@@ -320,12 +447,50 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
             <textarea ref={inputRef} rows={1} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); sendFiles(fs) } }} />
             {onNudge && <button className="icon-btn nudge-btn" title="Chamar atenção (treme a tela do amigo)" onClick={onNudge}>{Icon.zap}</button>}
+            <button className="icon-btn extras-toggle" title="Animações e jogos" onClick={() => setExtras(!extras)}>✨</button>
             <button className="icon-btn" title="Enviar imagem ou arquivo" onClick={() => fileRef.current.click()} disabled={busy}>{busy ? '⏳' : Icon.clip}</button>
             <input ref={fileRef} type="file" multiple hidden onChange={(e) => { sendFiles([...e.target.files]); e.target.value = '' }} />
           </div>
           <button className={'send-btn' + (text.trim() ? ' on' : '')} title="Enviar" onClick={sendText}>{Icon.send}</button>
         </div>
       </div>
+      {side && (
+        <div className="side-panel">
+          <div className="sp2-head">
+            <b>{side === 'pins' ? '📌 Mensagens fixadas' : side === 'topics' ? '🧵 Tópicos' : side === 'search' ? '🔍 Buscar nesta conversa' : '🧵 Tópico'}</b>
+            {side?.thread && <button className="link" onClick={() => setSide('topics')}>todos</button>}
+            <button className="icon-btn" onClick={() => setSide(null)}>✕</button>
+          </div>
+          {side === 'search' && <form className="sp2-search" onSubmit={doSearch}><input autoFocus value={q} placeholder="Digite e aperte Enter" onChange={(e) => setQ(e.target.value)} /></form>}
+          <div className="sp2-body">
+            {(side === 'pins' ? pinned : side === 'topics' ? topics : side === 'search' ? (found || []) : []).map((m) => (
+              <button key={m.id} className="sp2-item" onClick={() => (side === 'topics' ? setSide({ thread: m.id }) : openAt(m))}>
+                <Avatar p={profiles[m.author_id] || {}} size={28} />
+                <div><b>{displayName(profiles[m.author_id])} <span>{dayLabel(m.created_at)} {hm(m.created_at)}</span></b>
+                  <p>{snippet(m)}</p>
+                  {side === 'topics' && <em>{threadsOf[m.id].length} respostas · última {hm(threadsOf[m.id].at(-1).created_at)}</em>}</div>
+              </button>
+            ))}
+            {side === 'pins' && !pinned.length && <p className="sp2-empty">Nenhuma mensagem fixada. Passe o mouse numa mensagem e clique em 📌 para fixar.</p>}
+            {side === 'topics' && !topics.length && <p className="sp2-empty">Nenhum tópico ainda. Passe o mouse numa mensagem e clique em 🧵 para abrir uma conversa paralela sobre ela.</p>}
+            {side === 'search' && found && !found.length && <p className="sp2-empty">Nada encontrado.</p>}
+            {side?.thread && (() => {
+              const root = msgs.find((x) => x.id === side.thread)
+              const reps = threadsOf[side.thread] || []
+              return <>
+                {root && <div className="th-root"><Avatar p={profiles[root.author_id] || {}} size={32} /><div><b>{displayName(profiles[root.author_id])} <span>{hm(root.created_at)}</span></b>{root.content && !parseSpecial(root.content) ? <RichText text={root.content} /> : <p>{snippet(root)}</p>}</div></div>}
+                <div className="th-count">{reps.length} {reps.length === 1 ? 'resposta' : 'respostas'}</div>
+                {reps.map((x) => <div key={x.id} className="th-msg"><Avatar p={profiles[x.author_id] || {}} size={28} /><div><b>{x.author_id === me.id ? 'Você' : displayName(profiles[x.author_id])} <span>{hm(x.created_at)}</span></b>{x.content && <RichText text={x.content} />}</div></div>)}
+              </>
+            })()}
+          </div>
+          {side?.thread && <div className="th-composer">
+            <textarea rows={2} value={threadText} placeholder="Responder no tópico…" onChange={(e) => setThreadText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendThread() } }} />
+            <button className="btn primary small" onClick={sendThread}>Enviar</button>
+          </div>}
+        </div>
+      )}
       {drag && <div className="drop-hint">Solte para enviar</div>}
       {lightbox && <div className="lightbox" onClick={() => setLightbox(null)}><img src={lightbox} alt="" /></div>}
     </div>

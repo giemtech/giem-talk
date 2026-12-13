@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('giem', {
   applyUpdate: () => ipcRenderer.send('apply-update'),
   onGame: (cb) => { ipcRenderer.removeAllListeners('game'); ipcRenderer.on('game', (_e, g) => cb(g)) },
   getGame: () => ipcRenderer.invoke('get-game'),
+  onMusic: (cb) => { ipcRenderer.removeAllListeners('music'); ipcRenderer.on('music', (_e, m) => cb(m)) },
+  getMusic: () => ipcRenderer.invoke('get-music'),
   listProcesses: () => ipcRenderer.invoke('list-processes'),
   setCustomGames: (map) => ipcRenderer.send('set-custom-games', map),
   setBadge: (count, image) => ipcRenderer.send('set-badge', { count, image }),

@@ -265,3 +265,6 @@ alter table public.profiles add column if not exists card_theme text;
 grant update (profile_badge, card_theme) on public.profiles to authenticated;
 update storage.buckets set file_size_limit = 26214400 where id = 'anexos';
 create extension if not exists http with schema extensions; -- usado para publicar versões
+
+-- v0.9.1: emoticons, grupos de amigos, fixar, tópicos
+-- (ver migrações emotes_groups_unread_moves, premium_check_emotes_groups e pins_and_threads no Supabase)
