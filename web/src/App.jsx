@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { APP_NAME, getConfig, saveConfig, decodeSetup, sb } from './lib/core'
+import { APP_NAME, getConfig, saveConfig, decodeSetup, sb, getRemember, setRemember, LAST_EMAIL_KEY } from './lib/core'
 import Main from './components/Main'
 import { demoData } from './demo'
 
@@ -46,10 +46,15 @@ function Setup({ onDone }) {
 
 function Auth() {
   const [mode, setMode] = useState('login')
-  const [f, setF] = useState({ email: '', password: '', username: '' })
+  const savedEmail = (() => { try { return localStorage.getItem(LAST_EMAIL_KEY) || '' } catch { return '' } })()
+  const [f, setF] = useState({ email: savedEmail, password: '', username: '' })
+  const [remember, setRem] = useState(getRemember())
+  const [rememberEmail, setRememberEmail] = useState(!!savedEmail || true)
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [info, setInfo] = useState('')
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setInfo(''); setBusy(true)
+    setRemember(remember)
+    try { rememberEmail ? localStorage.setItem(LAST_EMAIL_KEY, f.email.trim()) : localStorage.removeItem(LAST_EMAIL_KEY) } catch { /* */ }
     try {
       if (mode === 'login') {
         const { error } = await sb().auth.signInWithPassword({ email: f.email.trim(), password: f.password })
@@ -71,7 +76,11 @@ function Auth() {
       <h2>{mode === 'login' ? 'Que bom te ver de novo!' : 'Criar uma conta'}</h2>
       {mode === 'signup' && <label>Nome de usuário<input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} autoFocus /></label>}
       <label>E-mail<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
-      <label>Senha<input type="password" value={f.password} minLength={6} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
+      <label>Senha<input type="password" value={f.password} minLength={6} onChange={(e) => setF({ ...f, password: e.target.value })} required autoFocus={!!savedEmail && mode === 'login'} /></label>
+      <div className="checks">
+        <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRem(e.target.checked)} /><span>Manter conectado <em>(entra sozinho ao abrir o programa)</em></span></label>
+        <label className="check"><input type="checkbox" checked={rememberEmail} onChange={(e) => setRememberEmail(e.target.checked)} /><span>Lembrar meu e-mail</span></label>
+      </div>
       {err && <div className="error">{err}</div>}
       {info && <div className="ok">{info}</div>}
       <button className="btn primary" disabled={busy}>{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}</button>

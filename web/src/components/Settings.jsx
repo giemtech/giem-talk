@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from './ui'
 import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS } from '../lib/settings'
-import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds } from '../lib/core'
+import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember } from '../lib/core'
 
 function Toggle({ k, label, hint, s }) {
   return (
@@ -17,6 +17,16 @@ function Choice({ k, label, hint, options, s }) {
       <div><b>{label}</b>{hint && <span>{hint}</span>}</div>
       <div className="seg">{options.map(([v, t]) => <button key={v} className={s[k] === v ? 'on' : ''} onClick={() => setSettings({ [k]: v })}>{t}</button>)}</div>
     </div>
+  )
+}
+
+function RememberRow() {
+  const [on, setOn] = useState(getRemember())
+  return (
+    <label className="set-row">
+      <div><b>Manter conectado</b><span>Entra sozinho quando você abre o programa. Desligado: pede a senha toda vez que abrir.</span></div>
+      <button type="button" className={'switch' + (on ? ' on' : '')} onClick={() => { setRemember(!on); setOn(!on) }}><i /></button>
+    </label>
   )
 }
 
@@ -63,6 +73,7 @@ export default function SettingsScreen({ me, onClose, onLogout, onEditProfile })
                 <button className="btn primary" onClick={onEditProfile}>Editar perfil</button></div>
             </div>
             <p className="muted small">Avatar, nome de exibição, frase pessoal, cores e bio ficam em “Editar perfil”.</p>
+            <RememberRow />
           </>}
 
           {tab === 'aparencia' && <>

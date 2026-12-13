@@ -25,11 +25,22 @@ export function decodeSetup(code) {
   return c
 }
 
+// "Manter conectado": guarda a sessão no computador (localStorage) ou só até fechar o programa (sessionStorage)
+export const REMEMBER_KEY = 'giemtalk.remember'
+export const LAST_EMAIL_KEY = 'giemtalk.lastEmail'
+export const getRemember = () => { try { return localStorage.getItem(REMEMBER_KEY) !== '0' } catch { return true } }
+export const setRemember = (v) => { try { localStorage.setItem(REMEMBER_KEY, v ? '1' : '0') } catch { /* */ } }
+const authStorage = {
+  getItem: (k) => { try { return (getRemember() ? localStorage : sessionStorage).getItem(k) ?? sessionStorage.getItem(k) ?? localStorage.getItem(k) } catch { return null } },
+  setItem: (k, v) => { try { if (getRemember()) { localStorage.setItem(k, v); sessionStorage.removeItem(k) } else { sessionStorage.setItem(k, v); localStorage.removeItem(k) } } catch { /* */ } },
+  removeItem: (k) => { try { localStorage.removeItem(k); sessionStorage.removeItem(k) } catch { /* */ } },
+}
+
 let _sb = null
 export function sb() {
   if (!_sb) {
     const c = getConfig()
-    _sb = createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: true } })
+    _sb = createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storage: authStorage } })
   }
   return _sb
 }

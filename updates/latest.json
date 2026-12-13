@@ -1,16 +1,16 @@
 {
-  "version": "0.3.3",
-  "dir": "v0.3.3",
+  "version": "0.3.4",
+  "dir": "v0.3.4",
   "minShell": "0.3.0",
-  "notes": "Novas Configurações (modo leve, voz e vídeo, privacidade) e confirmação de leitura ✓✓ azul.",
+  "notes": "Opção “Manter conectado” e “Lembrar meu e-mail” na tela de entrar.",
   "files": [
     {
-      "path": "assets/index-D6EJjgCl.js",
-      "sha256": "b32e51711dd26400e66ee8f9e9596a4d20af44ac9430eda119d14a9ec2b233ce"
+      "path": "assets/index-BN9YB4Nw.css",
+      "sha256": "6f8b5616c44172f65c5f0a0af4d148f9f76c0ad965ff66387bc44b5eed29d050"
     },
     {
-      "path": "assets/index-DZKuOVnZ.css",
-      "sha256": "a5fe74fbaabcf4cd380d4b6202f373bbba19638acf01ab3a8665078a48ff521a"
+      "path": "assets/index-BsoWyt63.js",
+      "sha256": "d82e40270f8fdd4f7626235d3f36d0b508c2ca8f6273d93bb490bddc817e082c"
     },
     {
       "path": "icon.png",
@@ -18,11 +18,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "4fea6a16b87c84e8a169a34666432a9094f9394d1de5285d7ea0efa91b6a469d"
+      "sha256": "72f4bee95eb915516b1fff4a512563e9d1448b9062f8bbe0cae7902f996355b6"
     },
     {
       "path": "version.json",
-      "sha256": "d786375d1fee06f3f8d0d56610d5c1d2c56dbacf1fb840d07375d15081739726"
+      "sha256": "6c7b321593a4a9b3d407daffee0b5e1029d78002b8f8e19e57ef991bdd07800c"
     }
   ]
 }
