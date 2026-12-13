@@ -1,12 +1,12 @@
 {
-  "version": "0.8.0",
-  "dir": "v0.8.0",
+  "version": "0.8.1",
+  "dir": "v0.8.1",
   "minShell": "0.3.0",
-  "notes": "Vubby animado e contador de mensagens no ícone da barra de tarefas.",
+  "notes": "Animação do Vubby ajustada.",
   "files": [
     {
-      "path": "assets/index-pN_SDzBY.js",
-      "sha256": "c6e90b9b2bd7960c72a297548d59ded24be8deeda0a44aace4d670d634aaf164"
+      "path": "assets/index-B-uipjQS.js",
+      "sha256": "9efff20c53a2d49ef27a4615dee111e8aa01ce29d25848b66b412fdfabf65499"
     },
     {
       "path": "assets/index-zoBLNIu_.css",
@@ -22,7 +22,7 @@
     },
     {
       "path": "brand/vubby-anim.webm",
-      "sha256": "8ee62cc3248e8075dbe07a106a46c32d05a1dcfbbf3bed1f392015d6d4013cbb"
+      "sha256": "3b85eed8a122e6e17ded8d29749c0f20a375afd593c97e364ac6001c873bc1b1"
     },
     {
       "path": "brand/vubby-feliz.webp",
@@ -38,11 +38,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "804b17f616f8579e849be1966352e9ceb2583a35968b2065c7d2d88754f16b3a"
+      "sha256": "d9a380c4b45d0982cc5dffb2be3763d55cb3eb131b8c1a2e1e1d1c3e8bfb732d"
     },
     {
       "path": "version.json",
-      "sha256": "1c65f85f97380c2789c356ad5b93c190c8150fa317ad1f12b8a9e43579abac81"
+      "sha256": "0a2ddbf08e2e79c4da27db909b2d5087b77f6c292501c6febd57060d3768b00a"
     }
   ]
 }
