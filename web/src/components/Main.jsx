@@ -107,6 +107,7 @@ export default function Main({ session, demo }) {
         const kind = parseSpecial(m.content)?.kind
         if (kind === 'move') return // jogada do jogo da velha: sem aviso
         if (kind === 'wink') { sounds.wink(); playWink(parseSpecial(m.content).value) }
+        if (kind === 'nudge' && m.channel_id) { sounds.nudge(); doShake() }
         const key = m.channel_id || m.dm_id
         const v = viewRef.current
         const open = (v.channel === key || v.dm === key) && document.hasFocus()
@@ -252,8 +253,17 @@ export default function Main({ session, demo }) {
     const { data } = await sb().from('user_stickers').insert({ user_id: uid, url }).select().single()
     if (data) { setMyStickers((l) => [data, ...l]); alert('Figurinha salva em "Minhas"! ⭐') }
   }
-  const sendSpecial = async (dmId, content) => {
-    if (!demo) await sb().from('messages').insert({ dm_id: dmId, author_id: uid, content })
+  const sendSpecial = async (dmId, content, field = 'dm_id') => {
+    if (!demo) await sb().from('messages').insert({ [field]: dmId, author_id: uid, content })
+  }
+  // Chamar atenção: em grupo tem um intervalo para ninguém ficar tremendo a tela de todo mundo
+  const lastNudge = useRef(0)
+  const nudge = (id, field) => {
+    const wait = field === 'channel_id' ? 30000 : 5000
+    const left = Math.ceil((lastNudge.current + wait - Date.now()) / 1000)
+    if (left > 0) return alert(`Espere ${left}s para chamar atenção de novo.`)
+    lastNudge.current = Date.now()
+    sendSpecial(id, SPECIAL.nudge, field); sounds.nudge(); doShake()
   }
 
   // ---------- Dados da tela atual ----------
@@ -511,13 +521,13 @@ export default function Main({ session, demo }) {
           inThisVoice ? (demo ? <FakeStage people={voiceInRoom('ch_' + channel.id)} title={channel.name} /> : <Stage title={channel.name} onLeave={leaveVoice} profiles={profiles} />)
             : <div className="empty"><h2>🔊 {channel.name}</h2><button className="btn primary" onClick={() => joinVoice('ch_' + channel.id, `${channel.name} / ${server.name}`, view)}>Entrar na sala de voz</button></div>
         ) : channel ? (
-          <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} me={me} profiles={profiles} subscribe={subscribe}
+          <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} onNudge={() => nudge(channel.id, 'channel_id')} me={me} profiles={profiles} subscribe={subscribe}
             demoMessages={demo?.messages?.[channel.id]} onOpenProfile={(id) => setModal({ type: 'profile', id })} myStickers={myStickers}
             onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote}
             titleExtra={<button className={"members-toggle" + (settings.showMembers ? " on" : "")} title={settings.showMembers ? "Esconder membros" : "Mostrar membros"} onClick={() => setSettings({ showMembers: !settings.showMembers })}>{Icon.users}<span>{memberList.on.length + memberList.off.length}</span></button>} />
         ) : dm && dmOther ? (
           <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id), game: gameOf(dmOther.id) }}
-            onNudge={() => { sendSpecial(dm.id, SPECIAL.nudge); sounds.nudge(); doShake() }}
+            onNudge={() => nudge(dm.id, 'dm_id')}
             me={me} profiles={profiles} subscribe={subscribe} demoMessages={demo?.messages?.[dm.id]} myStickers={myStickers}
             onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote}
             onOpenProfile={(id) => setModal({ type: 'profile', id })}

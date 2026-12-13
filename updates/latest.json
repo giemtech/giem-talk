@@ -1,16 +1,16 @@
 {
-  "version": "0.9.3",
-  "dir": "v0.9.3",
+  "version": "0.9.4",
+  "dir": "v0.9.4",
   "minShell": "0.3.0",
-  "notes": "Coluna da esquerda mais larga e dá para arrastar de novo.",
+  "notes": "Chamar atenção também nos canais dos servidores.",
   "files": [
-    {
-      "path": "assets/index-BKQVutDb.js",
-      "sha256": "5326c1413612f29531d53cb67a4f970d24cb86374ab55255662326fa0eb89f17"
-    },
     {
       "path": "assets/index-CmAJwpeA.css",
       "sha256": "7b249bed2211dbcb2febfd8feac69b44e293d0c54c3cd8b12f892d3362f4e41d"
+    },
+    {
+      "path": "assets/index-DuJmEkc6.js",
+      "sha256": "3708610d4a24614e3d1c0a09b721c4a4d2a4becf3aadb782c081f941b89fdeb9"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "379ebb54e522dec1aa8f0e9323ee29ec270e367bc1eef63f5bb49ddc5b243580"
+      "sha256": "9764651e1154e17485b27e108ac87d67dbb9ebf220f61e8ce9c6288a272824fd"
     },
     {
       "path": "version.json",
-      "sha256": "b7ac1d05ade029511b806be391f030ec0b03da22b98e8841d2fd051c4aecd8b8"
+      "sha256": "2d2fdffe59a8b8d1b40c36d8a14c7e5ff695bf41e8d9ae19ac9dfa4865d6bb30"
     }
   ]
 }

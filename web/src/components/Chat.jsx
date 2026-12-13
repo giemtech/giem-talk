@@ -353,7 +353,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                 <TicTacToe gm={m} moves={msgs.filter((x) => x.content?.startsWith('[[move:' + m.id + ':'))} me={me} profiles={profiles}
                   onMove={(cell) => send({ content: SPECIAL.move(m.id, cell) })} />
               ) : special?.kind === 'nudge' ? (
-                <div className="sys-pill nudge">⚡ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'chamou a atenção' : 'chamou sua atenção!'} · {hm(m.created_at)}</div>
+                <div className="sys-pill nudge">⚡ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? (isGroup ? 'chamou a atenção do canal' : 'chamou a atenção') : (isGroup ? 'chamou a atenção de todo mundo!' : 'chamou sua atenção!')} · {hm(m.created_at)}</div>
               ) : special?.kind === 'call' ? (
                 <div className="sys-pill call">📞 <b>{mine ? 'Você' : displayName(a)}</b> iniciou uma chamada · {hm(m.created_at)}
                   <button className="btn small primary" onClick={onJoinCall}>Entrar</button></div>
@@ -446,7 +446,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
             <button className="icon-btn picker-toggle" title="Figurinhas" onClick={() => setPicker(picker === 'pack' || picker === 'mine' ? null : 'pack')}>{Icon.sticker}</button>
             <textarea ref={inputRef} rows={1} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); sendFiles(fs) } }} />
-            {onNudge && <button className="icon-btn nudge-btn" title="Chamar atenção (treme a tela do amigo)" onClick={onNudge}>{Icon.zap}</button>}
+            {onNudge && <button className="icon-btn nudge-btn" title={isGroup ? "Chamar atenção do canal (treme a tela de todos)" : "Chamar atenção (treme a tela do amigo)"} onClick={onNudge}>{Icon.zap}</button>}
             <button className="icon-btn extras-toggle" title="Animações e jogos" onClick={() => setExtras(!extras)}>✨</button>
             <button className="icon-btn" title="Enviar imagem ou arquivo" onClick={() => fileRef.current.click()} disabled={busy}>{busy ? '⏳' : Icon.clip}</button>
             <input ref={fileRef} type="file" multiple hidden onChange={(e) => { sendFiles([...e.target.files]); e.target.value = '' }} />
