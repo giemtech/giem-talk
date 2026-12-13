@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Avatar, Modal, Badges, GameCard } from './ui'
+import { PremiumInfo } from './Settings'
 import {
   sb, uploadFile, AVATAR_STYLES, avatarSrc, STATUS, displayName, encodeSetup, getConfig, clearConfig, isElectron,
+  nameFx, bannerOf, FRAMES, NAME_FX, isPremium,
 } from '../lib/core'
 
 const NAME_COLORS = ['', '#7C4DFF', '#5EEAD4', '#F9A8D4', '#c084fc', '#60a5fa', '#22d3ee', '#4ade80', '#facc15', '#fb923c', '#f87171']
@@ -12,66 +14,127 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
   const [f, setF] = useState({
     display_name: me.display_name || '', status_message: me.status_message || '', bio: me.bio || '',
     name_color: me.name_color || '', banner_color: me.banner_color || '#7C4DFF', avatar_url: me.avatar_url || '',
+    avatar_frame: me.avatar_frame || '', banner_url: me.banner_url || '', name_effect: me.name_effect || '',
   })
+  const prem = isPremium(me)
+  const [tab, setTab] = useState('perfil')
+  const [askPrem, setAskPrem] = useState(false)
+  const ask = () => setAskPrem(true)
   const [style, setStyle] = useState(me.avatar_url?.startsWith('dice:') ? me.avatar_url.split(':')[1] : 'adventurer')
   const [seeds, setSeeds] = useState(() => Array.from({ length: 12 }, (_, i) => (i === 0 ? me.username : Math.random().toString(36).slice(2, 8))))
   const [busy, setBusy] = useState(false)
   const preview = { ...me, ...f }
+  const set = (patch) => setF((x) => ({ ...x, ...patch }))
 
-  const upload = async (file) => {
+  const upload = async (file, field, max) => {
     setBusy(true)
-    try { const up = await uploadFile(me.id, file, 512); setF({ ...f, avatar_url: up.url }) }
-    catch (e) { alert(e.message) } finally { setBusy(false) }
+    try {
+      if (demo) set({ [field]: URL.createObjectURL(file) })
+      else { const up = await uploadFile(me.id, file, max); set({ [field]: up.url }) }
+    } catch (e) { alert(e.message) } finally { setBusy(false) }
   }
   const save = async () => {
     setBusy(true)
-    const patch = { ...f, display_name: f.display_name.trim() || null, name_color: f.name_color || null }
+    const patch = { ...f, display_name: f.display_name.trim() || null, name_color: f.name_color || null,
+      avatar_frame: f.avatar_frame || null, banner_url: f.banner_url || null, name_effect: f.name_effect || null }
     if (!demo) {
       const { error } = await sb().from('profiles').update(patch).eq('id', me.id)
       if (error) { setBusy(false); return alert(error.message) }
     }
     onSaved({ ...me, ...patch }); onClose()
   }
+  const P = () => !prem && <span className="prem-pill">💎 Premium</span>
 
   return (
-    <Modal title="Meu perfil" onClose={onClose} wide>
-      <div className="profile-editor">
-        <div className="pe-form">
-          <label>Nome de exibição<input value={f.display_name} maxLength={32} placeholder={me.username} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></label>
-          <label>Frase pessoal (aparece embaixo do seu nome)<input value={f.status_message} maxLength={80} placeholder="Ex.: jogando CS até tarde 🎮" onChange={(e) => setF({ ...f, status_message: e.target.value })} /></label>
-          <label>Sobre mim<textarea rows={3} maxLength={300} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
-          <div className="field-label">Cor do nome</div>
-          <div className="swatches">{NAME_COLORS.map((c) => <button key={c || 'none'} className={'sw' + (f.name_color === c ? ' on' : '')} style={{ background: c || '#dbdee1' }} onClick={() => setF({ ...f, name_color: c })} title={c ? c : 'Padrão'} />)}</div>
-          <div className="field-label">Cor do banner</div>
-          <div className="swatches">{BANNERS.map((c) => <button key={c} className={'sw' + (f.banner_color === c ? ' on' : '')} style={{ background: c }} onClick={() => setF({ ...f, banner_color: c })} />)}
-            <input type="color" value={f.banner_color} onChange={(e) => setF({ ...f, banner_color: e.target.value })} /></div>
-          <div className="field-label">Avatar</div>
-          <div className="style-tabs">{AVATAR_STYLES.map(([k, n]) => <button key={k} className={style === k ? 'on' : ''} onClick={() => setStyle(k)}>{n}</button>)}</div>
-          <div className="avatar-grid">
-            {seeds.map((s) => {
-              const v = `dice:${style}:${s}`
-              return <button key={s} className={f.avatar_url === v ? 'on' : ''} onClick={() => setF({ ...f, avatar_url: v })}><img src={avatarSrc({ avatar_url: v })} alt="" /></button>
-            })}
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      {askPrem && <PremiumInfo onClose={() => setAskPrem(false)} />}
+      <div className="pe2">
+        <div className="pe2-main">
+          <div className="pe2-head">
+            <h3>Editar perfil</h3>
+            <div className="pe2-tabs">
+              {[['perfil', '✏️ Perfil'], ['avatar', '🖼️ Avatar'], ['visual', '✨ Visual']].map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
+            </div>
           </div>
-          <div className="row">
-            <button className="btn ghost" onClick={() => setSeeds(seeds.map(() => Math.random().toString(36).slice(2, 8)))}>🎲 Gerar outros</button>
-            <label className="btn ghost">📷 Usar minha foto<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0])} /></label>
+          <div className="pe2-body">
+            {tab === 'perfil' && <>
+              <label className="pe2-field">Nome de exibição<input value={f.display_name} maxLength={32} placeholder={me.username} onChange={(e) => set({ display_name: e.target.value })} /></label>
+              <label className="pe2-field">Frase pessoal <small>aparece embaixo do seu nome</small><input value={f.status_message} maxLength={80} placeholder="Ex.: jogando CS até tarde 🎮" onChange={(e) => set({ status_message: e.target.value })} /></label>
+              <label className="pe2-field">Sobre mim<textarea rows={4} maxLength={300} value={f.bio} placeholder="Conte um pouco sobre você" onChange={(e) => set({ bio: e.target.value })} /><small className="pe2-count">{f.bio.length}/300</small></label>
+            </>}
+
+            {tab === 'avatar' && <>
+              <div className="pe2-card pe2-photo">
+                <Avatar p={preview} size={64} />
+                <div><b>Sua foto</b><span>Use uma imagem do seu computador. Ela fica redonda e leve.</span></div>
+                <label className="btn primary">📷 Enviar foto<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0], 'avatar_url', 512)} /></label>
+                {f.avatar_url && <button className="btn ghost" onClick={() => set({ avatar_url: '' })}>Padrão</button>}
+              </div>
+              <div className="pe2-sec">Galeria de avatares <P /></div>
+              <div className={prem ? '' : 'prem-lock'} onClickCapture={prem ? undefined : (e) => { e.preventDefault(); e.stopPropagation(); ask() }}>
+                <div className="pe2-chips">{AVATAR_STYLES.map(([k, n]) => <button key={k} className={style === k ? 'on' : ''} onClick={() => setStyle(k)}>{n}</button>)}</div>
+                <div className="pe2-avgrid">
+                  {seeds.map((sd) => {
+                    const v = `dice:${style}:${sd}`
+                    return <button key={sd} className={f.avatar_url === v ? 'on' : ''} onClick={() => set({ avatar_url: v })}><img src={avatarSrc({ avatar_url: v })} alt="" /></button>
+                  })}
+                </div>
+                <button className="btn ghost small" onClick={() => setSeeds(seeds.map(() => Math.random().toString(36).slice(2, 8)))}>🎲 Gerar outros</button>
+              </div>
+            </>}
+
+            {tab === 'visual' && <>
+              <div className="pe2-sec">Cor do nome</div>
+              <div className="swatches">{NAME_COLORS.map((c) => <button key={c || 'none'} className={'sw' + (f.name_color === c ? ' on' : '')} style={{ background: c || '#dbdee1' }} onClick={() => set({ name_color: c })} title={c ? c : 'Padrão'} />)}</div>
+              <div className="pe2-sec">Cor da capa</div>
+              <div className="swatches">{BANNERS.map((c) => <button key={c} className={'sw' + (f.banner_color === c ? ' on' : '')} style={{ background: c }} onClick={() => set({ banner_color: c })} />)}
+                <input type="color" value={f.banner_color} onChange={(e) => set({ banner_color: e.target.value })} /></div>
+
+              <div className="pe2-sec">Capa com imagem <P /></div>
+              <div className="pe2-card pe2-cover" onClick={prem ? undefined : ask}>
+                <div className="pe2-cover-prev" style={bannerOf({ ...preview, premium_forever: true })}>{!f.banner_url && <span>Sem imagem</span>}</div>
+                {prem ? <label className="btn ghost">🖼️ Escolher imagem<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0], 'banner_url', 1200)} /></label>
+                  : <button className="btn ghost">🖼️ Escolher imagem</button>}
+                {f.banner_url && <button className="btn ghost" onClick={() => set({ banner_url: '' })}>Tirar</button>}
+              </div>
+
+              <div className="pe2-sec">Moldura do avatar <P /></div>
+              <div className="pe2-frames">{FRAMES.map(([k, n]) => (
+                <button key={k || 'none'} className={f.avatar_frame === k ? 'on' : ''} onClick={() => (prem ? set({ avatar_frame: k }) : ask())}>
+                  <Avatar p={preview} size={46} frame={k} /><span>{n}</span>
+                </button>
+              ))}</div>
+
+              <div className="pe2-sec">Efeito no nome <P /></div>
+              <div className="pe2-fx">{NAME_FX.map(([k, n]) => (
+                <button key={k || 'none'} className={f.name_effect === k ? 'on' : ''} onClick={() => (prem ? set({ name_effect: k }) : ask())}>
+                  <b className={k ? 'nfx nfx-' + k : undefined} style={{ color: f.name_color || undefined }}>{displayName(preview)}</b><span>{n}</span>
+                </button>
+              ))}</div>
+            </>}
+          </div>
+          <div className="pe2-foot">
+            <button className="btn ghost" onClick={onClose}>Cancelar</button>
+            <button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar alterações'}</button>
           </div>
         </div>
-        <div className="pe-preview"><div className="field-label">Prévia</div><ProfileCardBody p={preview} status={me.status} /></div>
+        <aside className="pe2-side">
+          <div className="pe2-sec">Prévia</div>
+          <ProfileCardBody p={prem ? preview : { ...preview, avatar_frame: '', banner_url: '', name_effect: '' }} status={me.status || 'online'} />
+          {!prem && <button className="pe2-upsell" onClick={ask}><b>💎 Vubby Premium</b><span>Molduras, capa com imagem, nome brilhante, temas e mais</span></button>}
+        </aside>
       </div>
-      <div className="modal-foot"><button className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button></div>
-    </Modal>
+    </div>
   )
 }
 
 export function ProfileCardBody({ p, status, game }) {
   return (
     <div className="pcard">
-      <div className="pcard-banner" style={{ background: p.banner_color || '#7C4DFF' }} />
+      <div className="pcard-banner" style={bannerOf(p)} />
       <div className="pcard-avatar"><Avatar p={p} size={88} status={status} /></div>
       <div className="pcard-info">
-        <h3 style={{ color: p.name_color || undefined }}>{displayName(p)}<Badges p={p} /></h3>
+        <h3 className={nameFx(p)} style={{ color: p.name_color || undefined }}>{displayName(p)}<Badges p={p} /></h3>
         <div className="muted">@{p.username} <button className="copy-at" title="Copiar @" onClick={() => navigator.clipboard.writeText('@' + p.username)}>📋</button> · {STATUS[status]?.label || 'Offline'}</div>
         {p.status_message && <div className="pcard-msg">“{p.status_message}”</div>}
         <GameCard game={game} />

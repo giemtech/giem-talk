@@ -2,21 +2,53 @@ import { useEffect, useState } from 'react'
 import { Avatar } from './ui'
 import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS, THEMES } from '../lib/settings'
 import { Badges } from './ui'
-import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel } from '../lib/core'
+import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf } from '../lib/core'
 
-function Toggle({ k, label, hint, s }) {
+// ---------- Premium ----------
+export const PremTag = () => <span className="prem-pill">💎 Premium</span>
+export function PremiumInfo({ onClose }) {
   return (
-    <label className="set-row">
-      <div><b>{label}</b>{hint && <span>{hint}</span>}</div>
-      <button type="button" className={'switch' + (s[k] ? ' on' : '')} onClick={() => setSettings({ [k]: !s[k] })}><i /></button>
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="prem-modal">
+        <div className="prem-hero">💎</div>
+        <h3>Recurso Premium</h3>
+        <p>Com o Vubby Premium você libera:</p>
+        <ul>
+          <li>🎨 Todos os temas, cores e papéis de parede</li>
+          <li>🖼️ Molduras no avatar e capa com imagem</li>
+          <li>✨ Nome brilhante e galeria de avatares</li>
+          <li>🎮 Mostrar o jogo que você está jogando</li>
+          <li>📺 Compartilhar tela em 1080p 60fps</li>
+          <li>📳 Tremer a janela no “chamar atenção”</li>
+        </ul>
+        <p className="muted small">Fale com o dono do Vubby para ativar o seu.</p>
+        <button className="btn primary" onClick={onClose}>Entendi</button>
+      </div>
+    </div>
+  )
+}
+// Área bloqueada: aparece apagada com o selo Premium; clicar abre a explicação
+function Locked({ locked, onAsk, children }) {
+  if (!locked) return children
+  return <div className="prem-lock" onClickCapture={(e) => { e.preventDefault(); e.stopPropagation(); onAsk() }}>{children}</div>
+}
+
+function Toggle({ k, label, hint, s, locked, onAsk }) {
+  return (
+    <label className={'set-row' + (locked ? ' locked' : '')} onClick={locked ? (e) => { e.preventDefault(); onAsk() } : undefined}>
+      <div><b>{label}{locked && <PremTag />}</b>{hint && <span>{hint}</span>}</div>
+      <button type="button" className={'switch' + (s[k] ? ' on' : '')} onClick={() => !locked && setSettings({ [k]: !s[k] })}><i /></button>
     </label>
   )
 }
-function Choice({ k, label, hint, options, s }) {
+function Choice({ k, label, hint, options, s, lockedValues = [], onAsk }) {
   return (
     <div className="set-row">
       <div><b>{label}</b>{hint && <span>{hint}</span>}</div>
-      <div className="seg">{options.map(([v, t]) => <button key={v} className={s[k] === v ? 'on' : ''} onClick={() => setSettings({ [k]: v })}>{t}</button>)}</div>
+      <div className="seg">{options.map(([v, t]) => {
+        const lk = lockedValues.includes(v)
+        return <button key={v} className={(s[k] === v ? 'on' : '') + (lk ? ' locked' : '')} onClick={() => (lk ? onAsk() : setSettings({ [k]: v }))}>{t}{lk && ' 💎'}</button>
+      })}</div>
     </div>
   )
 }
@@ -134,6 +166,9 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
   const s = useSettings()
   const [tab, setTab] = useState('conta')
   const [copied, setCopied] = useState(false)
+  const prem = isPremium(me)
+  const [askPrem, setAskPrem] = useState(false)
+  const ask = () => setAskPrem(true)
   const [info, setInfo] = useState(null)
   const [mics, setMics] = useState([])
   useEffect(() => { if (isElectron()) window.giem.appInfo?.().then(setInfo) }, [])
@@ -148,6 +183,7 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
 
   return (
     <div className="settings-screen">
+      {askPrem && <PremiumInfo onClose={() => setAskPrem(false)} />}
       <nav className="set-nav">
         <div className="set-nav-inner">
           <div className="set-cat">CONFIGURAÇÕES</div>
@@ -165,8 +201,8 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
           {tab === 'conta' && <>
             <h2>Minha conta</h2>
             <div className="acc-card">
-              <div className="acc-banner" style={{ background: me.banner_color || '#7C4DFF' }} />
-              <div className="acc-row"><Avatar p={me} size={72} /><div><b style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>@{me.username} <button className="copy-at" title="Copiar meu @" onClick={() => navigator.clipboard.writeText('@' + me.username)}>📋</button>{isPremium(me) ? ' · 💎 Premium' : ''}</span></div>
+              <div className="acc-banner" style={bannerOf(me)} />
+              <div className="acc-row"><Avatar p={me} size={72} /><div><b className={nameFx(me)} style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>@{me.username} <button className="copy-at" title="Copiar meu @" onClick={() => navigator.clipboard.writeText('@' + me.username)}>📋</button>{isPremium(me) ? ' · 💎 Premium' : ''}</span></div>
                 <button className="btn primary" onClick={onEditProfile}>Editar perfil</button></div>
             </div>
             <p className="muted small">Avatar, nome de exibição, frase pessoal, cores e bio ficam em “Editar perfil”.</p>
@@ -175,6 +211,8 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
 
           {tab === 'aparencia' && <>
             <h2>Aparência</h2>
+            {!prem && <div className="prem-banner" onClick={ask}><b>💎 Deixe o Vubby com a sua cara</b><span>Temas, cores e papel de parede são do Premium. Você está usando o visual padrão do Vubby.</span></div>}
+            <Locked locked={!prem} onAsk={ask}>
             <div className="field-label">Tema</div>
             <div className="theme-grid">{Object.entries(THEMES).map(([id, t]) => <ThemeCard key={id} id={id} t={t} on={s.theme === id} />)}</div>
             <div className="field-label" style={{ marginTop: 14 }}>Cor de destaque</div>
@@ -200,6 +238,7 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
               }} /></label>
               {s.wallpaperImage && <img className="wall-thumb" src={s.wallpaperImage} alt="" />}
             </div>}
+            </Locked>
             <div className="field-label" style={{ marginTop: 14 }}>Mais opções</div>
             <Toggle s={s} k="compact" label="Modo compacto" hint="Mensagens mais juntas, cabe mais conversa na tela." />
             <div className="set-row">
@@ -209,7 +248,9 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             <Toggle s={s} k="animations" label="Animações" hint="Efeitos ao abrir menus, figurinhas e a tela tremendo." />
           </>}
 
-          {tab === 'atividade' && <><h2>Jogos e atividade</h2><GamesPanel s={s} myGame={myGame} /></>}
+          {tab === 'atividade' && <><h2>Jogos e atividade</h2>
+            {!prem && <div className="prem-banner" onClick={ask}><b>💎 Mostre o que você está jogando</b><span>O “Jogando…” com o ícone do jogo do lado do seu nome é do Premium.</span></div>}
+            <Locked locked={!prem} onAsk={ask}><GamesPanel s={s} myGame={myGame} /></Locked></>}
           {tab === 'admin' && me.is_admin && <><h2>👑 Painel admin</h2>{demo ? <p className="muted">Painel disponível no app conectado.</p> : <AdminPanel />}</>}
 
           {tab === 'desempenho' && <>
@@ -233,7 +274,7 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             <Toggle s={s} k="autoGain" label="Ajuste automático de volume do microfone" />
             <Choice s={s} k="cameraQuality" label="Qualidade da câmera" options={[['360p', '360p (leve)'], ['720p', '720p HD']]} />
             <Choice s={s} k="screenQuality" label="Qualidade do compartilhamento de tela" hint="Mais qualidade usa mais internet e processador."
-              options={[['720p30', '720p 30fps'], ['1080p30', '1080p 30fps'], ['1080p60', '1080p 60fps']]} />
+              options={[['720p30', '720p 30fps'], ['1080p30', '1080p 30fps'], ['1080p60', '1080p 60fps']]} lockedValues={prem ? [] : ['1080p60']} onAsk={ask} />
             {mics.length > 0 && <p className="muted small">Microfones encontrados: {mics.map((m) => m.label).join(' · ')}. Escolha qual usar na seta ao lado do botão “Microfone” durante a chamada.</p>}
           </>}
 
@@ -242,7 +283,7 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             <Toggle s={s} k="sounds" label="Sons" hint="Mensagem nova, alguém entrando ou saindo da sala, chamar atenção." />
             <div className="row"><button className="btn ghost" onClick={() => { sounds.message() }}>🔔 Testar som</button></div>
             <Toggle s={s} k="desktopNotif" label="Notificações do Windows" hint="Aviso no canto da tela quando chega mensagem privada com o app minimizado." />
-            <Toggle s={s} k="nudgeShake" label="Tremer a janela ao receber “chamar atenção”" />
+            <Toggle s={s} k="nudgeShake" label="Tremer a janela ao receber “chamar atenção”" locked={!prem} onAsk={ask} />
           </>}
 
           {tab === 'privacidade' && <>

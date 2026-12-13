@@ -5,8 +5,8 @@ import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Vo
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen from './Settings'
 import Friends from './Friends'
-import { useSettings, getSettings } from '../lib/settings'
-import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME } from '../lib/core'
+import { useSettings, getSettings, setPremium } from '../lib/settings'
+import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx } from '../lib/core'
 
 export default function Main({ session, demo }) {
   const uid = demo ? demo.me.id : session.user.id
@@ -31,6 +31,8 @@ export default function Main({ session, demo }) {
   const presenceCh = useRef()
   const viewRef = useRef(view); viewRef.current = view
   const me = profiles[uid] || { id: uid, username: '…' }
+  const mePrem = isPremium(me)
+  useEffect(() => { setPremium(mePrem) }, [mePrem])
   const myStatus = me.status || 'online'
 
   const subscribe = useCallback((fn) => { listeners.current.add(fn); return () => listeners.current.delete(fn) }, [])
@@ -335,7 +337,7 @@ export default function Main({ session, demo }) {
         <div className="user-panel">
           <button className="up-me" onClick={() => setStatusMenu(!statusMenu)}>
             <Avatar p={me} size={34} status={myStatus} />
-            <div className="up-txt"><b style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>{sharedGame ? <GameLine game={sharedGame} /> : (me.status_message || STATUS[myStatus].label)}</span></div>
+            <div className="up-txt"><b className={nameFx(me)} style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>{sharedGame ? <GameLine game={sharedGame} /> : (me.status_message || STATUS[myStatus].label)}</span></div>
           </button>
           <button className="icon-btn" title="Configurações" onClick={() => setModal({ type: 'settings' })}>{Icon.gear}</button>
           {statusMenu && (
@@ -418,7 +420,7 @@ function MemberRow({ p, st, owner, game, onClick }) {
   return (
     <button className={'member' + (st === 'offline' ? ' off' : '') + (game ? ' playing' : '')} onClick={onClick}>
       <Avatar p={p} size={32} status={st} />
-      <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}<Badges p={p} /></b>{game ? <span><GameLine game={game} /></span> : p.status_message && <span>{p.status_message}</span>}</div>
+      <div className="m-txt"><b className={nameFx(p)} style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}<Badges p={p} /></b>{game ? <span><GameLine game={game} /></span> : p.status_message && <span>{p.status_message}</span>}</div>
       {game?.icon && <span className="member-game" title={'Jogando ' + game.name}><GameIcon game={game} size={26} /></span>}
     </button>
   )

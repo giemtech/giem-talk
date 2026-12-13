@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LOCAL_EMOJI_LIST } from '../lib/localEmoji'
-import { avatarSrc, STATUS, isPremium, steamCover, since } from '../lib/core'
+import { avatarSrc, STATUS, isPremium, steamCover, since, frameOf } from '../lib/core'
 
 // Emoji em desenho vetorial (fica liso em qualquer tamanho). Sem internet, usa o do sistema.
 const LOCAL_EMOJI = new Set(LOCAL_EMOJI_LIST)
@@ -20,10 +20,11 @@ export function Emoji({ e, className = '' }) {
 const EMOJI_RE = /(\p{Regional_Indicator}{2}|[#*0-9]\ufe0f?\u20e3|\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})*(?:\u200d\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})*)*)/u
 export const emojify = (text) => text.split(new RegExp(EMOJI_RE.source, 'gu')).map((part, i) => (i % 2 ? <Emoji key={i} e={part} /> : part))
 
-export function Avatar({ p, size = 40, status, onClick }) {
+export function Avatar({ p, size = 40, status, onClick, frame }) {
   const st = status && STATUS[status]
+  const fr = frame !== undefined ? frame : frameOf(p)
   return (
-    <div className="avatar" style={{ width: size, height: size }} onClick={onClick}>
+    <div className={'avatar' + (fr ? ' fr fr-' + fr : '')} style={{ width: size, height: size, '--fw': Math.max(2, Math.round(size * 0.07)) + 'px', '--fs': Math.round(size * 0.42) + 'px' }} onClick={onClick}>
       <img src={avatarSrc(p)} alt="" style={{ width: size, height: size }} />
       {st && <span className="status-dot" style={{ background: st.color, width: size * 0.32, height: size * 0.32 }} />}
     </div>

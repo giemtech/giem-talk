@@ -252,3 +252,9 @@ create policy "enviar anexos" on storage.objects for insert to authenticated
   with check (bucket_id = 'anexos' and (storage.foldername(name))[1] = auth.uid()::text);
 drop policy if exists "ver anexos" on storage.objects;
 create policy "ver anexos" on storage.objects for select using (bucket_id = 'anexos');
+
+-- v0.8.4: visual Premium do perfil
+alter table public.profiles add column if not exists avatar_frame text;
+alter table public.profiles add column if not exists banner_url text;
+alter table public.profiles add column if not exists name_effect text;
+grant update (avatar_frame, banner_url, name_effect) on public.profiles to authenticated;

@@ -1,16 +1,16 @@
 {
-  "version": "0.8.3",
-  "dir": "v0.8.3",
+  "version": "0.8.4",
+  "dir": "v0.8.4",
   "minShell": "0.3.0",
-  "notes": "Emojis lisinhos em qualquer tamanho.",
+  "notes": "Premium: molduras, capa, nome brilhante e editor de perfil novo.",
   "files": [
     {
-      "path": "assets/index-BrIHZSuN.css",
-      "sha256": "a8d948d067005851cf372cd8acde6dee1abb20d3a2dc26f23deb9ea308c896af"
+      "path": "assets/index-GmQXn_-c.js",
+      "sha256": "c08498d5060bb35fe44cb095bfb9ec935363ac919edf50b23dac630af145d982"
     },
     {
-      "path": "assets/index-Cctdd84u.js",
-      "sha256": "339e316517ee8facb92ab7d9d71d16914bb5c3bd9a4ae218e3861489e66711d8"
+      "path": "assets/index-nD5PLl87.css",
+      "sha256": "b6ec228c7db5049e2bb3f4dc7a686ce31219eda3153207ede818890aaf46b118"
     },
     {
       "path": "brand/logo.png",
@@ -594,11 +594,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "737813fad35c0120360ed951fbe89ac6fb09a3f995224243b36141aa2196e33a"
+      "sha256": "533c3da990b721e7f31d9808f1114ad18787cd46d98cabb2de1693329599abd9"
     },
     {
       "path": "version.json",
-      "sha256": "660565e59b6c8f25b1789031032d7a592f2d19f5e93029700d29ba92c5c1ad0d"
+      "sha256": "630957698c5f83565905c6682e7630174c5f57f9f4487b45d74ad757c086fc35"
     }
   ]
 }

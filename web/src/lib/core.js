@@ -74,6 +74,15 @@ export const STATUS = {
 }
 export const displayName = (p) => p?.display_name || p?.username || 'usuário'
 export const isPremium = (p) => !!(p?.premium_forever || (p?.premium_until && new Date(p.premium_until) > new Date()))
+// ---------- Visual Premium do perfil ----------
+export const FRAMES = [
+  ['', 'Nenhuma'], ['vubby', 'Vubby'], ['rgb', 'RGB gamer'], ['neon', 'Neon'], ['ouro', 'Ouro'],
+  ['fogo', 'Fogo'], ['gelo', 'Gelo'], ['rosa', 'Rosa'], ['coroa', 'Coroa 👑'], ['estrelas', 'Estrelas ✨'],
+]
+export const NAME_FX = [['', 'Normal'], ['arco', 'Arco-íris'], ['neon', 'Neon'], ['ouro', 'Dourado'], ['fogo', 'Fogo'], ['vubby', 'Vubby']]
+export const frameOf = (p) => (isPremium(p) && p?.avatar_frame) || ''
+export const nameFx = (p) => (isPremium(p) && p?.name_effect ? 'nfx nfx-' + p.name_effect : undefined)
+export const bannerOf = (p) => (isPremium(p) && p?.banner_url ? { background: `center/cover no-repeat url("${p.banner_url}"), ${p.banner_color || '#7C4DFF'}` } : { background: p?.banner_color || '#7C4DFF' })
 export const steamCover = (id) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`
 export function since(ms) {
   const m = Math.max(0, Math.floor((Date.now() - ms) / 60000))

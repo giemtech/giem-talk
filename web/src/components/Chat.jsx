@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Icon, Badges, Emoji, emojify } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
+  nameFx,
 } from '../lib/core'
 import { useSettings, getSettings } from '../lib/settings'
 
@@ -254,7 +255,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                   {isGroup && !mine && (cont ? <span className="av-space" /> : <Avatar p={a} size={32} onClick={() => onOpenProfile(m.author_id)} />)}
                   <div className={'bubble' + (sticker ? ' sticker' : '') + (img && !m.content ? ' media' : '') + (cont ? '' : ' tail')}>
                     {isGroup && !mine && !cont && !sticker && (
-                      <b className="sender" style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}<Badges p={a} /></b>
+                      <b className={"sender " + (nameFx(a) || "")} style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}<Badges p={a} /></b>
                     )}
                     {m.reply_to && (() => { const q = msgs.find((x) => x.id === m.reply_to); const qa = q && profiles[q.author_id]; return (
                       <button className="quote" onClick={() => jumpTo(m.reply_to)}>

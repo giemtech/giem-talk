@@ -48,7 +48,7 @@ export const THEMES = {
 }
 function hexToRgb(h) { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
 function shade(h, f) { const [r, g, b] = hexToRgb(h).map((c) => Math.round(f > 0 ? c + (255 - c) * f : c * (1 + f))); return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('') }
-export function applyTheme(s = current) {
+export function applyTheme(s = view) {
   const t = THEMES[s.theme] || THEMES.vubby
   const v = { ...t.v }
   if (s.accent) v.accent = s.accent
@@ -76,19 +76,37 @@ let current = (() => {
 })()
 const subs = new Set()
 
-export const getSettings = () => current
+// ---------- Premium ----------
+// Sem Premium: visual padrão do Vubby, sem tremer a janela, sem mostrar o jogo e compartilhamento até 30 fps.
+// As escolhas ficam guardadas e voltam sozinhas quando o Premium é ativado.
+export const PREMIUM_KEYS = ['theme', 'accent', 'bubbleOut', 'wallpaperStyle', 'wallpaperImage', 'nudgeShake', 'showGame']
+let premium = false
+export const hasPremium = () => premium
+function effective(s) {
+  if (premium) return s
+  const e = { ...s }
+  PREMIUM_KEYS.forEach((k) => { e[k] = DEFAULTS[k] })
+  e.nudgeShake = false; e.showGame = false
+  if (e.screenQuality === '1080p60') e.screenQuality = '1080p30'
+  return e
+}
+let view = effective(current)
+const publish = () => { view = effective(current); subs.forEach((fn) => fn(view)); applyTheme(view) }
+export function setPremium(on) { if (premium === !!on) return; premium = !!on; publish() }
+
+export const getSettings = () => view
+export const getRawSettings = () => current
 export function setSettings(patch) {
   current = { ...current, ...patch }
   try { localStorage.setItem(KEY, JSON.stringify(current)) } catch { /* sem armazenamento */ }
-  subs.forEach((fn) => fn(current))
-  applyTheme(current)
+  publish()
 }
 export function resetSettings() { setSettings({ ...DEFAULTS }) }
 export function useSettings() {
-  const [s, set] = useState(current)
+  const [s, set] = useState(view)
   useEffect(() => { subs.add(set); return () => subs.delete(set) }, [])
   return s
 }
 export const isLightMode = (s) => Object.entries(LIGHT_MODE).every(([k, v]) => s[k] === v)
 
-try { applyTheme(current) } catch { /* fora do navegador */ }
+try { applyTheme(view) } catch { /* fora do navegador */ }
