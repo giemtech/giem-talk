@@ -1,7 +1,7 @@
 // Mural "Procurando time": só convites (sem conversa), com modo, rank, vagas e horário.
 import { useEffect, useState } from 'react'
 import { Avatar, Badges } from './ui'
-import { sb, displayName, LFG_MODES, lfgRanks, lfgWhen, lfgTitle, sounds } from '../lib/core'
+import { sb, displayName, LFG_MODES, LFG_GAMES, lfgGame, lfgRanks, lfgWhen, lfgTitle, sounds } from '../lib/core'
 
 export default function LfgBoard({ server, me, profiles, voiceChannels, demo, onJoinRoom }) {
   const [posts, setPosts] = useState(demo?.lfg || [])
@@ -39,7 +39,7 @@ export default function LfgBoard({ server, me, profiles, voiceChannels, demo, on
   const leave = async (p) => { if (!demo) await sb().from('lfg_joins').delete().eq('post_id', p.id).eq('user_id', me.id); load() }
   const close = async (p) => { if (!demo) await sb().from('lfg_posts').update({ closed: true }).eq('id', p.id); setPosts((l) => l.filter((x) => x.id !== p.id)) }
   const create = async (f) => {
-    const row = { server_id: server.id, game: 'cs2', mode: f.mode, rank_min: f.min, rank_max: Math.max(f.min, f.max), slots: f.slots, mic: f.mic,
+    const row = { server_id: server.id, game: f.game, mode: f.mode, rank_min: f.min, rank_max: Math.max(f.min, f.max), slots: f.slots, mic: f.mic,
       when_at: f.when === 'agora' ? null : (() => { const [h, m] = f.time.split(':'); const d = new Date(); d.setHours(+h, +m, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); return d.toISOString() })(),
       voice_channel: f.room || null }
     setForm(null)
@@ -55,7 +55,7 @@ export default function LfgBoard({ server, me, profiles, voiceChannels, demo, on
       <div className="chat-head lfg-head">
         <div className="ch-ico round">🎯</div>
         <div className="chat-title"><b>Procurando time</b><span>Monte um time ou entre num. Aqui é só convite, sem conversa.</span></div>
-        <div className="head-actions"><button className="btn primary" onClick={() => setForm({ mode: 'premier', min: 0, max: 6, slots: 4, when: 'agora', time: '21:00', mic: true, room: '' })}>＋ Montar time</button></div>
+        <div className="head-actions"><button className="btn primary" onClick={() => setForm({ game: 'cs2', mode: 'premier', min: 0, max: 6, slots: 4, when: 'agora', time: '21:00', mic: true, room: '' })}>＋ Montar time</button></div>
       </div>
       <div className="lfg-list">
         {posts.map((p) => {
@@ -72,7 +72,7 @@ export default function LfgBoard({ server, me, profiles, voiceChannels, demo, on
                 <span className="lfg-when">{p.when_at ? '🕘 ' : '⚡ '}{lfgWhen(p)}</span>
               </div>
               <div className="lfg-tags">
-                <span className="lfg-game">CS2</span>
+                <span className="lfg-game" style={{ background: lfgGame(p.game)[3] }}>{lfgGame(p.game)[1]}</span>
                 <span className="lfg-mode">{LFG_MODES.find((x) => x[0] === p.mode)?.[1]}</span>
                 {ranks.length > 0 && ranks.slice(p.rank_min, p.rank_max + 1).map(([n, c]) => <span key={n} className="lfg-rank" style={{ '--rc': c }}>{n}</span>)}
                 {p.mic && <span className="lfg-mic">🎙️ Com microfone</span>}
@@ -102,9 +102,9 @@ export default function LfgBoard({ server, me, profiles, voiceChannels, demo, on
           <div className="lfg-form">
             <h3>🎯 Montar time</h3>
             <div className="lf-sec">Jogo</div>
-            <div className="seg"><button className="on">Counter-Strike 2</button></div>
+            <div className="seg wrap">{LFG_GAMES.map(([k, , n, , modes]) => <button key={k} className={form.game === k ? 'on' : ''} onClick={() => { const m = modes[0][0]; setForm({ ...form, game: k, mode: m, min: 0, max: Math.max(0, lfgRanks(m).length - 1) }) }}>{n}</button>)}</div>
             <div className="lf-sec">Modo</div>
-            <div className="seg wrap">{LFG_MODES.map(([k, n]) => <button key={k} className={form.mode === k ? 'on' : ''} onClick={() => setForm({ ...form, mode: k, min: 0, max: Math.max(0, lfgRanks(k).length - 1) })}>{n}</button>)}</div>
+            <div className="seg wrap">{lfgGame(form.game)[4].map(([k, n]) => <button key={k} className={form.mode === k ? 'on' : ''} onClick={() => setForm({ ...form, mode: k, min: 0, max: Math.max(0, lfgRanks(k).length - 1) })}>{n}</button>)}</div>
             {lfgRanks(form.mode).length > 0 && <>
               <div className="lf-sec">Quem pode entrar <small>clique no rank mínimo e depois no máximo</small></div>
               <div className="lf-ranks">{lfgRanks(form.mode).map(([n, c], i) => (

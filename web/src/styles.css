@@ -959,7 +959,7 @@ body.resizing * { pointer-events: none; }
 .lfg-when { font-size: 12.5px; font-weight: 800; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .lfg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .lfg-tags span { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: var(--bg3); color: var(--muted); }
-.lfg-tags .lfg-game { background: #f59e0b; color: #1a1205; }
+.lfg-tags .lfg-game { background: #f59e0b; color: #fff; }
 .lfg-tags .lfg-mode { background: var(--accent); color: #fff; }
 .lfg-tags .lfg-rank { background: color-mix(in srgb, var(--rc) 22%, transparent); color: color-mix(in srgb, var(--rc) 75%, var(--text)); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); }
 .lfg-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

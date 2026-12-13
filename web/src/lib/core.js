@@ -205,14 +205,25 @@ export const SPECIAL = {
   move: (gid, cell) => `[[move:${gid}:${cell}]]`, // jogada (fica escondida na conversa)
 }
 // Animações em tela cheia  [id, nome, emoji principal, partículas, estilo]
-// Mural "Procurando time" (CS2)
-export const LFG_MODES = [['premier', 'Premier'], ['competitivo', 'Competitivo'], ['wingman', 'Wingman'], ['faceit', 'FACEIT'], ['casual', 'Casual']]
+// Mural "Procurando time"
+export const LFG_GAMES = [
+  ['cs2', 'CS2', 'Counter-Strike 2', '#f59e0b', [['premier', 'Premier'], ['competitivo', 'Competitivo'], ['wingman', 'Wingman'], ['gamersclub', 'Gamers Club'], ['faceit', 'FACEIT'], ['casual', 'Casual']]],
+  ['lol', 'LoL', 'League of Legends', '#0ea5e9', [['lol_solo', 'Ranqueada Solo/Duo'], ['lol_flex', 'Ranqueada Flex'], ['lol_normal', 'Normal'], ['lol_aram', 'ARAM']]],
+  ['dota2', 'Dota 2', 'Dota 2', '#dc2626', [['dota_rank', 'Ranqueada'], ['dota_normal', 'Normal'], ['dota_turbo', 'Turbo']]],
+]
+export const LFG_MODES = LFG_GAMES.flatMap((g) => g[4])
 const PREMIER = [['Cinza', '#9ca3af'], ['Azul-claro', '#7dd3fc'], ['Azul', '#3b82f6'], ['Roxo', '#a855f7'], ['Rosa', '#ec4899'], ['Vermelho', '#ef4444'], ['Amarelo', '#facc15']]
 const COMP = [['Prata', '#b8c2cc'], ['Ouro', '#f5c542'], ['AK', '#60a5fa'], ['Xerife', '#38bdf8'], ['Águia', '#a78bfa'], ['Supremo', '#f472b6'], ['Global', '#facc15']]
-const FACEIT = Array.from({ length: 10 }, (_, i) => [`Nível ${i + 1}`, i < 1 ? '#e5e7eb' : i < 3 ? '#22c55e' : i < 7 ? '#facc15' : i < 9 ? '#f97316' : '#ef4444'])
-export const lfgRanks = (mode) => (mode === 'premier' ? PREMIER : mode === 'faceit' ? FACEIT : mode === 'casual' ? [] : COMP)
+const lvl = (n, cor) => Array.from({ length: n }, (_, i) => [`Nível ${i + 1}`, cor(i / (n - 1))])
+const ramp = (t) => (t < 0.2 ? '#22c55e' : t < 0.45 ? '#a3e635' : t < 0.65 ? '#facc15' : t < 0.85 ? '#f97316' : '#ef4444')
+const FACEIT = lvl(10, ramp)
+const GC = lvl(20, ramp)
+const LOL = [['Ferro', '#78716c'], ['Bronze', '#b45309'], ['Prata', '#94a3b8'], ['Ouro', '#eab308'], ['Platina', '#14b8a6'], ['Esmeralda', '#10b981'], ['Diamante', '#60a5fa'], ['Mestre', '#a855f7'], ['Grão-Mestre', '#ef4444'], ['Desafiante', '#facc15']]
+const DOTA = [['Arauto', '#94a3b8'], ['Guardião', '#a3e635'], ['Cruzado', '#22c55e'], ['Arconte', '#38bdf8'], ['Lenda', '#6366f1'], ['Ancestral', '#a855f7'], ['Divino', '#f472b6'], ['Imortal', '#facc15']]
+export const lfgRanks = (mode) => ({ premier: PREMIER, competitivo: COMP, wingman: COMP, faceit: FACEIT, gamersclub: GC, lol_solo: LOL, lol_flex: LOL, dota_rank: DOTA }[mode] || [])
+export const lfgGame = (g) => LFG_GAMES.find((x) => x[0] === g) || LFG_GAMES[0]
 export const lfgWhen = (p) => (!p.when_at ? 'Agora' : new Date(p.when_at).toDateString() === new Date().toDateString() ? 'Hoje ' + new Date(p.when_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : new Date(p.when_at).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }))
-export const lfgTitle = (p) => { const r = lfgRanks(p.mode); const m = LFG_MODES.find((x) => x[0] === p.mode)?.[1]; return r.length ? `${m} · ${r[p.rank_min]?.[0]}${p.rank_max !== p.rank_min ? ' a ' + r[p.rank_max]?.[0] : ''}` : m }
+export const lfgTitle = (p) => { const r = lfgRanks(p.mode); const m = LFG_MODES.find((x) => x[0] === p.mode)?.[1]; const g = lfgGame(p.game)[1]; return `${g} ${m}` + (r.length ? ` · ${r[p.rank_min]?.[0]}${p.rank_max !== p.rank_min ? ' a ' + r[p.rank_max]?.[0] : ''}` : '') }
 
 // Atalhos de teclado
 export const HOTKEY_ACTIONS = [

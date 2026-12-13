@@ -1,16 +1,16 @@
 {
-  "version": "0.9.9",
-  "dir": "v0.9.9",
+  "version": "1.0.0",
+  "dir": "v1.0.0",
   "minShell": "0.3.0",
-  "notes": "Mural Procurando time: convites com modo, rank, vagas e horário, e quem aceita entra direto na sala de voz.",
+  "notes": "Procurando time: Gamers Club, League of Legends e Dota 2.",
   "files": [
     {
-      "path": "assets/index-CIZF5KAf.css",
-      "sha256": "0cb122f717a799edcc3542b94d5c4302bdc001c6ffb8fa111e3ac145476dce79"
+      "path": "assets/index-BKHccnGa.js",
+      "sha256": "288b067830eb9492547271c141400dedb5eda800e40fb1d1f6c0278da38a7737"
     },
     {
-      "path": "assets/index-D9q3sZAk.js",
-      "sha256": "81d197f1fb79a0833ade1cf25c10bbb0f59274761813723fa12df4c0c397d267"
+      "path": "assets/index-CTYSOQkt.css",
+      "sha256": "80bb525e821c9289c8aa997b9c0fd66a6988cd722dab3cc849fe7017dac1865a"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "446fab8a91cdb4e9e44bf282297d7fd91d1f5e8e48fe988aed1f5761cdf78ad3"
+      "sha256": "2c7268fed70a4fe29329ce44f4e6bdbf38beaacfb89efeded927eeeef6fff284"
     },
     {
       "path": "version.json",
-      "sha256": "406b526990d0b7fb053d68c872749da42fd95b89850b4959cd6caa4dbf2c9bc9"
+      "sha256": "2afa0f3c420ac37f226ceed715865e390c67593793f413018af33d8a79f56b9f"
     }
   ]
 }

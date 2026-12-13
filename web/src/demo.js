@@ -89,8 +89,8 @@ export function demoData(hash) {
     friends: [{ id: 'f1', requester: 'me', addressee: 'u1', status: 'accepted' }, { id: 'f2', requester: 'u6', addressee: 'me', status: 'accepted' }, { id: 'f3', requester: 'u3', addressee: 'me', status: 'accepted' }, { id: 'f4', requester: 'u5', addressee: 'me', status: 'pending' }],
     stickers: [], lfg: [
       { id: 'L1', server_id: 's1', author_id: 'u1', game: 'cs2', mode: 'premier', rank_min: 2, rank_max: 4, slots: 2, mic: true, when_at: null, created_at: t(5) },
-      { id: 'L2', server_id: 's1', author_id: 'u3', game: 'cs2', mode: 'faceit', rank_min: 3, rank_max: 6, slots: 4, mic: false, when_at: new Date(new Date().setHours(21, 0, 0, 0)).toISOString(), created_at: t(9) },
-      { id: 'L3', server_id: 's1', author_id: 'u6', game: 'cs2', mode: 'competitivo', rank_min: 3, rank_max: 4, slots: 1, mic: true, when_at: null, voice_channel: 'v2', created_at: t(14) },
+      { id: 'L2', server_id: 's1', author_id: 'u3', game: 'cs2', mode: 'gamersclub', rank_min: 9, rank_max: 14, slots: 4, mic: false, when_at: new Date(new Date().setHours(21, 0, 0, 0)).toISOString(), created_at: t(9) },
+      { id: 'L3', server_id: 's1', author_id: 'u6', game: 'lol', mode: 'lol_solo', rank_min: 3, rank_max: 4, slots: 1, mic: true, when_at: null, voice_channel: 'v2', created_at: t(14) },
     ], lfgJoins: [{ post_id: 'L1', user_id: 'u2' }, { post_id: 'L2', user_id: 'u4' }, { post_id: 'L2', user_id: 'u5' }, { post_id: 'L3', user_id: 'u2' }], myGame: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 20 * 60000 }, csLive: { map: 'Mirage', mode: 'Competitivo', my: 8, opp: 6, phase: 'live' }, openSettings: hash.startsWith('#demo-config'),
   }
 }
