@@ -95,7 +95,23 @@ async function detectGame() {
   if ((found?.exe || null) !== (currentGame?.exe || null)) {
     currentGame = found ? { ...found, since: Date.now() } : null
     win?.webContents.send('game', currentGame)
+    if (found) gameIcon(found.exe).then((icon) => {
+      if (icon && currentGame?.exe === found.exe) { currentGame = { ...currentGame, icon }; win?.webContents.send('game', currentGame) }
+    })
   }
+}
+// Pega o ícone do próprio .exe do jogo (o mesmo da barra de tarefas)
+function gameIcon(exe) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve(null)
+    const name = exe.replace(/\.exe$/i, '').replace(/'/g, "''")
+    execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Name '${name}' -ErrorAction SilentlyContinue | Where-Object { $_.Path } | Select-Object -First 1).Path`],
+      { windowsHide: true, timeout: 8000 }, async (err, out) => {
+        const p = (out || '').trim()
+        if (err || !p) return resolve(null)
+        try { const img = await app.getFileIcon(p, { size: 'large' }); resolve(img.isEmpty() ? null : img.resize({ width: 32, height: 32 }).toDataURL()) } catch { resolve(null) }
+      })
+  })
 }
 ipcMain.handle('get-game', () => currentGame)
 ipcMain.handle('list-processes', async () => {

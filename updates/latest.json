@@ -1,16 +1,16 @@
 {
-  "version": "0.7.0",
-  "dir": "v0.7.0",
+  "version": "0.7.1",
+  "dir": "v0.7.1",
   "minShell": "0.3.0",
-  "notes": "Amigos pelo @, responder, editar e reagir às mensagens.",
+  "notes": "Ícone do jogo ao lado do nome.",
   "files": [
     {
-      "path": "assets/index-B-ZLmL5A.js",
-      "sha256": "ec757a9f2dfc97a78c84be3f9b51a447d64eb542e2299b9487f565aaac380a7b"
+      "path": "assets/index-Bdi3rdrv.js",
+      "sha256": "2b1053f74b2418d6cf2934e6425f1db047ed0cf2f10c28492ed01839915d3b65"
     },
     {
-      "path": "assets/index-bUxAGmyS.css",
-      "sha256": "a909198c42836ed1d606378d6dad0dd46b68fd22caad5ce8401dc05b8393ca40"
+      "path": "assets/index-C86n41pu.css",
+      "sha256": "3cdafbcd89302d62af96823aa45083f4ebc56c66fb15b4b057257bac389d94cd"
     },
     {
       "path": "brand/logo.png",
@@ -30,11 +30,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "39cb9fc37f613a94a94bf90090fdc0f6317c46ce1dc51db1f79a3b7e86ce8f97"
+      "sha256": "e81a02c7b5c69ce07ab6bb599e48bbdc4c6b9d58dbde9e69c23ae9758c35aace"
     },
     {
       "path": "version.json",
-      "sha256": "47deec71c490e4aaed041316ff7c3377f40b937f6d7cf9e24010c3d2c76dbab3"
+      "sha256": "69ca3accf00965efc25dc8328cc2233200f0f13e8b84b0a2855aaf5863540e90"
     }
   ]
 }

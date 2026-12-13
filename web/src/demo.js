@@ -28,7 +28,7 @@ export function demoData(hash) {
   const members = { s1: Object.keys(profiles).map((user_id) => ({ server_id: 's1', user_id })) }
   const presence = {
     u1: { status: 'online', voice: { room: 'ch_v2' }, game: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 52 * 60000 } }, u2: { status: 'ausente' }, u3: { status: 'online', voice: { room: 'ch_v2' } },
-    u4: { status: 'ocupado' }, u6: { status: 'online', voice: { room: 'ch_v1' } },
+    u4: { status: 'ocupado' }, u6: { status: 'online', voice: { room: 'ch_v1' }, game: { name: 'Roblox', icon: './icon.png', since: Date.now() - 6 * 60000 } },
   }
   const sticker = (e) => `[[sticker:emoji:${e}]]`
   const messages = {

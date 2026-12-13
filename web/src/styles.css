@@ -466,3 +466,10 @@ button.side-head:hover { background: var(--bg2); }
 .fr-empty img { width: 140px; border-radius: 30px; }
 .friends-btn .fb-ico { width: 34px; height: 34px; display: grid; place-items: center; }
 .copy-at { font-size: 12px; opacity: .7; padding: 0 2px; } .copy-at:hover { opacity: 1; }
+
+.game-ico { border-radius: 4px; object-fit: cover; vertical-align: -3px; display: inline-block; }
+.gc-row img.gc-exe { width: 43px; height: 43px; object-fit: contain; background: var(--bg3); padding: 5px; border-radius: 8px; }
+.game-card.big .gc-row img.gc-exe { width: 65px; height: 65px; }
+.member { position: relative; }
+.member-game { margin-left: auto; flex-shrink: 0; display: grid; place-items: center; }
+.member-game .game-ico { border-radius: 6px; box-shadow: 0 2px 6px #0005; }

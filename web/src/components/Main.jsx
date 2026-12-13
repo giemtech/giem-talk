@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon, Badges, GameLine } from './ui'
+import { Avatar, Icon, Badges, GameLine, GameIcon } from './ui'
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
@@ -121,13 +121,13 @@ export default function Main({ session, demo }) {
     window.giem.getGame().then(setMyGame)
   }, [])
   useEffect(() => { if (!demo && window.giem?.setCustomGames) window.giem.setCustomGames(settings.customGames || {}) }, [JSON.stringify(settings.customGames)])
-  const sharedGame = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since } : null
+  const sharedGame = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null } : null
 
   // Atualiza presença quando muda status, sala de voz ou jogo
   useEffect(() => {
     if (demo || !presenceCh.current) return
     presenceCh.current.track({ status: myStatus, voice: voice ? { room: voice.room } : null, game: sharedGame })
-  }, [myStatus, voice?.room, sharedGame?.name])
+  }, [myStatus, voice?.room, sharedGame?.name, sharedGame?.icon])
 
   // Zera não lidas ao abrir
   useEffect(() => {
@@ -398,9 +398,10 @@ export default function Main({ session, demo }) {
 
 function MemberRow({ p, st, owner, game, onClick }) {
   return (
-    <button className={'member' + (st === 'offline' ? ' off' : '')} onClick={onClick}>
+    <button className={'member' + (st === 'offline' ? ' off' : '') + (game ? ' playing' : '')} onClick={onClick}>
       <Avatar p={p} size={32} status={st} />
       <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}<Badges p={p} /></b>{game ? <span><GameLine game={game} /></span> : p.status_message && <span>{p.status_message}</span>}</div>
+      {game?.icon && <span className="member-game" title={'Jogando ' + game.name}><GameIcon game={game} size={26} /></span>}
     </button>
   )
 }

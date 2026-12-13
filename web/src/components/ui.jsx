@@ -14,9 +14,14 @@ export function Badges({ p }) {
   return <>{p?.is_bot && <span className="bot-tag">BOT</span>}{isPremium(p) && <span className="prem-tag" title="Premium">💎</span>}</>
 }
 
+export function GameIcon({ game, size = 16 }) {
+  if (game?.icon) return <img className="game-ico" src={game.icon} alt="" style={{ width: size, height: size }} />
+  return <span style={{ fontSize: size * 0.9 }}>🎮</span>
+}
+
 export function GameLine({ game, short }) {
   if (!game) return null
-  return <span className="game-line">🎮 {short ? '' : 'Jogando '}<b>{game.name}</b></span>
+  return <span className="game-line"><GameIcon game={game} size={14} /> {short ? '' : 'Jogando '}<b>{game.name}</b></span>
 }
 
 export function GameCard({ game }) {
@@ -25,7 +30,7 @@ export function GameCard({ game }) {
     <div className="game-card">
       <div className="field-label">JOGANDO</div>
       <div className="gc-row">
-        {game.steam ? <img src={steamCover(game.steam)} alt="" /> : <div className="gc-ico">🎮</div>}
+        {game.steam ? <img src={steamCover(game.steam)} alt="" /> : game.icon ? <img className="gc-exe" src={game.icon} alt="" /> : <div className="gc-ico">🎮</div>}
         <div><b>{game.name}</b>{game.since && <span>{since(game.since)}</span>}</div>
       </div>
     </div>

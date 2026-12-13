@@ -114,7 +114,6 @@ function AdminPanel() {
 }
 
 function GamesPanel({ s, myGame }) {
-  const [procs, setProcs] = useState(null)
   const can = isElectron() && !!window.giem.listProcesses
   const custom = s.customGames || {}
   const add = (exe) => {
@@ -125,22 +124,9 @@ function GamesPanel({ s, myGame }) {
     <Toggle s={s} k="showGame" label="Mostrar o jogo que estou jogando" hint="Seus amigos veem “Jogando …” embaixo do seu nome, igual ao Discord." />
     <div className="field-label" style={{ marginTop: 16 }}>Jogo detectado agora</div>
     {!can ? <p className="muted small">A detecção de jogos funciona no programa de PC a partir da versão 0.6. Baixe a versão nova para ativar.</p>
-      : myGame ? <div className="game-card big"><div className="gc-row">{myGame.steam ? <img src={steamCover(myGame.steam)} alt="" /> : <div className="gc-ico">🎮</div>}
+      : myGame ? <div className="game-card big"><div className="gc-row">{myGame.steam ? <img src={steamCover(myGame.steam)} alt="" /> : myGame.icon ? <img className="gc-exe" src={myGame.icon} alt="" /> : <div className="gc-ico">🎮</div>}
         <div><b>{myGame.name}</b><span>Jogando {since(myGame.since)}{!s.showGame && ' · oculto para os amigos'}</span></div></div></div>
-      : <p className="muted small">Nenhum jogo aberto. O Vubby reconhece sozinho mais de 50 jogos (CS2, Valorant, LoL, GTA, Fortnite…).</p>}
-    {can && <>
-      <div className="field-label" style={{ marginTop: 16 }}>Jogo não reconhecido?</div>
-      <p className="muted small">Abra o jogo e clique em “Adicionar jogo” para escolher qual programa é ele.</p>
-      <div className="row"><button className="btn ghost" onClick={async () => setProcs(await window.giem.listProcesses())}>➕ Adicionar jogo</button></div>
-      {procs && <div className="proc-list">{procs.map((p) => <button key={p} onClick={() => add(p)}>{p}</button>)}</div>}
-      {Object.keys(custom).length > 0 && <>
-        <div className="field-label" style={{ marginTop: 16 }}>Meus jogos adicionados</div>
-        {Object.entries(custom).map(([exe, name]) => (
-          <div key={exe} className="set-row"><div><b>{name}</b><span>{exe}</span></div>
-            <button className="link danger" onClick={() => { const c = { ...custom }; delete c[exe]; setSettings({ customGames: c }) }}>Remover</button></div>
-        ))}
-      </>}
-    </>}
+      : <p className="muted small">Nenhum jogo aberto agora. Abra um jogo e ele aparece aqui e ao lado do seu nome, com o ícone do jogo.</p>}
   </>
 }
 
