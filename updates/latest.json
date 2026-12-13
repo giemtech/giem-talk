@@ -1,16 +1,16 @@
 {
-  "version": "0.8.5",
-  "dir": "v0.8.5",
+  "version": "0.8.6",
+  "dir": "v0.8.6",
   "minShell": "0.3.0",
-  "notes": "Mensagens dos servidores com avatar e nome em cada mensagem.",
+  "notes": "Capas prontas, emblema, cartão colorido e lista de membros mais enxuta.",
   "files": [
     {
-      "path": "assets/index-COMQ7k9B.css",
-      "sha256": "8c95ccff065c116e478312736ebfcad14fa9c95644a27979423ae50f4750377b"
+      "path": "assets/index-D6TtipYp.css",
+      "sha256": "94acd04220cf13eb092e72aa15039c24cc122027f5de02eb2684a3a0e11c0665"
     },
     {
-      "path": "assets/index-plnGrQgw.js",
-      "sha256": "c8604b80539c6921bc8216ac8a5a7af27751e22da8ab6d92284297308dfe7c38"
+      "path": "assets/index-lRyqziaW.js",
+      "sha256": "296c57d960a2f2afebcc835ee642a2f123c22028849fbdfa99c4666ccd614ed2"
     },
     {
       "path": "brand/logo.png",
@@ -594,11 +594,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "b1a977998ce6329259650fc9c2353cbc26a07112cf3cc393d403577c5160e7b8"
+      "sha256": "d3083320da996f050a28d40f13ac2a1618fb250674db88c31635a4663e30e4ac"
     },
     {
       "path": "version.json",
-      "sha256": "f01a8cdc4cfca4070c81a56527e99f746b2678707d0487eb71ddc92c127c5dca"
+      "sha256": "27d28730e405bbe0d1ed744c251cb3c5d5d355efcfc52dab0d137eb9133c72af"
     }
   ]
 }

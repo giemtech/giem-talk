@@ -15,8 +15,10 @@ export function PremiumInfo({ onClose }) {
         <p>Com o Vubby Premium você libera:</p>
         <ul>
           <li>🎨 Todos os temas, cores e papéis de parede</li>
-          <li>🖼️ Molduras no avatar e capa com imagem</li>
-          <li>✨ Nome brilhante e galeria de avatares</li>
+          <li>🖼️ Molduras, avatar em GIF e galeria de avatares</li>
+          <li>🌌 Capas prontas ou com sua imagem</li>
+          <li>✨ Nome brilhante, emblema e cartão colorido</li>
+          <li>⭐ Figurinhas ilimitadas e arquivos até 25 MB</li>
           <li>🎮 Mostrar o jogo que você está jogando</li>
           <li>📺 Compartilhar tela em 1080p 60fps</li>
           <li>📳 Tremer a janela no “chamar atenção”</li>

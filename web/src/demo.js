@@ -2,7 +2,7 @@
 const P = (id, username, display_name, extra = {}) => ({ id, username, display_name, banner_color: '#35006F', status: 'online', ...extra })
 export function demoData(hash) {
   const profiles = {
-    me: P('me', 'paulo', 'Paulo', { is_admin: true, premium_forever: !hash.includes('free'), avatar_frame: 'rgb', name_effect: 'arco', avatar_url: 'dice:adventurer:paulo', status_message: 'Bora de CS hoje? 🎮', name_color: '#F000D8', bio: 'Torcedor do Furacão 🌪️ e jogador de CS2.' }),
+    me: P('me', 'paulo', 'Paulo', { is_admin: true, premium_forever: !hash.includes('free'), avatar_frame: 'rgb', name_effect: 'arco', banner_url: 'preset:galaxia', profile_badge: '🌪️', card_theme: 'roxo', avatar_url: 'dice:adventurer:paulo', status_message: 'Bora de CS hoje? 🎮', name_color: '#F000D8', bio: 'Torcedor do Furacão 🌪️ e jogador de CS2.' }),
     u1: P('u1', 'felipe', 'Felipe', { avatar_url: 'dice:avataaars:felipe7', status_message: 'só mais uma partida…' }),
     u2: P('u2', 'davi', 'Davi', { avatar_url: 'dice:bigSmile:davi', status_message: 'AFK almoçando 🍔', status: 'ausente' }),
     u3: P('u3', 'edenilson', 'Ede', { avatar_url: 'dice:bottts:ede', name_color: '#60a5fa' }),

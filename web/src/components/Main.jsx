@@ -5,8 +5,8 @@ import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Vo
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen from './Settings'
 import Friends from './Friends'
-import { useSettings, getSettings, setPremium } from '../lib/settings'
-import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx } from '../lib/core'
+import { useSettings, getSettings, setPremium, setSettings } from '../lib/settings'
+import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS } from '../lib/core'
 
 export default function Main({ session, demo }) {
   const uid = demo ? demo.me.id : session.user.id
@@ -199,7 +199,12 @@ export default function Main({ session, demo }) {
     setProfiles((m) => ({ ...m, [uid]: { ...m[uid], status: s } }))
     if (!demo) await sb().from('profiles').update({ status: s }).eq('id', uid)
   }
+  const stickerRoom = () => {
+    if (isPremium(me) || myStickers.length < FREE_STICKERS) return true
+    alert(`Você chegou ao limite de ${FREE_STICKERS} figurinhas salvas. Com o 💎 Premium é ilimitado!`); return false
+  }
   const addSticker = async (file) => {
+    if (!stickerRoom()) return
     try {
       const up = await uploadFile(uid, file, 512)
       const { data } = await sb().from('user_stickers').insert({ user_id: uid, url: up.url }).select().single()
@@ -207,7 +212,7 @@ export default function Main({ session, demo }) {
     } catch (e) { alert(e.message) }
   }
   const saveSticker = async (url) => {
-    if (demo) return
+    if (demo || !stickerRoom()) return
     const { data } = await sb().from('user_stickers').insert({ user_id: uid, url }).select().single()
     if (data) { setMyStickers((l) => [data, ...l]); alert('Figurinha salva em "Minhas"! ⭐') }
   }
@@ -367,7 +372,7 @@ export default function Main({ session, demo }) {
           <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} me={me} profiles={profiles} subscribe={subscribe}
             demoMessages={demo?.messages?.[channel.id]} onOpenProfile={(id) => setModal({ type: 'profile', id })} myStickers={myStickers}
             onAddSticker={addSticker} onSaveSticker={saveSticker}
-            headerExtra={<button className="icon-btn" title="Membros">{Icon.users}</button>} />
+            headerExtra={<button className={"icon-btn" + (settings.showMembers ? " on" : "")} title={settings.showMembers ? "Esconder membros" : "Mostrar membros"} onClick={() => setSettings({ showMembers: !settings.showMembers })}>{Icon.users}</button>} />
         ) : dm && dmOther ? (
           <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id), game: gameOf(dmOther.id) }}
             onNudge={() => { sendSpecial(dm.id, SPECIAL.nudge); sounds.nudge(); doShake() }}
@@ -388,7 +393,7 @@ export default function Main({ session, demo }) {
       </main>
 
       {/* Membros (estilo lista de contatos do MSN) */}
-      {server && channel?.type !== 'voice' && (
+      {server && channel?.type !== 'voice' && settings.showMembers && (
         <aside className="members">
           <div className="cat">ONLINE — {memberList.on.length}</div>
           {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}

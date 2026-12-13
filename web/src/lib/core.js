@@ -80,9 +80,41 @@ export const FRAMES = [
   ['fogo', 'Fogo'], ['gelo', 'Gelo'], ['rosa', 'Rosa'], ['coroa', 'Coroa 👑'], ['estrelas', 'Estrelas ✨'],
 ]
 export const NAME_FX = [['', 'Normal'], ['arco', 'Arco-íris'], ['neon', 'Neon'], ['ouro', 'Dourado'], ['fogo', 'Fogo'], ['vubby', 'Vubby']]
+// Capas prontas (Premium). Guardadas como banner_url = "preset:<id>"
+export const COVERS = [
+  ['galaxia', 'Galáxia', 'radial-gradient(circle at 20% 30%, #ffffff55 0 1px, transparent 2px) 0 0/40px 40px, radial-gradient(circle at 70% 60%, #ffffff44 0 1px, transparent 2px) 0 0/55px 55px, radial-gradient(ellipse at 30% 120%, #7C4DFF, transparent 60%), radial-gradient(ellipse at 90% -20%, #F9A8D4aa, transparent 55%), #0B1026'],
+  ['aurora', 'Aurora', 'linear-gradient(120deg, #0f2027, #5EEAD4, #7C4DFF, #F9A8D4, #0f2027)', 'cv-move 10s ease infinite', '300% 300%'],
+  ['por-do-sol', 'Pôr do sol', 'linear-gradient(180deg, #ff7e5f 0%, #feb47b 45%, #7b2ff7 100%)'],
+  ['neon', 'Cidade neon', 'linear-gradient(0deg, #ff00cc22 2px, transparent 2px) 0 0/100% 18px, linear-gradient(90deg, #00e5ff33 2px, transparent 2px) 0 0/28px 100%, linear-gradient(180deg, #12002b, #3a0ca3 60%, #f72585)'],
+  ['fogo', 'Fogo', 'linear-gradient(0deg, #ff1744, #ff9100, #ffd000, #ff3d00)', 'cv-move 4s ease infinite', '100% 300%'],
+  ['oceano', 'Oceano', 'radial-gradient(ellipse at 50% 140%, #5EEAD4, transparent 60%), linear-gradient(180deg, #0b3d91, #062456)'],
+  ['furacao', 'Rubro-negro', 'repeating-linear-gradient(135deg, #c8102e 0 22px, #111 22px 44px)'],
+  ['floresta', 'Floresta', 'radial-gradient(circle at 80% 20%, #fff7 0 6%, transparent 7%), linear-gradient(180deg, #a8e063, #1e5631)'],
+  ['vubby', 'Vubby', 'radial-gradient(circle at 15% 50%, #5EEAD4aa, transparent 40%), radial-gradient(circle at 85% 40%, #F9A8D4aa, transparent 40%), linear-gradient(135deg, #7C4DFF, #35006F)'],
+  ['pixel', 'Pixel', 'conic-gradient(#7C4DFF 25%, #5b3bd6 0 50%, #7C4DFF 0 75%, #5b3bd6 0) 0 0/24px 24px'],
+  ['ondas', 'Ondas', 'radial-gradient(circle at 50% 120%, transparent 30%, #ffffff22 31% 33%, transparent 34%) 0 0/60px 30px, linear-gradient(135deg, #2193b0, #6dd5ed)'],
+  ['ouro', 'Ouro', 'linear-gradient(110deg, #b8860b, #fff3b0, #c9971c, #fff3b0, #b8860b)', 'cv-move 6s linear infinite', '300% 100%'],
+]
+export const BADGES = ['🎮', '🔥', '⚡', '👑', '💀', '🎧', '🏆', '🐐', '⭐', '💜', '🌪️', '🍕', '🦁', '🚀', '🎯', '😎']
+export const CARD_THEMES = [
+  ['', 'Padrão', null], ['meianoite', 'Meia-noite', 'linear-gradient(180deg, #1b1f3b, #0b0d1a)'], ['roxo', 'Roxo', 'linear-gradient(180deg, #3b1d7a, #1a0b3d)'],
+  ['menta', 'Menta', 'linear-gradient(180deg, #0f4c45, #082a26)'], ['rosa', 'Rosa', 'linear-gradient(180deg, #6b2148, #2e0c20)'],
+  ['sangue', 'Rubro', 'linear-gradient(180deg, #6d0f1c, #1e0408)'], ['oceano', 'Oceano', 'linear-gradient(180deg, #0b3d91, #061a3d)'], ['ouro', 'Dourado', 'linear-gradient(180deg, #5c4310, #1f1605)'],
+]
+export const badgeOf = (p) => (isPremium(p) && p?.profile_badge) || ''
+export const cardThemeOf = (p) => (isPremium(p) && CARD_THEMES.find(([k]) => k && k === p?.card_theme)?.[2]) || null
+export const FREE_STICKERS = 12
+export const uploadLimitMB = (p) => (isPremium(p) ? 25 : 10)
 export const frameOf = (p) => (isPremium(p) && p?.avatar_frame) || ''
 export const nameFx = (p) => (isPremium(p) && p?.name_effect ? 'nfx nfx-' + p.name_effect : undefined)
-export const bannerOf = (p) => (isPremium(p) && p?.banner_url ? { background: `center/cover no-repeat url("${p.banner_url}"), ${p.banner_color || '#7C4DFF'}` } : { background: p?.banner_color || '#7C4DFF' })
+export const coverStyle = (url, color = '#7C4DFF') => {
+  if (url?.startsWith('preset:')) {
+    const c = COVERS.find(([k]) => k === url.slice(7))
+    if (c) return { background: c[2], ...(c[3] ? { animation: c[3], backgroundSize: c[4] } : {}) }
+  }
+  return url ? { background: `center/cover no-repeat url("${url}"), ${color}` } : { background: color }
+}
+export const bannerOf = (p) => (isPremium(p) && p?.banner_url ? coverStyle(p.banner_url, p.banner_color || '#7C4DFF') : { background: p?.banner_color || '#7C4DFF' })
 export const steamCover = (id) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`
 export function since(ms) {
   const m = Math.max(0, Math.floor((Date.now() - ms) / 60000))
@@ -90,8 +122,8 @@ export function since(ms) {
 }
 
 // ---------- Upload de imagens e arquivos ----------
-export async function compressImage(file, max = 1600, quality = 0.82) {
-  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file
+export async function compressImage(file, max = 1600, quality = 0.82, keepGif = true) {
+  if (!file.type.startsWith('image/') || (file.type === 'image/gif' && keepGif)) return file
   const img = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(img.width, img.height))
   const c = document.createElement('canvas')
@@ -101,9 +133,10 @@ export async function compressImage(file, max = 1600, quality = 0.82) {
   const blob = await new Promise((r) => c.toBlob(r, type, quality))
   return new File([blob], file.name.replace(/\.\w+$/, type === 'image/webp' ? '.webp' : '.jpg'), { type })
 }
-export async function uploadFile(userId, file, max) {
-  const f = await compressImage(file, max)
-  if (f.size > 10 * 1024 * 1024) throw new Error('Arquivo maior que 10 MB')
+export async function uploadFile(userId, file, max, opts = {}) {
+  const f = await compressImage(file, max, 0.82, opts.keepGif !== false)
+  const lim = opts.limitMB || 10
+  if (f.size > lim * 1024 * 1024) throw new Error(`Arquivo maior que ${lim} MB` + (lim < 25 ? ' (com o Premium o limite é 25 MB)' : ''))
   const path = `${userId}/${Date.now()}-${f.name.replace(/[^\w.-]/g, '_')}`
   const { error } = await sb().storage.from('anexos').upload(path, f, { contentType: f.type })
   if (error) throw error

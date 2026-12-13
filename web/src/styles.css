@@ -626,4 +626,26 @@ button.side-head:hover { background: var(--bg2); }
 .list-mode .row.lm .msg-actions { order: 3; align-self: flex-start; }
 .list-mode .reacts.lm-indent { padding-left: 52px; }
 .list-mode .row.lm .sticker-emoji, .list-mode .row.lm .sticker-img { margin-top: 2px; }
-.list-mode .row.lm .quote { max-width: 520px; display: block; }
+.list-mode .row.lm .quote { max-width: 520px; }
+
+/* Lista de membros mais enxuta */
+.members { width: 210px; padding: 10px 8px; border-left: 1px solid var(--line); background: var(--bg1); }
+.members .m-txt { min-width: 0; } .members .m-txt > b, .members .m-txt > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.members .cat { font-size: 11px; padding: 8px 8px 4px; }
+.icon-btn.on { color: var(--text); background: var(--bg3); }
+
+/* Editor: capa, emblemas, cartão */
+.pe2-cover-big { height: 96px; border-radius: 14px; box-shadow: inset 0 0 0 1px #ffffff14; }
+.pe2-covers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pe2-covers button, .pe2-cards button { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; background: var(--bg1); border: 2px solid transparent; font-size: 12px; font-weight: 600; color: var(--muted); }
+.pe2-covers button > div { height: 46px; border-radius: 8px; }
+.pe2-covers button.on, .pe2-cards button.on, .pe2-badges button.on { border-color: var(--accent); color: var(--text); }
+.pe2-covers button:hover, .pe2-cards button:hover { border-color: var(--line); }
+.pe2-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.pe2-badges button { width: 42px; height: 42px; border-radius: 12px; background: var(--bg1); border: 2px solid transparent; display: grid; place-items: center; color: var(--muted); }
+.pe2-badges .emj { width: 24px; height: 24px; margin: 0; vertical-align: 0; }
+.pe2-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pe2-cards button > div { height: 40px; border-radius: 8px; box-shadow: inset 0 0 0 1px #ffffff14; }
+.badge-emj { margin-left: 4px; font-size: .9em; }
+@keyframes cv-move { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+.pcard { transition: background .2s; }

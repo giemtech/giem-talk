@@ -258,3 +258,10 @@ alter table public.profiles add column if not exists avatar_frame text;
 alter table public.profiles add column if not exists banner_url text;
 alter table public.profiles add column if not exists name_effect text;
 grant update (avatar_frame, banner_url, name_effect) on public.profiles to authenticated;
+
+-- v0.8.6: mais visual Premium
+alter table public.profiles add column if not exists profile_badge text;
+alter table public.profiles add column if not exists card_theme text;
+grant update (profile_badge, card_theme) on public.profiles to authenticated;
+update storage.buckets set file_size_limit = 26214400 where id = 'anexos';
+create extension if not exists http with schema extensions; -- usado para publicar versões

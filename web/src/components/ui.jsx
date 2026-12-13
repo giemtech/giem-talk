@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LOCAL_EMOJI_LIST } from '../lib/localEmoji'
-import { avatarSrc, STATUS, isPremium, steamCover, since, frameOf } from '../lib/core'
+import { avatarSrc, STATUS, isPremium, steamCover, since, frameOf, badgeOf } from '../lib/core'
 
 // Emoji em desenho vetorial (fica liso em qualquer tamanho). Sem internet, usa o do sistema.
 const LOCAL_EMOJI = new Set(LOCAL_EMOJI_LIST)
@@ -39,7 +39,7 @@ export function MascotVideo({ className = '', style }) {
 }
 
 export function Badges({ p }) {
-  return <>{p?.is_bot && <span className="bot-tag">BOT</span>}{isPremium(p) && <span className="prem-tag" title="Premium">💎</span>}</>
+  return <>{p?.is_bot && <span className="bot-tag">BOT</span>}{isPremium(p) && <span className="prem-tag" title="Premium">💎</span>}{badgeOf(p) && <span className="badge-emj" title="Emblema"><Emoji e={badgeOf(p)} /></span>}</>
 }
 
 export function GameIcon({ game, size = 16 }) {

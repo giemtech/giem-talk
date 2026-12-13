@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Avatar, Modal, Badges, GameCard } from './ui'
+import { Avatar, Modal, Badges, GameCard, Emoji } from './ui'
 import { PremiumInfo } from './Settings'
 import {
   sb, uploadFile, AVATAR_STYLES, avatarSrc, STATUS, displayName, encodeSetup, getConfig, clearConfig, isElectron,
-  nameFx, bannerOf, FRAMES, NAME_FX, isPremium,
+  nameFx, bannerOf, FRAMES, NAME_FX, isPremium, COVERS, BADGES, CARD_THEMES, coverStyle, cardThemeOf,
 } from '../lib/core'
 
 const NAME_COLORS = ['', '#7C4DFF', '#5EEAD4', '#F9A8D4', '#c084fc', '#60a5fa', '#22d3ee', '#4ade80', '#facc15', '#fb923c', '#f87171']
@@ -15,6 +15,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
     display_name: me.display_name || '', status_message: me.status_message || '', bio: me.bio || '',
     name_color: me.name_color || '', banner_color: me.banner_color || '#7C4DFF', avatar_url: me.avatar_url || '',
     avatar_frame: me.avatar_frame || '', banner_url: me.banner_url || '', name_effect: me.name_effect || '',
+    profile_badge: me.profile_badge || '', card_theme: me.card_theme || '',
   })
   const prem = isPremium(me)
   const [tab, setTab] = useState('perfil')
@@ -30,13 +31,14 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
     setBusy(true)
     try {
       if (demo) set({ [field]: URL.createObjectURL(file) })
-      else { const up = await uploadFile(me.id, file, max); set({ [field]: up.url }) }
+      else { const up = await uploadFile(me.id, file, max, { keepGif: prem, limitMB: prem ? 25 : 10 }); set({ [field]: up.url }) }
     } catch (e) { alert(e.message) } finally { setBusy(false) }
   }
   const save = async () => {
     setBusy(true)
     const patch = { ...f, display_name: f.display_name.trim() || null, name_color: f.name_color || null,
-      avatar_frame: f.avatar_frame || null, banner_url: f.banner_url || null, name_effect: f.name_effect || null }
+      avatar_frame: f.avatar_frame || null, banner_url: f.banner_url || null, name_effect: f.name_effect || null,
+      profile_badge: f.profile_badge || null, card_theme: f.card_theme || null }
     if (!demo) {
       const { error } = await sb().from('profiles').update(patch).eq('id', me.id)
       if (error) { setBusy(false); return alert(error.message) }
@@ -53,7 +55,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
           <div className="pe2-head">
             <h3>Editar perfil</h3>
             <div className="pe2-tabs">
-              {[['perfil', '✏️ Perfil'], ['avatar', '🖼️ Avatar'], ['visual', '✨ Visual']].map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
+              {[['perfil', '✏️ Perfil'], ['avatar', '🙂 Avatar'], ['capa', '🖼️ Capa'], ['visual', '✨ Visual']].map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
             </div>
           </div>
           <div className="pe2-body">
@@ -66,7 +68,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
             {tab === 'avatar' && <>
               <div className="pe2-card pe2-photo">
                 <Avatar p={preview} size={64} />
-                <div><b>Sua foto</b><span>Use uma imagem do seu computador. Ela fica redonda e leve.</span></div>
+                <div><b>Sua foto</b><span>Use uma imagem do seu computador. {prem ? 'GIF animado liberado 💎' : 'GIF animado é só no Premium 💎'}</span></div>
                 <label className="btn primary">📷 Enviar foto<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0], 'avatar_url', 512)} /></label>
                 {f.avatar_url && <button className="btn ghost" onClick={() => set({ avatar_url: '' })}>Padrão</button>}
               </div>
@@ -83,21 +85,29 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
               </div>
             </>}
 
+            {tab === 'capa' && <>
+              <div className="pe2-cover-big" style={bannerOf(prem ? preview : { ...preview, banner_url: '' })} />
+              <div className="pe2-sec">Cor da capa</div>
+              <div className="swatches">{BANNERS.map((c) => <button key={c} className={'sw' + (f.banner_color === c && !f.banner_url ? ' on' : '')} style={{ background: c }} onClick={() => set({ banner_color: c, banner_url: '' })} />)}
+                <input type="color" value={f.banner_color} onChange={(e) => set({ banner_color: e.target.value, banner_url: '' })} /></div>
+              <div className="pe2-sec">Capas prontas <P /></div>
+              <div className="pe2-covers">{COVERS.map(([k, n]) => (
+                <button key={k} className={f.banner_url === 'preset:' + k ? 'on' : ''} onClick={() => (prem ? set({ banner_url: 'preset:' + k }) : ask())}>
+                  <div style={coverStyle('preset:' + k)} /><span>{n}</span>
+                </button>
+              ))}</div>
+              <div className="pe2-sec">Sua imagem <P /></div>
+              <div className="pe2-card pe2-cover" onClick={prem ? undefined : ask}>
+                <div className="pe2-cover-prev" style={f.banner_url && !f.banner_url.startsWith('preset:') ? coverStyle(f.banner_url, f.banner_color) : { background: 'var(--bg3)' }}>{(!f.banner_url || f.banner_url.startsWith('preset:')) && <span>Nenhuma imagem</span>}</div>
+                {prem ? <label className="btn ghost">📁 Enviar imagem<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0], 'banner_url', 1200)} /></label>
+                  : <button className="btn ghost">📁 Enviar imagem</button>}
+                {f.banner_url && <button className="btn ghost" onClick={() => set({ banner_url: '' })}>Tirar</button>}
+              </div>
+            </>}
+
             {tab === 'visual' && <>
               <div className="pe2-sec">Cor do nome</div>
               <div className="swatches">{NAME_COLORS.map((c) => <button key={c || 'none'} className={'sw' + (f.name_color === c ? ' on' : '')} style={{ background: c || '#dbdee1' }} onClick={() => set({ name_color: c })} title={c ? c : 'Padrão'} />)}</div>
-              <div className="pe2-sec">Cor da capa</div>
-              <div className="swatches">{BANNERS.map((c) => <button key={c} className={'sw' + (f.banner_color === c ? ' on' : '')} style={{ background: c }} onClick={() => set({ banner_color: c })} />)}
-                <input type="color" value={f.banner_color} onChange={(e) => set({ banner_color: e.target.value })} /></div>
-
-              <div className="pe2-sec">Capa com imagem <P /></div>
-              <div className="pe2-card pe2-cover" onClick={prem ? undefined : ask}>
-                <div className="pe2-cover-prev" style={bannerOf({ ...preview, premium_forever: true })}>{!f.banner_url && <span>Sem imagem</span>}</div>
-                {prem ? <label className="btn ghost">🖼️ Escolher imagem<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && upload(e.target.files[0], 'banner_url', 1200)} /></label>
-                  : <button className="btn ghost">🖼️ Escolher imagem</button>}
-                {f.banner_url && <button className="btn ghost" onClick={() => set({ banner_url: '' })}>Tirar</button>}
-              </div>
-
               <div className="pe2-sec">Moldura do avatar <P /></div>
               <div className="pe2-frames">{FRAMES.map(([k, n]) => (
                 <button key={k || 'none'} className={f.avatar_frame === k ? 'on' : ''} onClick={() => (prem ? set({ avatar_frame: k }) : ask())}>
@@ -111,6 +121,19 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
                   <b className={k ? 'nfx nfx-' + k : undefined} style={{ color: f.name_color || undefined }}>{displayName(preview)}</b><span>{n}</span>
                 </button>
               ))}</div>
+
+              <div className="pe2-sec">Emblema do lado do nome <P /></div>
+              <div className="pe2-badges">
+                <button className={!f.profile_badge ? 'on' : ''} onClick={() => (prem ? set({ profile_badge: '' }) : ask())}>✕</button>
+                {BADGES.map((b) => <button key={b} className={f.profile_badge === b ? 'on' : ''} onClick={() => (prem ? set({ profile_badge: b }) : ask())}><Emoji e={b} /></button>)}
+              </div>
+
+              <div className="pe2-sec">Cor do cartão do perfil <P /></div>
+              <div className="pe2-cards">{CARD_THEMES.map(([k, n, bg]) => (
+                <button key={k || 'none'} className={f.card_theme === k ? 'on' : ''} onClick={() => (prem ? set({ card_theme: k }) : ask())}>
+                  <div style={{ background: bg || 'var(--bg2)' }} /><span>{n}</span>
+                </button>
+              ))}</div>
             </>}
           </div>
           <div className="pe2-foot">
@@ -120,8 +143,8 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
         </div>
         <aside className="pe2-side">
           <div className="pe2-sec">Prévia</div>
-          <ProfileCardBody p={prem ? preview : { ...preview, avatar_frame: '', banner_url: '', name_effect: '' }} status={me.status || 'online'} />
-          {!prem && <button className="pe2-upsell" onClick={ask}><b>💎 Vubby Premium</b><span>Molduras, capa com imagem, nome brilhante, temas e mais</span></button>}
+          <ProfileCardBody p={prem ? preview : { ...preview, avatar_frame: '', banner_url: '', name_effect: '', profile_badge: '', card_theme: '' }} status={me.status || 'online'} />
+          {!prem && <button className="pe2-upsell" onClick={ask}><b>💎 Vubby Premium</b><span>Molduras, capas, emblema, nome brilhante, cartão colorido, GIF no avatar e mais</span></button>}
         </aside>
       </div>
     </div>
@@ -130,7 +153,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
 
 export function ProfileCardBody({ p, status, game }) {
   return (
-    <div className="pcard">
+    <div className="pcard" style={cardThemeOf(p) ? { background: cardThemeOf(p) } : undefined}>
       <div className="pcard-banner" style={bannerOf(p)} />
       <div className="pcard-avatar"><Avatar p={p} size={88} status={status} /></div>
       <div className="pcard-info">

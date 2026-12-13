@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Icon, Badges, Emoji, emojify } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
-  nameFx,
+  nameFx, uploadLimitMB,
 } from '../lib/core'
 import { useSettings, getSettings } from '../lib/settings'
 
@@ -146,7 +146,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
     setBusy(true)
     try {
       for (const f of files) {
-        const up = await uploadFile(me.id, f)
+        const up = await uploadFile(me.id, f, undefined, { limitMB: uploadLimitMB(me) })
         await send({ attachment_url: up.url, attachment_type: up.type, attachment_name: up.name, content: null })
       }
     } catch (e) { alert(e.message) } finally { setBusy(false) }
