@@ -210,6 +210,12 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const typers = Object.keys(typing).map((id) => displayName(profiles[id]))
   const placeholder = 'Mensagem'
   const isGroup = target.kind === 'channel'
+  useEffect(() => {
+    if (!reactFor) return
+    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.msg-actions')) setReactFor(null) }
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close) }
+  }, [reactFor])
   const list = settings.msgStyle === 'lista' || (settings.msgStyle !== 'balao' && isGroup) // lista = avatar + nome em cada mensagem
   const hm = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   const dayLabel = (iso) => {
@@ -279,13 +285,13 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                     <span className="meta">{m.edited_at && <em className="edited">editada</em>}{hm(m.created_at)}{mine && (isGroup ? <i className="ticks single">✓</i>
                       : <i className={'ticks' + (settings.readReceipts && otherRead && new Date(otherRead) >= new Date(m.created_at) ? ' read' : '')} title={settings.readReceipts && otherRead && new Date(otherRead) >= new Date(m.created_at) ? 'Lida' : 'Entregue'}>✓✓</i>)}</span>
                   </div>
-                  <div className="msg-actions">
+                  <div className={"msg-actions" + (reactFor === m.id ? " open" : "")}>
                     <button title="Reagir" onClick={() => setReactFor(reactFor === m.id ? null : m.id)}>😊</button>
                     <button title="Responder" onClick={() => { setReplyTo(m); inputRef.current?.focus() }}>↩️</button>
                     {mine && m.content && !special && <button title="Editar" onClick={() => setEditing({ id: m.id, text: m.content })}>✏️</button>}
                     {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
                     {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
-                    {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => toggleReact(m, e)}><Emoji e={e} /></button>)}</div>}
+                    {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => { toggleReact(m, e); setReactFor(null) }}><Emoji e={e} /></button>)}</div>}
                   </div>
                 </div>
               )}

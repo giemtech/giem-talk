@@ -1,16 +1,16 @@
 {
-  "version": "0.8.6",
-  "dir": "v0.8.6",
+  "version": "0.8.7",
+  "dir": "v0.8.7",
   "minShell": "0.3.0",
-  "notes": "Capas prontas, emblema, cartão colorido e lista de membros mais enxuta.",
+  "notes": "Reagir às mensagens corrigido.",
   "files": [
     {
-      "path": "assets/index-D6TtipYp.css",
-      "sha256": "94acd04220cf13eb092e72aa15039c24cc122027f5de02eb2684a3a0e11c0665"
+      "path": "assets/index-CGwBbuP2.css",
+      "sha256": "3b73398747645a08cd90c4e5dfa8dba5f5bea7c8b0b4ebaeb6e228ab59e6c540"
     },
     {
-      "path": "assets/index-lRyqziaW.js",
-      "sha256": "296c57d960a2f2afebcc835ee642a2f123c22028849fbdfa99c4666ccd614ed2"
+      "path": "assets/index-aU2YnjL7.js",
+      "sha256": "0f351c8d4ae838ab5cb58fa9b53442a876a4e47c00abc46160132267c1bbdd08"
     },
     {
       "path": "brand/logo.png",
@@ -594,11 +594,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "d3083320da996f050a28d40f13ac2a1618fb250674db88c31635a4663e30e4ac"
+      "sha256": "79ea3cec4bb1a036f7f1a25d164eb8c1709f6081ecf782575ae03ea915998d6c"
     },
     {
       "path": "version.json",
-      "sha256": "27d28730e405bbe0d1ed744c251cb3c5d5d355efcfc52dab0d137eb9133c72af"
+      "sha256": "88a69cd76796bda596342ebb69e63254df494cb37f4d39be6a948cc195deb1e4"
     }
   ]
 }
