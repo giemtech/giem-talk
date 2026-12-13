@@ -51,6 +51,8 @@ export function demoData(hash) {
       { id: 'b3', author_id: 'me', content: 'oi', created_at: t(3) },
       { id: 'b4', author_id: 'bot', content: 'Aqui está o resumo da sua última partida 🎮', created_at: t(2) },
       { id: 'b5', author_id: 'bot', content: '[[match:{"game":"cs2","map":"Mirage","mapId":"de_mirage","mode":"Competitivo","my":13,"opp":9,"result":"win","k":24,"d":15,"a":6,"mvps":5,"score":58,"hs":11,"hsPct":46,"best":[{"r":17,"k":4},{"r":6,"k":3},{"r":21,"k":3}],"rounds":22,"min":38}]]', created_at: t(2) },
+      { id: 'b6', author_id: 'bot', content: '[[match:{"game":"dota2","map":"Shadow Fiend","mode":"Turbo","my":30,"opp":22,"result":"win","k":9,"d":4,"a":15,"lh":180,"dn":12,"gpm":520,"xpm":610,"level":22,"dur":"25:00"}]]', created_at: t(2) },
+      { id: 'b7', author_id: 'bot', content: '[[match:{"game":"lol","map":"Jinx","mode":"Clássico","my":11,"opp":25,"result":"loss","k":11,"d":3,"a":7,"cs":210,"csMin":7,"vision":18,"level":16,"dur":"30:00"}]]', created_at: t(2) },
       { id: 'b4', author_id: 'bot', content: 'Fala, Paulo! 👋 Tô funcionando. Manda !ajuda para ver o que eu sei fazer.', created_at: t(3) },
       { id: 'b5', author_id: 'me', content: '!figurinha', created_at: t(2) },
       { id: 'b6', author_id: 'bot', content: '[[sticker:emoji:🤖]]', created_at: t(2) },

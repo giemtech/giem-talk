@@ -76,25 +76,28 @@ export function GameCard({ game }) {
 
 // Cartão de resumo da partida (CS2)
 const MAP_COLORS = { mirage: ['#c58a3c', '#6b3f1d'], inferno: ['#d4552b', '#5a1a0c'], dust2: ['#d9b26b', '#7a5523'], nuke: ['#3aa3c9', '#123a52'], ancient: ['#3c9a6b', '#123d2a'], anubis: ['#d6a640', '#4a3410'], vertigo: ['#6aa0d8', '#1d3554'], overpass: ['#7fae56', '#2b4219'], train: ['#8a8f99', '#2e3138'], train2: ['#8a8f99', '#2e3138'] }
+const GAME_LABEL = { cs2: 'CS2', dota2: 'DOTA 2', lol: 'LOL' }
 export function MatchCard({ m, who, onShare }) {
-  const [c1, c2] = MAP_COLORS[(m.mapId || '').replace(/^de_/, '')] || ['#7C4DFF', '#35006F']
+  const g = m.game || 'cs2'
+  const [c1, c2] = g === 'dota2' ? ['#b0291b', '#3a0a06'] : g === 'lol' ? ['#1d6fa5', '#0a1f33'] : MAP_COLORS[(m.mapId || '').replace(/^de_/, '')] || ['#7C4DFF', '#35006F']
   const kd = m.d ? (m.k / m.d).toFixed(2) : m.k.toFixed(2)
+  const kda = m.d ? ((m.k + m.a) / m.d).toFixed(2) : (m.k + m.a).toFixed(2)
   const res = { win: ['VITÓRIA', 'win'], loss: ['DERROTA', 'loss'], draw: ['EMPATE', 'draw'] }[m.result] || ['FIM', 'draw']
+  const stats = g === 'dota2'
+    ? [[`${m.k}/${m.d}/${m.a}`, 'A / M / Assist.'], [kda, 'KDA'], [`${m.lh}/${m.dn}`, 'LH / Deny'], [m.gpm, 'GPM'], [m.xpm, 'XPM']]
+    : g === 'lol'
+      ? [[`${m.k}/${m.d}/${m.a}`, 'A / M / Assist.'], [kda, 'KDA'], [m.cs, 'Farm (CS)'], [m.csMin, 'CS/min'], [m.vision, 'Visão']]
+      : [[`${m.k}/${m.d}/${m.a}`, 'A / M / Assist.'], [kd, 'K/D'], [m.hsPct + '%', 'Headshot'], [m.mvps, 'MVPs'], [m.score, 'Pontos']]
+  const foot = g === 'cs2' ? `${m.rounds} rounds · ${m.min} min` : `Nível ${m.level} · ${m.dur}`
   return (
-    <div className="match-card">
+    <div className={'match-card mc-' + g}>
       <div className="mc-top" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>
-        <div className="mc-map"><span>CS2 · {m.mode}</span><b>{m.map}</b>{who && <em>{who}</em>}</div>
-        <div className="mc-score"><span className={'mc-res ' + res[1]}>{res[0]}</span><b>{m.my} <i>:</i> {m.opp}</b></div>
+        <div className="mc-map"><span>{GAME_LABEL[g]} · {m.mode}</span><b>{m.map}</b>{who && <em>{who}</em>}</div>
+        <div className="mc-score"><span className={'mc-res ' + res[1]}>{res[0]}</span><b>{m.my} <i>:</i> {m.opp}</b>{g !== 'cs2' && <small>abates do time</small>}</div>
       </div>
-      <div className="mc-stats">
-        <div><b>{m.k}/{m.d}/{m.a}</b><span>A / M / Assist.</span></div>
-        <div><b>{kd}</b><span>K/D</span></div>
-        <div><b>{m.hsPct}%</b><span>Headshot</span></div>
-        <div><b>{m.mvps}</b><span>MVPs</span></div>
-        <div><b>{m.score}</b><span>Pontos</span></div>
-      </div>
+      <div className="mc-stats">{stats.map(([v, l]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>
       {m.best?.length > 0 && <div className="mc-best">{m.best.map((b) => <span key={b.r}>🔥 {b.k} abates no round {b.r}</span>)}</div>}
-      <div className="mc-foot"><span>{m.rounds} rounds · {m.min} min</span>{onShare && <button className="btn primary small" onClick={onShare}>↗ Compartilhar</button>}</div>
+      <div className="mc-foot"><span>{foot}</span>{onShare && <button className="btn primary small" onClick={onShare}>↗ Compartilhar</button>}</div>
     </div>
   )
 }

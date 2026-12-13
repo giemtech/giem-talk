@@ -938,3 +938,4 @@ body.resizing * { pointer-events: none; }
 .share-hash { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--bg3); font-weight: 800; color: var(--muted); }
 .toast { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--text); color: var(--bg1); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 30; box-shadow: 0 8px 24px #0005; }
 .chat-title .bot-tag { color: #04302a; }
+.mc-score small { font-size: 10px; opacity: .8; position: relative; }

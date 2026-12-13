@@ -13,7 +13,7 @@ function Cs2Status() {
   if (!window.giem?.cs2Status) return <div className="set-row col"><div><b>Ligação com o CS2</b><span>Baixe o programa novo do Vubby para ativar.</span></div></div>
   return (
     <div className="set-row">
-      <div><b>Ligação com o CS2</b><span>{!st ? 'Verificando…' : st.installed ? (st.lastData ? '✅ Funcionando: recebendo dados do jogo' : '✅ Pronta. Se o CS2 já estava aberto, feche e abra o jogo de novo.') : '⚠️ ' + (st.error || 'Não instalada')}</span></div>
+      <div><b>Ligação com o CS2 e o Dota 2</b><span>{!st ? 'Verificando…' : st.installed ? (st.lastData ? '✅ Funcionando: recebendo dados do jogo' : '✅ Pronta. Se o CS2 já estava aberto, feche e abra o jogo de novo.') : '⚠️ ' + (st.error || 'Não instalada')}</span></div>
       <button className="btn ghost small" onClick={async () => { await window.giem.cs2Install(); load() }}>Instalar de novo</button>
     </div>
   )
@@ -274,7 +274,8 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
           {tab === 'atividade' && <><h2>Jogos e atividade</h2>
             {!prem && <div className="prem-banner" onClick={ask}><b>💎 Mostre o que você está jogando</b><span>O “Jogando…” com o ícone do jogo do lado do seu nome é do Premium.</span></div>}
             <Locked locked={!prem} onAsk={ask}><GamesPanel s={s} myGame={myGame} /></Locked>
-            <h3 className="set-sub">🏆 Resumo das partidas de CS2 {!prem && <PremTag />}</h3>
+            <h3 className="set-sub">🏆 Resumo das partidas {!prem && <PremTag />}</h3>
+            <p className="muted small" style={{ margin: '0 0 8px' }}>Funciona com CS2, Dota 2 e League of Legends.</p>
             <Locked locked={!prem} onAsk={ask}>
               <Toggle s={s} k="matchSummary" label="Receber o resumo no fim de cada partida" hint="O bot do Vubby te manda, só para você, placar, abates, mortes, headshots, MVPs e os melhores rounds. Aí você escolhe se quer compartilhar num grupo. É só jogar com o Vubby aberto." />
               <Cs2Status />

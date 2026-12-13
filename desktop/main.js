@@ -100,10 +100,12 @@ async function detectGame() {
     if (customGames[exe]) { found = { name: customGames[exe], exe }; break }
     if (GAMES[exe]) { found = { name: GAMES[exe][0], steam: GAMES[exe][1] || null, exe }; break }
   }
+  // qualquer jogo aberto pela Steam, mesmo fora da lista
+  if (!found && steamRunning) { try { const st = await steamRunning(); if (st) found = { name: st.name, steam: st.id, exe: 'steam:' + st.id } } catch { /* sem Steam */ } }
   if ((found?.exe || null) !== (currentGame?.exe || null)) {
     currentGame = found ? { ...found, since: Date.now() } : null
     win?.webContents.send('game', currentGame)
-    if (found) gameIcon(found.exe).then((icon) => {
+    if (found && !found.exe.startsWith('steam:')) gameIcon(found.exe).then((icon) => {
       if (icon && currentGame?.exe === found.exe) { currentGame = { ...currentGame, icon }; win?.webContents.send('game', currentGame) }
     })
   }
@@ -225,6 +227,9 @@ ipcMain.on('shake', () => {
 })
 
 let cs2 = null
+let steamRunning = null
+const gameLive = {}
+ipcMain.handle('game-live-all', () => gameLive)
 ipcMain.handle('cs2-status', () => cs2?.status() || { error: 'indisponível' })
 ipcMain.handle('cs2-install', () => cs2?.install())
 
@@ -236,8 +241,16 @@ else {
     createWindow()
     // resumo de partidas do CS2
     try {
-      cs2 = require('./cs2')({ userData: app.getPath('userData'), send: (ch, data) => win?.webContents.send(ch, data) })
-    } catch (e) { console.error('cs2', e) }
+      const send = (ch, data) => win?.webContents.send(ch, data)
+      const setLive = (game, text) => { if (gameLive[game] !== text) { gameLive[game] = text; send('game-live', { game, text }) } }
+      const routes = {}
+      cs2 = require('./cs2')({ userData: app.getPath('userData'), send, routes })
+      const g = require('./games')
+      const dota = g.startDota({ token: cs2.token, port: cs2.port, send, setLive })
+      routes['/dota'] = dota.handle
+      g.startLol({ send, setLive, isRunning: () => lastProcs.includes('league of legends.exe') })
+      steamRunning = g.steamRunning
+    } catch (e) { console.error('jogos', e) }
     const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 })
     tray = new Tray(img)
     tray.setToolTip('Vubby')

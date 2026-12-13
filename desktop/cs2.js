@@ -29,7 +29,7 @@ async function findCfgDirs() {
   return [...libs].map((l) => path.join(l, 'steamapps', 'common', 'Counter-Strike Global Offensive', 'game', 'csgo', 'cfg')).filter((d) => fs.existsSync(d))
 }
 
-module.exports = function startCs2({ userData, send }) {
+module.exports = function startCs2({ userData, send, routes = {} }) {
   const tokFile = path.join(userData, 'cs2-token.txt')
   let token
   try { token = fs.readFileSync(tokFile, 'utf8').trim() } catch { token = crypto.randomBytes(12).toString('hex'); try { fs.writeFileSync(tokFile, token) } catch { /* ok */ } }
@@ -97,11 +97,11 @@ module.exports = function startCs2({ userData, send }) {
     req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy() })
     req.on('end', () => {
       res.writeHead(200); res.end()
-      try { const gs = JSON.parse(body); if (gs?.auth?.token !== token) return; handle(gs) } catch { /* ignora */ }
+      try { const gs = JSON.parse(body); if (gs?.auth?.token !== token) return; const r = routes[(req.url || '').split('?')[0]]; if (r) r(gs); else handle(gs) } catch { /* ignora */ }
     })
   })
   server.on('error', (e) => { status.error = 'Porta ocupada: ' + e.code })
   server.listen(PORT, '127.0.0.1', () => { status.listening = true })
   install()
-  return { status: () => status, install }
+  return { status: () => status, install, token, port: PORT }
 }

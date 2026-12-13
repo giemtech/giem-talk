@@ -35,6 +35,7 @@ export default function Main({ session, demo }) {
   const [myGame, setMyGame] = useState(demo?.myGame || null)
   const [autoMusic, setAutoMusic] = useState(demo?.myMusic || null)
   const [csLive, setCsLive] = useState(demo?.csLive || null)
+  const [gameLive, setGameLive] = useState({})
   const listeners = useRef(new Set())
   const presenceCh = useRef()
   const viewRef = useRef(view); viewRef.current = view
@@ -154,6 +155,7 @@ export default function Main({ session, demo }) {
     window.giem.getGame().then(setMyGame)
     window.giem.onMusic?.(setAutoMusic)
     window.giem.onCsLive?.(setCsLive)
+    window.giem.onGameLive?.(({ game, text }) => setGameLive((g) => ({ ...g, [game]: text })))
     // fim de partida do CS2: o bot manda o resumo (VUBBY+)
     window.giem.onMatch?.(async (sum) => {
       const st = getSettings()
@@ -165,7 +167,8 @@ export default function Main({ session, demo }) {
   }, [])
   useEffect(() => { if (!demo && window.giem?.setCustomGames) window.giem.setCustomGames(settings.customGames || {}) }, [JSON.stringify(settings.customGames)])
   const csDetail = csLive && myGame && /counter-strike/i.test(myGame.name) && csLive.phase !== 'warmup' ? `${csLive.map} · ${csLive.my} x ${csLive.opp}` : csLive && myGame && /counter-strike/i.test(myGame.name) ? `${csLive.map} · aquecimento` : null
-  const gameShared = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null, detail: csDetail } : null
+  const liveDetail = csDetail || (myGame && /dota 2/i.test(myGame.name) && gameLive.dota2) || (myGame && /league of legends/i.test(myGame.name) && gameLive.lol) || null
+  const gameShared = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null, detail: liveDetail } : null
   const musicName = settings.showMusic ? (settings.musicText.trim() || autoMusic?.name || '') : ''
   const musicSince = useMemo(() => Date.now(), [musicName])
   // atividade mostrada para os outros: o jogo tem prioridade, senão a música

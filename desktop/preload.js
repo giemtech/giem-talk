@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('giem', {
   onMusic: (cb) => { ipcRenderer.removeAllListeners('music'); ipcRenderer.on('music', (_e, m) => cb(m)) },
   getMusic: () => ipcRenderer.invoke('get-music'),
   onCsLive: (cb) => { ipcRenderer.removeAllListeners('cs-live'); ipcRenderer.on('cs-live', (_e, d) => cb(d)) },
+  onGameLive: (cb) => { ipcRenderer.removeAllListeners('game-live'); ipcRenderer.on('game-live', (_e, d) => cb(d)) },
   onMatch: (cb) => { ipcRenderer.removeAllListeners('match-summary'); ipcRenderer.on('match-summary', (_e, d) => cb(d)) },
   cs2Status: () => ipcRenderer.invoke('cs2-status'),
   cs2Install: () => ipcRenderer.invoke('cs2-install'),

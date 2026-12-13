@@ -1,16 +1,16 @@
 {
-  "version": "0.9.6",
-  "dir": "v0.9.6",
+  "version": "0.9.7",
+  "dir": "v0.9.7",
   "minShell": "0.3.0",
-  "notes": "Resumo das partidas de CS2 pelo bot, com botão de compartilhar, e placar ao vivo do lado do nome.",
+  "notes": "Resumo de partidas do Dota 2 e do LoL, e qualquer jogo da Steam aparece sozinho no Jogando.",
   "files": [
     {
-      "path": "assets/index-DKQ8Uks_.js",
-      "sha256": "0577b4398cc0db32e1d4421bfcb622a0234b3e4ea347a7f750337890f6e17d27"
+      "path": "assets/index-5z6yqnX7.css",
+      "sha256": "8e788df9f94b319f39f5951d654e573b95a399b8295701f96965b5af064ff29a"
     },
     {
-      "path": "assets/index-DZeNmZ11.css",
-      "sha256": "5d6405f197b72aa11c64c9bfe73c16055299bfae4b3b55e57578dd7cc526b89b"
+      "path": "assets/index-CeYykmn_.js",
+      "sha256": "ccb99fb188606df747079a7a75c66d6b2b4484c01b2f6ca4bc5937dd1ed74765"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "992f10695314db799bf6868b324f71e477ac8216eeca16c367d1f0c54a6772c4"
+      "sha256": "98b41c15ab2cd72fae41c18e10c0eb5aa8fd9be74651b4958c8fcea541c47634"
     },
     {
       "path": "version.json",
-      "sha256": "a0667807cc12d15cc45773c6b39dcf0a1cc174ba4ec9807540fbd8e23869d6e0"
+      "sha256": "e8d6fc50bf5e39e57b779b7442a5253633547883d5ad41f51fd2302b12b6fe75"
     }
   ]
 }
