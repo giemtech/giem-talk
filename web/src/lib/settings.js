@@ -11,7 +11,8 @@ export const DEFAULTS = {
   wallpaperImage: '',
   compact: false,
   msgStyle: 'auto',
-  showMembers: true,    // auto (lista nos servidores, balões nas conversas) | lista | balao
+  showMembers: true,
+  hotkeys: {},          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
   fontSize: 15,
   wallpaper: true,
   animations: true,

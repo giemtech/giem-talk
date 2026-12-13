@@ -1,5 +1,5 @@
 // Vubby - programa para Windows (Giem Tech)
-const { app, BrowserWindow, session, desktopCapturer, ipcMain, shell, Menu, Tray, nativeImage } = require('electron')
+const { app, BrowserWindow, session, desktopCapturer, ipcMain, shell, Menu, Tray, nativeImage, globalShortcut } = require('electron')
 const path = require('path')
 const fs = require('fs')
 // mantém a mesma pasta de dados da versão "Giem Talk" (login e configurações continuam)
@@ -225,6 +225,21 @@ ipcMain.on('shake', () => {
     if (++i > 14) { clearInterval(t); win.setPosition(x, y) }
   }, 35)
 })
+
+// Atalhos que funcionam em qualquer lugar (até dentro do jogo)
+ipcMain.on('set-hotkeys', (_e, map) => {
+  globalShortcut.unregisterAll()
+  for (const [action, accel] of Object.entries(map || {})) {
+    if (!accel) continue
+    try {
+      globalShortcut.register(accel.replace(/^Ctrl\+/, 'CommandOrControl+').replace(/\+Ctrl\+/, '+CommandOrControl+'), () => {
+        if (action === 'show') { if (win?.isVisible() && win.isFocused()) win.hide(); else { win?.show(); win?.focus() } }
+        else win?.webContents.send('hotkey', action)
+      })
+    } catch (e) { console.warn('atalho', accel, e.message) }
+  }
+})
+app.on('will-quit', () => globalShortcut.unregisterAll())
 
 let cs2 = null
 let steamRunning = null

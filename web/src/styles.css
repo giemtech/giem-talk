@@ -939,3 +939,8 @@ body.resizing * { pointer-events: none; }
 .toast { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--text); color: var(--bg1); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 30; box-shadow: 0 8px 24px #0005; }
 .chat-title .bot-tag { color: #04302a; }
 .mc-score small { font-size: 10px; opacity: .8; position: relative; }
+.hk-row { gap: 10px; } .hk-row > div:first-child { flex: 1; }
+.hk-key { min-width: 150px; padding: 8px 14px; border-radius: 10px; background: var(--bg1); border: 1.5px dashed var(--line); color: var(--muted); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+.hk-key.set { border-style: solid; color: var(--text); background: var(--bg3); }
+.hk-key.rec { border-color: var(--accent); color: var(--accent); animation: frpulse 1s infinite; }
+.hk-msg { color: #f59e0b; font-size: 13px; }

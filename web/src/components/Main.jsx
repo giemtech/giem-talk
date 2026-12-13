@@ -6,7 +6,7 @@ import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPic
 import SettingsScreen, { PremiumInfo } from './Settings'
 import Friends from './Friends'
 import { useSettings, getSettings, setPremium, setSettings } from '../lib/settings'
-import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS } from '../lib/core'
+import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS, keyToAccel } from '../lib/core'
 
 export default function Main({ session, demo }) {
   const uid = demo ? demo.me.id : session.user.id
@@ -29,6 +29,17 @@ export default function Main({ session, demo }) {
   const [myStickers, setMyStickers] = useState(demo?.stickers || [])
   const [myEmotes, setMyEmotes] = useState([])
   const [premAsk, setPremAsk] = useState(false)
+  // ---------- Atalhos de teclado ----------
+  const hk = useRef({})
+  const runHotkey = (action) => {
+    const { voice: v, deafened: d } = hk.current
+    if (action === 'mute') { if (v) window.dispatchEvent(new CustomEvent('vubby-voice', { detail: 'mute' })) }
+    else if (action === 'deafen') {
+      if (!v) return
+      const nd = !d; setDeafened(nd)
+      window.dispatchEvent(new CustomEvent('vubby-voice', { detail: nd ? 'mute-off' : 'mute-on' }))
+    } else if (action === 'leave') { if (v) hk.current.leave?.() }
+  }
   useEffect(() => { const h = () => setPremAsk(true); window.addEventListener('vubby-premium', h); return () => window.removeEventListener('vubby-premium', h) }, [])
   const [shake, setShake] = useState(false)
   const settings = useSettings()
@@ -359,6 +370,18 @@ export default function Main({ session, demo }) {
               })}
   </>)
   const nv = settings.layout !== 'classico'
+  hk.current = { voice, deafened, leave: leaveVoice }
+  useEffect(() => {
+    window.giem?.setHotkeys?.(settings.hotkeys || {})
+    window.giem?.onHotkey?.((a) => runHotkey(a))
+    const h = (e) => {
+      if (window.__vubbyRecording) return
+      const a = keyToAccel(e); if (!a) return
+      const act = Object.entries(settings.hotkeys || {}).find(([, v]) => v === a)?.[0]
+      if (act && act !== 'show') { e.preventDefault(); runHotkey(act) }
+    }
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
+  }, [JSON.stringify(settings.hotkeys)])
   const inThisVoice = voice && ((channel && voice.room === 'ch_' + channel.id) || (dm && voice.room === 'dm_' + dm.id))
 
   const layout = (

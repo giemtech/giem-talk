@@ -2,7 +2,44 @@ import { useEffect, useState } from 'react'
 import { Avatar } from './ui'
 import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAULTS, THEMES } from '../lib/settings'
 import { Badges } from './ui'
-import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack } from '../lib/core'
+import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack, HOTKEY_ACTIONS, keyToAccel, accelLabel } from '../lib/core'
+
+// Atalhos: clica em "Definir" e aperta as teclas
+function HotkeysPanel({ s }) {
+  const [rec, setRec] = useState(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    if (!rec) return
+    window.__vubbyRecording = true
+    const h = (e) => {
+      e.preventDefault(); e.stopPropagation()
+      if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return
+      if (e.key === 'Escape') { setRec(null); return }
+      if (e.key === 'Backspace') { const hk = { ...s.hotkeys }; delete hk[rec]; setSettings({ hotkeys: hk }); setRec(null); return }
+      const a = keyToAccel(e)
+      if (!a) { setMsg('Use Ctrl, Alt ou Shift junto com uma tecla (ou uma tecla F1–F12).'); return }
+      const used = Object.entries(s.hotkeys || {}).find(([k, v]) => v === a && k !== rec)
+      if (used) { setMsg(`${accelLabel(a)} já está em outro atalho.`); return }
+      setSettings({ hotkeys: { ...s.hotkeys, [rec]: a } }); setMsg(''); setRec(null)
+    }
+    window.addEventListener('keydown', h, true)
+    return () => { window.removeEventListener('keydown', h, true); window.__vubbyRecording = false }
+  }, [rec, s.hotkeys])
+  return <>
+    <p className="muted">Escolha as teclas para cada função. {isElectron() ? 'No programa de PC eles funcionam mesmo com o jogo aberto em tela cheia.' : 'No navegador eles só funcionam com o Vubby aberto na frente. No programa de PC funcionam até dentro do jogo.'}</p>
+    {HOTKEY_ACTIONS.filter(([k]) => k !== 'show' || isElectron()).map(([k, label]) => (
+      <div key={k} className="set-row hk-row">
+        <div><b>{label}</b></div>
+        <button className={'hk-key' + (rec === k ? ' rec' : '') + (s.hotkeys?.[k] ? ' set' : '')} onClick={() => { setMsg(''); setRec(rec === k ? null : k) }}>
+          {rec === k ? 'Aperte as teclas…' : s.hotkeys?.[k] ? accelLabel(s.hotkeys[k]) : 'Definir'}</button>
+        {s.hotkeys?.[k] && rec !== k && <button className="icon-btn" title="Tirar atalho" onClick={() => { const hk = { ...s.hotkeys }; delete hk[k]; setSettings({ hotkeys: hk }) }}>✕</button>}
+      </div>
+    ))}
+    {rec && <p className="muted small">Esc cancela · Backspace apaga o atalho</p>}
+    {msg && <p className="hk-msg">{msg}</p>}
+    <p className="muted small">Dica: combinações como Ctrl + Shift + M ou teclas F (F9, F10) não atrapalham o jogo.</p>
+  </>
+}
 
 // Situação da ligação com o CS2 (só no programa de PC)
 function Cs2Status() {
@@ -83,7 +120,7 @@ function RememberRow() {
 }
 
 const SECTIONS = [
-  ['conta', 'Minha conta'], ['aparencia', 'Aparência'], ['atividade', 'Jogos e atividade'], ['desempenho', 'Desempenho'], ['voz', 'Voz e vídeo'],
+  ['conta', 'Minha conta'], ['aparencia', 'Aparência'], ['atividade', 'Jogos e atividade'], ['desempenho', 'Desempenho'], ['voz', 'Voz e vídeo'], ['atalhos', 'Atalhos'],
   ['notificacoes', 'Notificações'], ['privacidade', 'Privacidade'], ['avancado', 'Avançado'],
 ]
 const ACCENTS = ['#7C4DFF', '#5EEAD4', '#F9A8D4', '#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#a3e635']
@@ -304,6 +341,7 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
             <Toggle s={s} k="wallpaper" label="Fundo com textura" />
           </>}
 
+          {tab === 'atalhos' && <><h2>Atalhos de teclado</h2><HotkeysPanel s={s} /></>}
           {tab === 'voz' && <>
             <h2>Voz e vídeo</h2>
             <p className="muted small">As mudanças valem a partir da próxima vez que você entrar numa sala.</p>

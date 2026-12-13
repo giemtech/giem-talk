@@ -1,16 +1,16 @@
 {
-  "version": "0.9.7",
-  "dir": "v0.9.7",
+  "version": "0.9.8",
+  "dir": "v0.9.8",
   "minShell": "0.3.0",
-  "notes": "Resumo de partidas do Dota 2 e do LoL, e qualquer jogo da Steam aparece sozinho no Jogando.",
+  "notes": "Atalhos de teclado para microfone, fone e sair da voz.",
   "files": [
     {
-      "path": "assets/index-5z6yqnX7.css",
-      "sha256": "8e788df9f94b319f39f5951d654e573b95a399b8295701f96965b5af064ff29a"
+      "path": "assets/index-7UK8LCz8.css",
+      "sha256": "68729fb32130c2e1d2c8643c1f74cbaf2a45d10a5e8d4676b71227588014a614"
     },
     {
-      "path": "assets/index-CeYykmn_.js",
-      "sha256": "ccb99fb188606df747079a7a75c66d6b2b4484c01b2f6ca4bc5937dd1ed74765"
+      "path": "assets/index-BAklHw25.js",
+      "sha256": "f5f950b2ee08f1570081681838170757fa6b1861a660732663d1708109b38441"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "98b41c15ab2cd72fae41c18e10c0eb5aa8fd9be74651b4958c8fcea541c47634"
+      "sha256": "bc1dc1fc710dc77022f9c9e2d8983e00286a5d7e70d88e56aaa7f6a6417477a4"
     },
     {
       "path": "version.json",
-      "sha256": "e8d6fc50bf5e39e57b779b7442a5253633547883d5ad41f51fd2302b12b6fe75"
+      "sha256": "cdcc9f442cefb0029cb573fcc5f82f20b725a361e011fd0d36683c81fe078714"
     }
   ]
 }

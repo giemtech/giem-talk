@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   LiveKitRoom, RoomAudioRenderer, useTracks, ParticipantTile, TrackToggle, useRoomContext,
-  useParticipants, useConnectionState, MediaDeviceMenu, useIsSpeaking,
+  useParticipants, useConnectionState, MediaDeviceMenu, useIsSpeaking, useLocalParticipant,
 } from '@livekit/components-react'
 import { Track, ScreenSharePresets, VideoPresets, RoomEvent, ConnectionState } from 'livekit-client'
 import '@livekit/components-styles'
@@ -39,9 +39,25 @@ export function VoiceShell({ voice, livekitUrl, deafened, onLeft, children }) {
       onError={(e) => console.warn(e)}>
       {voice && <RoomAudioRenderer muted={deafened} />}
       {voice && <RoomSounds />}
+      {voice && <HotkeyBridge />}
       {children}
     </LiveKitRoom>
   )
+}
+
+// Atalho de microfone: liga/desliga o microfone da chamada atual
+function HotkeyBridge() {
+  const { localParticipant } = useLocalParticipant()
+  useEffect(() => {
+    const h = (e) => {
+      if (e.detail === 'mute' || e.detail === 'mute-off' || e.detail === 'mute-on') {
+        const on = e.detail === 'mute' ? !localParticipant.isMicrophoneEnabled : e.detail === 'mute-on'
+        localParticipant.setMicrophoneEnabled(on); on ? sounds.join() : sounds.leave()
+      }
+    }
+    window.addEventListener('vubby-voice', h); return () => window.removeEventListener('vubby-voice', h)
+  }, [localParticipant])
+  return null
 }
 
 function RoomSounds() {

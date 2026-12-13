@@ -205,6 +205,30 @@ export const SPECIAL = {
   move: (gid, cell) => `[[move:${gid}:${cell}]]`, // jogada (fica escondida na conversa)
 }
 // Animações em tela cheia  [id, nome, emoji principal, partículas, estilo]
+// Atalhos de teclado
+export const HOTKEY_ACTIONS = [
+  ['mute', '🎙️ Ligar / desligar o microfone'],
+  ['deafen', '🎧 Ligar / desligar fone e microfone'],
+  ['leave', '📴 Sair da sala de voz'],
+  ['show', '🪟 Mostrar / esconder o Vubby'],
+]
+export function keyToAccel(e) {
+  const mods = []
+  if (e.ctrlKey) mods.push('Ctrl'); if (e.altKey) mods.push('Alt'); if (e.shiftKey) mods.push('Shift'); if (e.metaKey) mods.push('Super')
+  const c = e.code || ''
+  let k = null
+  if (/^Key[A-Z]$/.test(c)) k = c.slice(3)
+  else if (/^Digit\d$/.test(c)) k = c.slice(5)
+  else if (/^F([1-9]|1\d|2[0-4])$/.test(c)) k = c
+  else if (/^Numpad\d$/.test(c)) k = 'num' + c.slice(6)
+  else k = { Space: 'Space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Pause: 'Pause', ScrollLock: 'Scrolllock', NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv' }[c] || null
+  if (!k) return null
+  // sem modificador só vale para F1–F24 e teclas que quase ninguém usa no jogo
+  if (!mods.length && !/^(F\d+|Insert|Pause|Scrolllock|Home|End|PageUp|PageDown|num.*)$/.test(k)) return null
+  return [...mods, k].join('+')
+}
+export const accelLabel = (a) => (a || '').replace(/num(\d)/, 'Num $1').replace('Super', 'Win').split('+').join(' + ')
+
 export const WINKS = [
   ['beijo', 'Beijo', '😘', ['💋', '❤️', '😘'], 'rise'],
   ['risada', 'Risada', '😂', ['😂', '🤣'], 'fall'],
