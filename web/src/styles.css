@@ -1124,3 +1124,16 @@ body.resizing * { pointer-events: none; }
 .sv-edit-ico img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
 .sv-edit-ico i { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-style: normal; font-size: 12px; }
 .modal textarea { min-height: 72px; }
+/* Clipes */
+.match-clips { margin: 6px 0 10px 52px; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
+.mclips-head { display: flex; flex-direction: column; } .mclips-head span { font-size: 12px; color: var(--muted); }
+.clip-card { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.clip-card.kept { border-color: color-mix(in srgb, #f59e0b 60%, var(--line)); }
+.clip-card video { width: 100%; aspect-ratio: 16/9; background: #000; display: block; }
+.clip-card.compact video { max-height: 240px; }
+.clip-info { padding: 8px 10px 0; display: flex; flex-direction: column; } .clip-info span { font-size: 12px; color: var(--muted); }
+.clip-actions { display: flex; gap: 6px; padding: 8px 10px 10px; flex-wrap: wrap; align-items: center; }
+.clip-kept { font-size: 12.5px; font-weight: 700; color: #f59e0b; margin-right: 4px; }
+.clip-card.gone { padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.clips-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; } .clips-top .seg { margin-right: auto; }
+.clips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; max-height: 60vh; overflow-y: auto; }

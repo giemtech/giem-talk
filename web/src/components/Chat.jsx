@@ -5,6 +5,7 @@ import {
   nameFx, uploadLimitMB, WINKS, isPremium, sounds,
 } from '../lib/core'
 import { useSettings, getSettings } from '../lib/settings'
+import { MatchClips } from './Clips'
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '💜']
@@ -449,7 +450,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
               {newDay && <div className="day-pill">{dayLabel(m.created_at)}</div>}
               {special?.kind === 'match' ? (() => {
                 let mm = null; try { mm = JSON.parse(special.value) } catch { /* inválido */ }
-                return mm ? <div className={'match-row ' + (list ? 'lm' : mine ? 'out' : 'in')}>{(list || (isGroup && !mine)) && <Avatar p={a} size={list ? 40 : 32} onClick={() => onOpenProfile(m.author_id)} />}<MatchCard m={mm} onShare={a.is_bot && onShareTo ? () => setShareMatch(m.content) : undefined} />{isGroup && <span className="mc-by">{displayName(a)} · {hm(m.created_at)}</span>}</div> : null
+                return mm ? <><div className={'match-row ' + (list ? 'lm' : mine ? 'out' : 'in')}>{(list || (isGroup && !mine)) && <Avatar p={a} size={list ? 40 : 32} onClick={() => onOpenProfile(m.author_id)} />}<MatchCard m={mm} onShare={a.is_bot && onShareTo ? () => setShareMatch(SPECIAL.match({ ...mm, clips: undefined })) : undefined} />{isGroup && <span className="mc-by">{displayName(a)} · {hm(m.created_at)}</span>}</div>
+                  {a.is_bot && mm.clips?.length > 0 && <MatchClips clips={mm.clips} me={me} targets={shareTargets} />}</> : null
               })() : special?.kind === 'wink' ? (
                 <div className="sys-pill wink">✨ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'mandou' : 'te mandou'} uma animação: <b>{WINKS.find((w) => w[0] === special.value)?.[1] || 'Animação'}</b> · {hm(m.created_at)}
                   <button className="btn small ghost" onClick={() => playWink(special.value)}>▶ Ver</button></div>

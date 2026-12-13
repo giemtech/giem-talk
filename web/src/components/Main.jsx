@@ -3,6 +3,7 @@ import { Avatar, Icon, Badges, GameLine, GameIcon, MascotVideo, WinkOverlay, pla
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { TermsGate } from './Account'
+import { ClipsGallery } from './Clips'
 import { TERMS_VERSION } from '../lib/legal'
 import { ProfileEditor, ProfileCard, ReportModal, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen, { PremiumInfo } from './Settings'
@@ -436,6 +437,17 @@ export default function Main({ session, demo }) {
   const nv = settings.layout !== 'classico'
   profilesRef.current = profiles
   hk.current = { voice, deafened, leave: leaveVoice }
+  useEffect(() => { window.giem?.setClips?.({ on: !!settings.clips, auto: settings.clipsAuto !== false }) }, [settings.clips, settings.clipsAuto])
+  useEffect(() => {
+    if (!window.giem?.onClip) return
+    window.giem.onClip((c) => {
+      window.dispatchEvent(new CustomEvent('vubby-clip'))
+      if (c.error) pushToast({ text: '🎬 ' + c.error })
+      else { sounds.join?.(); pushToast({ text: `🎬 Clipe salvo: ${c.label}${c.auto ? ' — o bot te manda no fim da partida' : ''}`, action: 'Ver', clips: true }) }
+    })
+    const open = () => setModal({ type: 'clips' }); window.addEventListener('vubby-open-clips', open)
+    return () => window.removeEventListener('vubby-open-clips', open)
+  }, [])
   useEffect(() => {
     window.giem?.setHotkeys?.(settings.hotkeys || {})
     window.giem?.onHotkey?.((a) => runHotkey(a))
@@ -696,6 +708,7 @@ export default function Main({ session, demo }) {
           role: (members[server.id] || []).find((m) => m.user_id === modal.id)?.role,
           muted: new Date(mutes[server.id + ':' + modal.id] || 0) > new Date() } : null}
         onModerate={(act, min) => moderate(server.id, modal.id, act, min)} />}
+      {modal?.type === 'clips' && <ClipsGallery me={me} targets={shareTargets} onClose={() => setModal(null)} />}
       {modal?.type === 'report' && <ReportModal target={modal.user} msg={modal.msg} profiles={profiles} demo={demo} onClose={() => setModal(null)} />}
       {!me.banned && me.username !== '…' && me.terms_version !== TERMS_VERSION && !(demo && !demo.termsGate) && <TermsGate me={me} demo={demo}
         onAccepted={() => setProfiles((m) => ({ ...m, [uid]: { ...m[uid], terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() } }))}
@@ -709,6 +722,7 @@ export default function Main({ session, demo }) {
       <div className="toasts">{toasts.map((t) => (
         <div key={t.id} className="toast-card"><span>{t.text}</span>
           {t.go && <button className="btn primary small" onClick={() => { setView(t.go); setSideTab('servidores'); setToasts((l) => l.filter((x) => x.id !== t.id)) }}>{t.action}</button>}
+          {t.clips && <button className="btn primary small" onClick={() => { setModal({ type: 'clips' }); setToasts((l) => l.filter((x) => x.id !== t.id)) }}>{t.action}</button>}
           <button className="icon-btn" onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))}>✕</button></div>
       ))}</div>
       {premAsk && <PremiumInfo onClose={() => setPremAsk(false)} />}

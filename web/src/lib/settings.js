@@ -13,7 +13,7 @@ export const DEFAULTS = {
   msgStyle: 'auto',
   showMembers: true,
   lfgAlerts: true,
-  hotkeys: {}, hotkeyLabels: {},          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
+  hotkeys: {}, hotkeyLabels: {}, clips: true, clipsAuto: true,          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
   fontSize: 15,
   wallpaper: true,
   animations: true,
@@ -98,7 +98,7 @@ function effective(s) {
   if (premium) return s
   const e = { ...s }
   PREMIUM_KEYS.forEach((k) => { e[k] = DEFAULTS[k] })
-  e.nudgeShake = false; e.showGame = false; e.showMusic = false; e.matchSummary = false
+  e.nudgeShake = false; e.showGame = false; e.showMusic = false; e.matchSummary = false; e.clips = false
   e.screenQuality = '720p30' // sem VUBBY+: tela em 720p 30fps
   return e
 }

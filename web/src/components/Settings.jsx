@@ -46,7 +46,7 @@ function HotkeysPanel({ s }) {
   }, [rec, s.hotkeys, loose, mouseOk])
   return <>
     <p className="muted">Escolha as teclas para cada função. {isElectron() ? 'No programa de PC eles funcionam mesmo com o jogo aberto em tela cheia.' : 'No navegador eles só funcionam com o Vubby aberto na frente. No programa de PC funcionam até dentro do jogo.'}</p>
-    {HOTKEY_ACTIONS.filter(([k]) => k !== 'show' || isElectron()).map(([k, label]) => (
+    {HOTKEY_ACTIONS.filter(([k]) => (k !== 'show' && k !== 'clip') || isElectron()).map(([k, label]) => (
       <div key={k} className="set-row hk-row">
         <div><b>{label}</b></div>
         <button className={'hk-key' + (rec === k ? ' rec' : '') + (s.hotkeys?.[k] ? ' set' : '')} onClick={() => { setMsg(''); setRec(rec === k ? null : k) }}>
@@ -439,6 +439,14 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
             <Locked locked={!prem} onAsk={ask}>
               <Toggle s={s} k="matchSummary" label="Receber o resumo no fim de cada partida" hint="O bot do Vubby te manda, só para você, placar, abates, mortes, headshots, MVPs e os melhores rounds. Aí você escolhe se quer compartilhar num grupo. É só jogar com o Vubby aberto." />
               <Cs2Status />
+            </Locked>
+            <h3 className="set-sub">🎬 Clipes das jogadas {!prem && <PremTag />}</h3>
+            <p className="muted small" style={{ margin: '0 0 8px' }}>{isElectron() ? 'Com um jogo aberto, o Vubby guarda sempre os últimos ~30 segundos da tela. Quando você faz 3 ou mais abates (CS2, Dota 2 e LoL), ele salva sozinho e o bot te manda no fim da partida para escolher o que guardar.' : 'Funciona no programa de PC do Vubby.'}</p>
+            <Locked locked={!prem} onAsk={ask}>
+              <Toggle s={s} k="clips" label="Ligar os clipes" hint="Grava a tela só enquanto um jogo está aberto. Usa um pouco de processador; se o PC pesar, desligue aqui." />
+              <Toggle s={s} k="clipsAuto" label="Salvar jogadas boas sozinho" hint="Triple kill, quadra, ACE, rampage, pentakill… Desligado, só salva quando você apertar o atalho “Salvar clipe” (em Atalhos)." />
+              {isElectron() && window.giem?.clipsList && <div className="row"><button className="btn ghost" onClick={() => window.dispatchEvent(new CustomEvent('vubby-open-clips'))}>🎬 Ver meus clipes</button></div>}
+              {isElectron() && !window.giem?.clipsList && <p className="muted small">Baixe o programa novo do Vubby (versão 0.9.11 ou mais nova) para usar os clipes.</p>}
             </Locked>
             <h3 className="set-sub">♫ Ouvindo agora {!prem && <PremTag />}</h3>
             <Locked locked={!prem} onAsk={ask}>

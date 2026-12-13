@@ -1,5 +1,9 @@
 // Vubby - programa para Windows (Giem Tech)
-const { app, BrowserWindow, session, desktopCapturer, ipcMain, shell, Menu, Tray, nativeImage, globalShortcut } = require('electron')
+const { app, BrowserWindow, session, desktopCapturer, ipcMain, shell, Menu, Tray, nativeImage, globalShortcut, protocol } = require('electron')
+// endereço dos vídeos dos clipes (vubbyclip://c/<id>), precisa ser registrado antes do app abrir
+protocol.registerSchemesAsPrivileged([{ scheme: 'vubbyclip', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, bypassCSP: true } }])
+let clips = null
+const gameKeyOf = (g) => !g ? null : g.steam === 730 || g.exe === 'cs2.exe' ? 'cs2' : g.steam === 570 || g.exe === 'dota2.exe' ? 'dota2' : g.exe === 'league of legends.exe' ? 'lol' : (g.exe || '').replace(/\.exe$/, '')
 const path = require('path')
 const fs = require('fs')
 // mantém a mesma pasta de dados da versão "Giem Talk" (login e configurações continuam)
@@ -105,6 +109,7 @@ async function detectGame() {
   if ((found?.exe || null) !== (currentGame?.exe || null)) {
     currentGame = found ? { ...found, since: Date.now() } : null
     win?.webContents.send('game', currentGame)
+    clips?.setGame(currentGame, gameKeyOf(currentGame))
     if (found && !found.exe.startsWith('steam:')) gameIcon(found.exe).then((icon) => {
       if (icon && currentGame?.exe === found.exe) { currentGame = { ...currentGame, icon }; win?.webContents.send('game', currentGame) }
     })
@@ -251,6 +256,7 @@ try {
 } catch (e) { console.warn('escuta de teclado indisponível:', e.message); hook = null }
 
 function fireHotkey(action) {
+  if (action === 'clip') { clips?.hotkey(); return }
   if (action === 'show') { if (win?.isVisible() && win.isFocused()) win.hide(); else { win?.show(); win?.focus() } }
   else win?.webContents.send('hotkey', action)
 }
@@ -310,14 +316,22 @@ else {
     createWindow()
     // resumo de partidas do CS2
     try {
-      const send = (ch, data) => win?.webContents.send(ch, data)
+      const rawSend = (ch, data) => win?.webContents.send(ch, data)
+      // clipes de jogadas (VUBBY+)
+      try {
+        clips = require('./clips')({ send: rawSend, dir: path.join(app.getPath('videos'), 'Vubby Clipes'), indexFile: path.join(app.getPath('userData'), 'clips.json') })
+        clips.registerProtocol()
+      } catch (e) { console.error('clipes', e); clips = null }
+      // o resumo da partida leva junto os clipes automáticos dela
+      const send = (ch, data) => rawSend(ch, ch === 'match-summary' && clips ? { ...data, clips: clips.forMatch(data.game) } : data)
+      const highlight = (h) => clips?.highlight(h)
       const setLive = (game, text) => { if (gameLive[game] !== text) { gameLive[game] = text; send('game-live', { game, text }) } }
       const routes = {}
-      cs2 = require('./cs2')({ userData: app.getPath('userData'), send, routes })
+      cs2 = require('./cs2')({ userData: app.getPath('userData'), send, routes, highlight })
       const g = require('./games')
-      const dota = g.startDota({ token: cs2.token, port: cs2.port, send, setLive })
+      const dota = g.startDota({ token: cs2.token, port: cs2.port, send, setLive, highlight })
       routes['/dota'] = dota.handle
-      g.startLol({ send, setLive, isRunning: () => lastProcs.includes('league of legends.exe') })
+      g.startLol({ send, setLive, highlight, isRunning: () => lastProcs.includes('league of legends.exe') })
       steamRunning = g.steamRunning
     } catch (e) { console.error('jogos', e) }
     const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 })

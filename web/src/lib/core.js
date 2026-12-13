@@ -203,6 +203,7 @@ export const SPECIAL = {
   wink: (id) => `[[wink:${id}]]`,
   game: (g) => `[[game:${g}]]`,              // começa um jogo (ex.: velha)
   move: (gid, cell) => `[[move:${gid}:${cell}]]`, // jogada (fica escondida na conversa)
+  match: (o) => `[[match:${JSON.stringify(o)}]]`, // resumo de partida
 }
 // Animações em tela cheia  [id, nome, emoji principal, partículas, estilo]
 // Mural "Procurando time"
@@ -233,6 +234,7 @@ export const HOTKEY_ACTIONS = [
   ['deafen', '🎧 Ligar / desligar fone e microfone'],
   ['leave', '📴 Sair da sala de voz'],
   ['show', '🪟 Mostrar / esconder o Vubby'],
+  ['clip', '🎬 Salvar clipe (últimos ~30 segundos)'],
 ]
 // loose = programa de PC novo, que escuta o teclado sem roubar a tecla: aceita qualquer tecla sozinha
 export function keyToAccel(e, loose = false) {

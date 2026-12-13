@@ -56,7 +56,7 @@ const hero = (n = '') => { const k = n.replace(/^npc_dota_hero_/, ''); return HE
 const DOTA_MODES = { DOTA_GAMEMODE_ALL_PICK: 'All Pick', DOTA_GAMEMODE_AP: 'All Pick', DOTA_GAMEMODE_TURBO: 'Turbo', DOTA_GAMEMODE_CM: "Captain's Mode", DOTA_GAMEMODE_AR: 'All Random', DOTA_GAMEMODE_SD: 'Single Draft', DOTA_GAMEMODE_RD: 'Random Draft' }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.abs(s % 60)).padStart(2, '0')}`
 
-function startDota({ token, port, send, setLive }) {
+function startDota({ token, port, send, setLive, highlight }) {
   let m = null
   async function install() {
     for (const lib of await steamLibs()) {
@@ -71,7 +71,16 @@ function startDota({ token, port, send, setLive }) {
   function handle(gs) {
     const map = gs.map, p = gs.player, h = gs.hero
     if (!map || !p) { setLive('dota2', null); return }
-    if (!m || m.id !== map.matchid) m = { id: map.matchid, posted: false }
+    if (!m || m.id !== map.matchid) m = { id: map.matchid, posted: false, kills: p.kills || 0, times: [] }
+    // multi-kill: 3+ abates em até 18 segundos vira clipe
+    if ((p.kills || 0) > m.kills) {
+      const now = Date.now()
+      for (let i = m.kills; i < p.kills; i++) m.times.push(now)
+      m.kills = p.kills
+      m.times = m.times.filter((t) => now - t <= 18000)
+      const n = m.times.length
+      if (n >= 3 && highlight) highlight({ gameKey: 'dota2', score: n, label: { 3: 'Triple kill', 4: 'Ultra kill' }[n] || 'Rampage!' })
+    }
     const my = p.team_name === 'dire' ? map.dire_score : map.radiant_score, opp = p.team_name === 'dire' ? map.radiant_score : map.dire_score
     const heroName = h?.name ? hero(h.name) : ''
     setLive('dota2', `${heroName ? heroName + ' · ' : ''}${my ?? 0} x ${opp ?? 0}`)
@@ -92,8 +101,8 @@ function startDota({ token, port, send, setLive }) {
 
 // ---------- League of Legends ----------
 const LOL_MODES = { CLASSIC: 'Clássico', ARAM: 'ARAM', URF: 'URF', ARURF: 'URF', CHERRY: 'Arena', NEXUSBLITZ: 'Nexus Blitz', ONEFORALL: 'Um por Todos' }
-function startLol({ send, setLive, isRunning }) {
-  let last = null, posted = null, timer = null
+function startLol({ send, setLive, isRunning, highlight }) {
+  let last = null, posted = null, timer = null, lastEvent = -1
   const get = () => new Promise((res) => {
     const req = https.get({ host: '127.0.0.1', port: 2999, path: '/liveclientdata/allgamedata', rejectUnauthorized: false, timeout: 3000 }, (r) => {
       let b = ''; r.on('data', (c) => { b += c }); r.on('end', () => { try { res(JSON.parse(b)) } catch { res(null) } })
@@ -101,7 +110,7 @@ function startLol({ send, setLive, isRunning }) {
     req.on('error', () => res(null)); req.on('timeout', () => { req.destroy(); res(null) })
   })
   async function tick() {
-    if (!isRunning()) { posted = null; if (last) { last = null; setLive('lol', null) } return }
+    if (!isRunning()) { posted = null; lastEvent = -1; if (last) { last = null; setLive('lol', null) } return }
     const d = await get(); if (!d?.activePlayer) return
     last = d
     const me = d.activePlayer.riotId || d.activePlayer.summonerName
@@ -110,6 +119,17 @@ function startLol({ send, setLive, isRunning }) {
     const kills = (t) => (d.allPlayers || []).filter((x) => x.team === t).reduce((n, x) => n + (x.scores?.kills || 0), 0)
     const my = kills(team), opp = kills(team === 'ORDER' ? 'CHAOS' : 'ORDER')
     setLive('lol', `${pl.championName || 'LoL'} · ${my} x ${opp}`)
+    // multi-kill e ace do próprio jogador viram clipe
+    const evs = d.events?.Events || []
+    const myNames = [me, d.activePlayer.summonerName, d.activePlayer.riotIdGameName, (me || '').split('#')[0]].filter(Boolean)
+    if (lastEvent < 0) lastEvent = evs.length ? evs[evs.length - 1].EventID : 0 // não pega eventos antigos ao abrir no meio da partida
+    for (const e of evs) {
+      if (e.EventID <= lastEvent) continue
+      lastEvent = e.EventID
+      if (!highlight) continue
+      if (e.EventName === 'Multikill' && myNames.includes(e.KillerName) && e.KillStreak >= 3) highlight({ gameKey: 'lol', score: e.KillStreak, label: { 3: 'Triple kill', 4: 'Quadra kill' }[e.KillStreak] || 'PENTAKILL!' })
+      if (e.EventName === 'Ace' && myNames.includes(e.Acer)) highlight({ gameKey: 'lol', score: 3, label: 'Ace' })
+    }
     const end = (d.events?.Events || []).find((e) => e.EventName === 'GameEnd')
     const gid = (d.gameData?.gameTime ? '' : '') + me + (pl.championName || '')
     if (end && posted !== gid + d.events.Events.length) {
@@ -123,7 +143,7 @@ function startLol({ send, setLive, isRunning }) {
       })
     }
   }
-  timer = setInterval(tick, 8000)
+  timer = setInterval(tick, 3000)
   return { stop: () => clearInterval(timer) }
 }
 

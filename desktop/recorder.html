@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Vubby gravador</title></head>
+<body>
+<script>
+// Gravador de clipes: guarda sempre os últimos ~20–40 segundos da tela (com som do PC) na memória.
+// Dois gravadores revezam: a cada 20 s começa um novo e o mais velho (40 s) é descartado.
+// Ao salvar, entrega o gravador mais antigo inteiro (20–40 s) e começa outro na hora.
+const ROTATE = 20000, LIFE = 40000
+let stream = null, recs = [], timer = null, mime = '', cfg = {}
+const pickMime = () => ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  .find((t) => { try { return MediaRecorder.isTypeSupported(t) } catch { return false } }) || ''
+
+function newRec() {
+  if (!stream) return
+  const r = { chunks: [], startedAt: Date.now(), keep: false }
+  try { r.rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: cfg.bitrate || 3_000_000, audioBitsPerSecond: 128_000 } : undefined) }
+  catch (e) { vubbyRec.log('MediaRecorder: ' + e.message); return }
+  r.rec.ondataavailable = (e) => { if (e.data && e.data.size) r.chunks.push(e.data) }
+  r.rec.start(1000)
+  recs.push(r)
+}
+function rotate() {
+  const now = Date.now()
+  for (const r of recs) if (!r.keep && now - r.startedAt >= LIFE - 1500) { try { r.rec.stop() } catch { /* */ } r.dead = true }
+  recs = recs.filter((r) => !r.dead)
+  newRec()
+}
+async function start(sourceId, opts) {
+  stop(); cfg = opts || {}
+  const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: sourceId, maxWidth: 1280, maxHeight: 720, maxFrameRate: 30 } }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'desktop' } }, video }) }
+  catch { try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video }) } catch (e) { vubbyRec.log('captura: ' + e.message); stream = null; return false } }
+  mime = pickMime()
+  newRec()
+  timer = setInterval(rotate, ROTATE)
+  return true
+}
+function stop() {
+  clearInterval(timer); timer = null
+  for (const r of recs) { try { r.rec.stop() } catch { /* */ } }
+  recs = []
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null }
+}
+function save(reqId) {
+  // o mais antigo ainda gravando = o que tem mais tempo de jogada
+  const r = recs.filter((x) => !x.keep).sort((a, b) => a.startedAt - b.startedAt)[0]
+  if (!r) return vubbyRec.done(reqId, null)
+  r.keep = true
+  const dur = Math.round((Date.now() - r.startedAt) / 1000)
+  r.rec.onstop = async () => {
+    const blob = new Blob(r.chunks, { type: mime || 'video/webm' })
+    recs = recs.filter((x) => x !== r)
+    vubbyRec.done(reqId, { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type, dur })
+  }
+  try { r.rec.requestData(); r.rec.stop() } catch { vubbyRec.done(reqId, null) }
+  newRec() // continua guardando para a próxima jogada
+}
+vubbyRec.onCmd((c) => {
+  if (c.cmd === 'start') start(c.sourceId, c.opts).then((ok) => vubbyRec.log(ok ? 'gravando (' + (mime || 'padrão') + ')' : 'não iniciou'))
+  else if (c.cmd === 'stop') stop()
+  else if (c.cmd === 'save') save(c.reqId)
+})
+</script>
+</body></html>

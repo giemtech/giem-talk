@@ -25,4 +25,13 @@ contextBridge.exposeInMainWorld('giem', {
   installUpdate: (manifest) => ipcRenderer.invoke('install-update', manifest),
   openDownload: () => ipcRenderer.send('open-download'),
   appInfo: () => ipcRenderer.invoke('app-info'),
+  // clipes de jogadas
+  setClips: (cfg) => ipcRenderer.send('clips-config', cfg),
+  clipsList: () => ipcRenderer.invoke('clips-list'),
+  clipSave: () => ipcRenderer.invoke('clip-save'),
+  clipKeep: (id) => ipcRenderer.invoke('clip-keep', id),
+  clipDelete: (id) => ipcRenderer.invoke('clip-delete', id),
+  clipRead: (id) => ipcRenderer.invoke('clip-read', id),
+  clipsFolder: (id) => ipcRenderer.send('clips-folder', id),
+  onClip: (cb) => { ipcRenderer.removeAllListeners('clip-saved'); ipcRenderer.on('clip-saved', (_e, c) => cb(c)) },
 })

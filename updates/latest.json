@@ -1,16 +1,16 @@
 {
-  "version": "1.1.3",
-  "dir": "v1.1.3",
+  "version": "1.2.0",
+  "dir": "v1.2.0",
   "minShell": "0.3.0",
-  "notes": "Servidores com foto, capa e descrição, e prévia do servidor ao colar o convite",
+  "notes": "Clipes das jogadas (VUBBY+): grava sozinho triple kill, quadra, ACE e mais; atalho Salvar clipe; o bot manda as jogadas no fim da partida para você guardar ou apagar; Meus clipes",
   "files": [
     {
-      "path": "assets/index-jqaOJlb1.css",
-      "sha256": "2d324b61975ba75cbf1ccfcc463d3aea96a03cb96be24c4aec21be0d1d6f0beb"
+      "path": "assets/index-CnTTDFSW.css",
+      "sha256": "2fdebb522f869635847829d599cd905946fe1d48a9ac6c2f9ceaa243281a9739"
     },
     {
-      "path": "assets/index-nzN1ld67.js",
-      "sha256": "1f0e0652dd3f5836bc7448b90483a3edeedc29ad940cb2e74b074751f572fe45"
+      "path": "assets/index-vqh_0l4O.js",
+      "sha256": "301796ff78da1e44742211babf74ad5fc5f64ce8c2e4a334cdc5f770da91be49"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "563397a5e51f74459a5574b988d46ffd28ce1b0edc5cbf70acd23664ccd86125"
+      "sha256": "834cdca2a75ab01bdb1e2a8726bf7dfb4c08756aa62c937006f69b3a8a3dfa6b"
     },
     {
       "path": "version.json",
-      "sha256": "e466087a973c315431ca40e56b70d5ff60131777d7ee82e6efa2db0b6a91e147"
+      "sha256": "4f25424ad711ffeb3b5f95a37e8721106e915deb1838c65f3b7a6405497c82a8"
     }
   ]
 }

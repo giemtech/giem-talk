@@ -29,7 +29,7 @@ async function findCfgDirs() {
   return [...libs].map((l) => path.join(l, 'steamapps', 'common', 'Counter-Strike Global Offensive', 'game', 'csgo', 'cfg')).filter((d) => fs.existsSync(d))
 }
 
-module.exports = function startCs2({ userData, send, routes = {} }) {
+module.exports = function startCs2({ userData, send, routes = {}, highlight }) {
   const tokFile = path.join(userData, 'cs2-token.txt')
   let token
   try { token = fs.readFileSync(tokFile, 'utf8').trim() } catch { token = crypto.randomBytes(12).toString('hex'); try { fs.writeFileSync(tokFile, token) } catch { /* ok */ } }
@@ -66,7 +66,10 @@ module.exports = function startCs2({ userData, send, routes = {} }) {
       const st = p.state || {}
       if (round > 0 && map.phase !== 'warmup') {
         const r = m.rounds[round] || { k: 0, hs: 0 }
-        r.k = Math.max(r.k, st.round_kills || 0); r.hs = Math.max(r.hs, st.round_killhs || 0)
+        const k = st.round_kills || 0
+        // jogada boa: 3+ abates no mesmo round vira clipe (triple, quadra, ACE)
+        if (k > r.k && k >= 3 && highlight) highlight({ gameKey: 'cs2', score: k, label: `${{ 3: 'Triple kill', 4: 'Quadra kill' }[k] || 'ACE'} · round ${round}` })
+        r.k = Math.max(r.k, k); r.hs = Math.max(r.hs, st.round_killhs || 0)
         m.rounds[round] = r
       }
     }
