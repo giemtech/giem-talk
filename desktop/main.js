@@ -3,6 +3,8 @@ const { app, BrowserWindow, session, desktopCapturer, ipcMain, shell, Menu, Tray
 // endereço dos vídeos dos clipes (vubbyclip://c/<id>), precisa ser registrado antes do app abrir
 protocol.registerSchemesAsPrivileged([{ scheme: 'vubbyclip', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, bypassCSP: true } }])
 let clips = null
+// captura de tela pelo método DXGI (o "WGC" do Windows faz a seta do mouse sumir em alguns jogos, como o CS2, enquanto grava)
+app.commandLine.appendSwitch('disable-features', 'AllowWgcScreenCapturer,AllowWgcScreenZeroHz')
 const gameKeyOf = (g) => !g ? null : g.steam === 730 || g.exe === 'cs2.exe' ? 'cs2' : g.steam === 570 || g.exe === 'dota2.exe' ? 'dota2' : g.exe === 'league of legends.exe' ? 'lol' : (g.exe || '').replace(/\.exe$/, '')
 const path = require('path')
 const fs = require('fs')
