@@ -270,3 +270,5 @@ create extension if not exists http with schema extensions; -- usado para public
 -- (ver migrações emotes_groups_unread_moves, premium_check_emotes_groups e pins_and_threads no Supabase)
 
 -- v0.9.9: mural "Procurando time" (tabelas lfg_posts e lfg_joins; ver migrações lfg_board, lfg_voice_channel e lfg_voice_channel_check)
+
+-- v1.0.2: mix 5x5 (tabelas mixes, mix_queue, mix_stats e funções mix_*; ver migração mix_5x5)

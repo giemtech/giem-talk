@@ -36,6 +36,11 @@ Deno.serve(async (req) => {
       // sala do time montado no mural "Procurando time": só quem montou ou entrou no time
       const { data } = await supabase.rpc("lfg_in", { pid: id });
       if (!data) return json({ error: "Você não está nesse time" }, 403);
+    } else if (kind === "mix") {
+      // sala de cada time do mix: mix_<id>_a ou mix_<id>_b, só para quem está nesse time
+      const team = String(room).split("_")[2];
+      const { data } = await supabase.rpc("mix_team_of", { mid: id });
+      if (!data || data !== team) return json({ error: "Essa sala é do outro time" }, 403);
     } else {
       return json({ error: "Sala inválida" }, 400);
     }

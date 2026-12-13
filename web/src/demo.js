@@ -10,6 +10,9 @@ export function demoData(hash) {
     u5: P('u5', 'lucas', 'Lucas', { avatar_url: 'dice:pixelArt:lucas' }),
     bot: P('bot', 'vubby', 'Vubby', { avatar_url: './brand/vubby-oi.webp', is_bot: true, name_color: '#5EEAD4', status_message: 'Digite !ajuda para testar o app 🤖' }),
     u6: P('u6', 'gabi', 'Gabi', { avatar_url: 'dice:lorelei:gabi', status_message: '✨' }),
+    u8: P('u8', 'bruno', 'Bruno', { avatar_url: 'dice:adventurer:bruno' }),
+    u9: P('u9', 'kaio', 'Kaio', { avatar_url: 'dice:micah:kaio' }),
+    u10: P('u10', 'tuta', 'Tuta', { avatar_url: 'dice:notionists:tuta' }),
   }
   const now = Date.now(), t = (min) => new Date(now - min * 60000).toISOString()
   const servers = [
@@ -74,6 +77,10 @@ export function demoData(hash) {
     '#demo': { server: 's1', channel: 'c1' },
     '#demo-voz': { server: 's1', channel: 'v2' },
     '#demo-time': { server: 's1', lfg: true },
+    '#demo-mix': { server: 's1', mix: true },
+    '#demo-mix-veto': { server: 's1', mix: true },
+    '#demo-mix-pronto': { server: 's1', mix: true },
+    '#demo-mix-fila': { server: 's1', mix: true },
     '#demo-voz-noscreen': { server: 's1', channel: 'v2' },
     '#demo-dm': { server: 'home', dm: 'd1' },
     '#demo-bot': { server: 'home', dm: 'd0' },
@@ -87,6 +94,17 @@ export function demoData(hash) {
     me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',
     view: views[hash.replace('-free', '')] || views['#demo'], unread: { c2: 3, d2: 2 }, openProfile: hash.startsWith('#demo-perfil'),
     friends: [{ id: 'f1', requester: 'me', addressee: 'u1', status: 'accepted' }, { id: 'f2', requester: 'u6', addressee: 'me', status: 'accepted' }, { id: 'f3', requester: 'u3', addressee: 'me', status: 'accepted' }, { id: 'f4', requester: 'u5', addressee: 'me', status: 'pending' }],
+    mixes: (() => {
+      const pool = ['Ancient', 'Anubis', 'Dust2', 'Inferno', 'Mirage', 'Nuke', 'Train']
+      const A = ['me', 'u2', 'u5', 'u9', 'u6'], B = ['u1', 'u3', 'u4', 'u8', 'u10']
+      const base = { id: 'M1', server_id: 's1', created_by: 'me', map_pool: pool, capt_a: 'me', capt_b: 'u1', server_ip: '177.54.150.12:27015', bans: [], created_at: t(3) }
+      if (hash.includes('fila')) return [{ ...base, status: 'fila', team_a: [], team_b: [] }]
+      if (hash.includes('veto')) return [{ ...base, status: 'veto', team_a: A, team_b: B, turn: 'me', bans: [{ map: 'Nuke', by: 'me' }, { map: 'Train', by: 'u1' }, { map: 'Ancient', by: 'me' }] }]
+      if (hash.includes('pronto')) return [{ ...base, status: 'pronto', team_a: A, team_b: B, map: 'Mirage', bans: [] }]
+      return [{ ...base, status: 'picks', team_a: ['me', 'u2', 'u5'], team_b: ['u1', 'u3'], turn: 'u1' }]
+    })(),
+    mixQueue: (hash.includes('fila') ? ['me', 'u1', 'u2', 'u3', 'u5', 'u6', 'u9'] : ['me', 'u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u8', 'u9', 'u10']).map((user_id) => ({ user_id })),
+    mixStats: [{ user_id: 'u1', wins: 12, losses: 5 }, { user_id: 'me', wins: 10, losses: 6 }, { user_id: 'u3', wins: 8, losses: 8 }, { user_id: 'u6', wins: 5, losses: 9 }],
     stickers: [], lfg: [
       { id: 'L1', server_id: 's1', author_id: 'u1', game: 'cs2', mode: 'premier', rank_min: 2, rank_max: 4, slots: 2, mic: true, when_at: null, created_at: t(5) },
       { id: 'L2', server_id: 's1', author_id: 'u3', game: 'cs2', mode: 'gamersclub', rank_min: 9, rank_max: 14, slots: 4, mic: false, when_at: new Date(new Date().setHours(21, 0, 0, 0)).toISOString(), created_at: t(9) },

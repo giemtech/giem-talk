@@ -5,6 +5,7 @@ import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Vo
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen, { PremiumInfo } from './Settings'
 import LfgBoard from './Lfg'
+import MixBoard from './Mix'
 import Friends from './Friends'
 import { useSettings, getSettings, setPremium, setSettings } from '../lib/settings'
 import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME, isPremium, nameFx, FREE_STICKERS, keyToAccel, lfgTitle, lfgWhen } from '../lib/core'
@@ -363,6 +364,7 @@ export default function Main({ session, demo }) {
   const lfgOpen = view.lfg && server
   const channelBlocks = (<>
               <button className={'ch lfg-ch' + (view.lfg ? ' active' : '')} onClick={() => setView({ server: server.id, lfg: true })}>🎯<span>Procurando time</span></button>
+              <button className={'ch lfg-ch' + (view.mix ? ' active' : '')} onClick={() => setView({ server: server.id, mix: true })}>⚔️<span>Mix 5x5</span></button>
               <div className="cat">CANAIS DE TEXTO</div>
               {sChannels.filter((c) => c.type === 'text').map((c) => (
                 <button key={c.id} className={'ch' + (view.channel === c.id ? ' active' : '') + (unread[c.id] ? ' unread' : '')} onClick={() => setView({ server: server.id, channel: c.id })}>
@@ -576,7 +578,9 @@ export default function Main({ session, demo }) {
 
       {/* Área principal */}
       <main className="content">
-        {lfgOpen ? (
+        {view.mix && server ? (
+          <MixBoard key={server.id} server={server} me={me} profiles={profiles} demo={demo} onJoinRoom={(room, title, back) => joinVoice(room, title, back)} />
+        ) : lfgOpen ? (
           <LfgBoard key={server.id} server={server} me={me} profiles={profiles} demo={demo} voiceChannels={sChannels.filter((c) => c.type === 'voice')}
             onJoinRoom={(room, title, back) => joinVoice(room, title, back)} />
         ) : view.friends && view.server === 'home' ? (

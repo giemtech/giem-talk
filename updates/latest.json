@@ -1,16 +1,16 @@
 {
-  "version": "1.0.1",
-  "dir": "v1.0.1",
+  "version": "1.0.2",
+  "dir": "v1.0.2",
   "minShell": "0.3.0",
-  "notes": "Cores dos níveis da FACEIT e nível 21 da Gamers Club.",
+  "notes": "Mix 5x5: fila de 10, capitães, escolhas, veto de mapas, sala de voz por time e ranking.",
   "files": [
     {
-      "path": "assets/index-B94RjJV8.js",
-      "sha256": "fba3641ab58f80c5e32c36ad1fffddd0de8dcae46157ae8c5ef1de0623f0d3c9"
+      "path": "assets/index-B5U-d1MG.css",
+      "sha256": "d4f76decf38a31630b843207299c6313f4c27e4e5d473b8d72df8d6fd3ad68b3"
     },
     {
-      "path": "assets/index-CTYSOQkt.css",
-      "sha256": "80bb525e821c9289c8aa997b9c0fd66a6988cd722dab3cc849fe7017dac1865a"
+      "path": "assets/index-BQZuJjea.js",
+      "sha256": "76f678adafd776660cd3d2095b4f2f49a5434a3d3dfba64f2559323aebbcf453"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "7b5a62b5495c58bb99c55db9fe163b33a55fc763ec2c152dfc48d72886f886e4"
+      "sha256": "de018716695a8c4c1e3f05bcee9d2ccdbc4ffcad44c704352ad4fadd95bf2ba3"
     },
     {
       "path": "version.json",
-      "sha256": "3567bded2a49c336283df085e0071a04774cc5938ac5688cb256ff17f38b40cc"
+      "sha256": "4dcd3d8dbc48a14713ae0eada48907d426e69ee0787a97e9b631f42df7937cc9"
     }
   ]
 }
