@@ -336,8 +336,8 @@ export default function Main({ session, demo }) {
     <div className={'app' + (nv ? ' nv' : '') + (shake ? ' shake' : '') + (settings.compact ? ' compact' : '') + (settings.animations ? '' : ' no-anim')
       + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs') + ' wp-' + (settings.wallpaperStyle || 'textura')} style={{ '--fs': settings.fontSize + 'px', '--mascot': `url(${new URL('./brand/vubby-cut.png', location.href).href})` }}>
       {nv ? (
-        <aside className="sidebar nv-side" style={{ width: settings.sidebarW }}>
-          <Resizer side="right" k="sidebarW" min={240} max={640} />
+        <aside className="sidebar nv-side" style={{ width: Math.max(settings.nvSideW || 310, 260) }}>
+          <Resizer side="right" k="nvSideW" min={260} max={640} />
           {/* Eu: avatar grande, nome, status e frase */}
           <div className="nv-me">
             <Avatar p={me} size={62} status={myStatus} onClick={() => setModal({ type: 'editProfile' })} />

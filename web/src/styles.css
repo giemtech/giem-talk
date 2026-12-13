@@ -895,3 +895,10 @@ body.resizing * { pointer-events: none; }
 .app.nv .empty { background: transparent; }
 [data-theme="light"] .quote { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 [data-theme="light"] .row.out .quote b { color: var(--accent); }
+/* visual novo: alças dentro do cartão (o cartão corta o que passa da borda) */
+.app.nv .resizer.right { right: 0; width: 10px; }
+.app.nv .resizer.left { margin-left: -8px; width: 10px; }
+.app.nv .resizer::after { left: 4px; border-radius: 2px; }
+.nv-side { container-type: inline-size; min-width: 260px; }
+.nv-me-txt > b { padding-right: 26px; }
+@container (max-width: 300px) { .nv-tabs button { font-size: 10.5px; } .nv-me { gap: 10px; } }

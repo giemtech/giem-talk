@@ -1,16 +1,16 @@
 {
-  "version": "0.9.2",
-  "dir": "v0.9.2",
+  "version": "0.9.3",
+  "dir": "v0.9.3",
   "minShell": "0.3.0",
-  "notes": "Visual novo: tons de lavanda, perfil em cima e abas de Conversas, Servidores e Amigos.",
+  "notes": "Coluna da esquerda mais larga e dá para arrastar de novo.",
   "files": [
     {
-      "path": "assets/index-BNL6-1Sp.js",
-      "sha256": "3b3373de2d9c14bb098bb3b9a4808b49c758c75c695999ddb7d4c0a78bdcb68e"
+      "path": "assets/index-BKQVutDb.js",
+      "sha256": "5326c1413612f29531d53cb67a4f970d24cb86374ab55255662326fa0eb89f17"
     },
     {
-      "path": "assets/index-Cn2m0MH-.css",
-      "sha256": "eab09fc69f557d7dbc3ef4e0e16bbf5386fad60762897f16f80939ab27471941"
+      "path": "assets/index-CmAJwpeA.css",
+      "sha256": "7b249bed2211dbcb2febfd8feac69b44e293d0c54c3cd8b12f892d3362f4e41d"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "ff8c1e649c2b2bae2f064fa827f893b9b2a94cf0a07badcf0ebc25230e5d18b0"
+      "sha256": "379ebb54e522dec1aa8f0e9323ee29ec270e367bc1eef63f5bb49ddc5b243580"
     },
     {
       "path": "version.json",
-      "sha256": "8793ae30058c324511902893ada0868ac9ae36187f32e245da69e175ac286f5b"
+      "sha256": "b7ac1d05ade029511b806be391f030ec0b03da22b98e8841d2fd051c4aecd8b8"
     }
   ]
 }
