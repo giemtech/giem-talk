@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react'
+import { APP_NAME, getConfig, saveConfig, decodeSetup, sb } from './lib/core'
+import Main from './components/Main'
+import { demoData } from './demo'
+
+function Logo() {
+  return (
+    <div className="brand">
+      <div className="brand-mark">G</div>
+      <div><b>{APP_NAME}</b><span>converse, jogue, compartilhe</span></div>
+    </div>
+  )
+}
+
+function Setup({ onDone }) {
+  const [code, setCode] = useState('')
+  const [f, setF] = useState({ supabaseUrl: '', supabaseKey: '', livekitUrl: '' })
+  const [err, setErr] = useState('')
+  const [manual, setManual] = useState(false)
+  const submit = (e) => {
+    e.preventDefault(); setErr('')
+    try {
+      const c = manual ? f : decodeSetup(code)
+      if (!c.supabaseUrl || !c.supabaseKey) throw new Error('Preencha os campos')
+      saveConfig(c); onDone()
+    } catch (x) { setErr(x.message || 'Código inválido') }
+  }
+  return (
+    <div className="auth-bg"><form className="auth-card" onSubmit={submit}>
+      <Logo />
+      <h2>Configurar o servidor</h2>
+      <p className="muted">Cole o código de configuração que o dono do servidor te mandou.</p>
+      {!manual ? (
+        <textarea placeholder="Código de configuração" value={code} onChange={(e) => setCode(e.target.value)} rows={4} />
+      ) : (<>
+        <label>URL do Supabase<input value={f.supabaseUrl} onChange={(e) => setF({ ...f, supabaseUrl: e.target.value.trim() })} placeholder="https://xxxx.supabase.co" /></label>
+        <label>Chave pública (anon / publishable)<input value={f.supabaseKey} onChange={(e) => setF({ ...f, supabaseKey: e.target.value.trim() })} /></label>
+        <label>URL do LiveKit<input value={f.livekitUrl} onChange={(e) => setF({ ...f, livekitUrl: e.target.value.trim() })} placeholder="wss://xxxx.livekit.cloud" /></label>
+      </>)}
+      {err && <div className="error">{err}</div>}
+      <button className="btn primary">Continuar</button>
+      <button type="button" className="link" onClick={() => setManual(!manual)}>{manual ? 'Usar código de configuração' : 'Sou o dono: digitar as chaves'}</button>
+    </form></div>
+  )
+}
+
+function Auth() {
+  const [mode, setMode] = useState('login')
+  const [f, setF] = useState({ email: '', password: '', username: '' })
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [info, setInfo] = useState('')
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setInfo(''); setBusy(true)
+    try {
+      if (mode === 'login') {
+        const { error } = await sb().auth.signInWithPassword({ email: f.email.trim(), password: f.password })
+        if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos' : error.message)
+      } else {
+        const username = f.username.trim().toLowerCase()
+        if (!/^[a-z0-9_.]{3,20}$/.test(username)) throw new Error('Nome de usuário: 3 a 20 letras, números, _ ou .')
+        const { data: taken } = await sb().from('profiles').select('id').eq('username', username).maybeSingle()
+        if (taken) throw new Error('Esse nome de usuário já existe')
+        const { data, error } = await sb().auth.signUp({ email: f.email.trim(), password: f.password, options: { data: { username } } })
+        if (error) throw error
+        if (!data.session) setInfo('Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.')
+      }
+    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="auth-bg"><form className="auth-card" onSubmit={submit}>
+      <Logo />
+      <h2>{mode === 'login' ? 'Que bom te ver de novo!' : 'Criar uma conta'}</h2>
+      {mode === 'signup' && <label>Nome de usuário<input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} autoFocus /></label>}
+      <label>E-mail<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
+      <label>Senha<input type="password" value={f.password} minLength={6} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
+      {err && <div className="error">{err}</div>}
+      {info && <div className="ok">{info}</div>}
+      <button className="btn primary" disabled={busy}>{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}</button>
+      <button type="button" className="link" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
+        {mode === 'login' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Entrar'}
+      </button>
+    </form></div>
+  )
+}
+
+export default function App() {
+  const demo = location.hash.startsWith('#demo') ? demoData(location.hash) : null
+  const [configured, setConfigured] = useState(!!getConfig())
+  const [session, setSession] = useState(undefined)
+
+  useEffect(() => {
+    if (demo || !configured) return
+    sb().auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: sub } = sb().auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [configured])
+
+  if (demo) return <Main demo={demo} />
+  if (!configured) return <Setup onDone={() => setConfigured(true)} />
+  if (session === undefined) return <div className="auth-bg"><div className="loader" /></div>
+  if (!session) return <Auth />
+  return <Main session={session} />
+}

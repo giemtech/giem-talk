@@ -1,0 +1,13 @@
+{
+  "name": "giem-talk",
+  "productName": "Giem Talk",
+  "version": "0.3.0",
+  "description": "Giem Talk - chat, voz e video",
+  "main": "main.js",
+  "author": "Giem Tech",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.7.0"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "version": "0.3.0",
+  "minShell": "0.3.0",
+  "notes": "Primeira versão com atualização automática",
+  "files": [
+    {
+      "path": "assets/index-BsIqYBGC.js",
+      "sha256": "559b65ffd8a3b0a3567bbe7c72f10036459181d5758c97479f8b0723430d082c"
+    },
+    {
+      "path": "assets/index-DXp50reJ.css",
+      "sha256": "0558ad342c5b49b10b57b425a64463f7e8d0d9835b892e5e120950a27eb2c6e7"
+    },
+    {
+      "path": "icon.png",
+      "sha256": "0eccd90facd6f891dfd704e0697550d444abbe513ca634bb51cf69e6fc19abab"
+    },
+    {
+      "path": "index.html",
+      "sha256": "7f2b3146c68e5fe7798a9dc611f8ac64831957862db34682054b8bece86ba1d2"
+    },
+    {
+      "path": "version.json",
+      "sha256": "293e6b176a226bf1f40025fc98f5c8d0cb7a914946398371da733205eb63f258"
+    }
+  ]
+}

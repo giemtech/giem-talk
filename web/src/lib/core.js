@@ -1,0 +1,135 @@
+import { createClient } from '@supabase/supabase-js'
+import { createAvatar } from '@dicebear/core'
+import * as styles from '@dicebear/collection'
+
+export const APP_NAME = 'Giem Talk'
+
+// ---------- Configuração (chaves do Supabase e do LiveKit) ----------
+const KEY = 'giemtalk.config'
+export function getConfig() {
+  const baked = {
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+    supabaseKey: import.meta.env.VITE_SUPABASE_KEY,
+    livekitUrl: import.meta.env.VITE_LIVEKIT_URL,
+  }
+  if (baked.supabaseUrl && baked.supabaseKey) return baked
+  try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null }
+}
+export function saveConfig(c) { localStorage.setItem(KEY, JSON.stringify(c)) }
+export function clearConfig() { localStorage.removeItem(KEY) }
+export const encodeSetup = (c) => btoa(unescape(encodeURIComponent(JSON.stringify(c))))
+export function decodeSetup(code) {
+  const c = JSON.parse(decodeURIComponent(escape(atob(code.trim()))))
+  if (!c.supabaseUrl || !c.supabaseKey) throw new Error('Código inválido')
+  return c
+}
+
+let _sb = null
+export function sb() {
+  if (!_sb) {
+    const c = getConfig()
+    _sb = createClient(c.supabaseUrl, c.supabaseKey, { auth: { persistSession: true } })
+  }
+  return _sb
+}
+
+// ---------- Avatares ----------
+export const AVATAR_STYLES = [
+  ['adventurer', 'Aventureiro'], ['avataaars', 'Clássico'], ['bigSmile', 'Sorrisão'],
+  ['funEmoji', 'Emoji'], ['bottts', 'Robô'], ['pixelArt', 'Pixel'], ['lorelei', 'Lorelei'],
+  ['micah', 'Micah'], ['notionists', 'Rabisco'], ['thumbs', 'Joinha'], ['croodles', 'Doodle'], ['toonHead', 'Toon'],
+]
+const cache = new Map()
+export function avatarSrc(profile) {
+  const v = profile?.avatar_url
+  if (v && !v.startsWith('dice:')) return v
+  const [, style, seed] = v ? v.split(':') : [null, 'adventurer', profile?.username || profile?.id || 'x']
+  const k = style + ':' + seed
+  if (!cache.has(k)) {
+    const s = styles[style] || styles.adventurer
+    cache.set(k, createAvatar(s, { seed, backgroundColor: ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf'] }).toDataUri())
+  }
+  return cache.get(k)
+}
+
+// ---------- Status estilo MSN ----------
+export const STATUS = {
+  online: { label: 'Disponível', color: '#22c55e' },
+  ausente: { label: 'Ausente', color: '#f59e0b' },
+  ocupado: { label: 'Ocupado', color: '#ef4444' },
+  invisivel: { label: 'Invisível', color: '#80848e' },
+  offline: { label: 'Offline', color: '#80848e' },
+}
+export const displayName = (p) => p?.display_name || p?.username || 'usuário'
+
+// ---------- Upload de imagens e arquivos ----------
+export async function compressImage(file, max = 1600, quality = 0.82) {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file
+  const img = await createImageBitmap(file)
+  const scale = Math.min(1, max / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale)
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+  const type = file.type === 'image/png' ? 'image/webp' : 'image/jpeg'
+  const blob = await new Promise((r) => c.toBlob(r, type, quality))
+  return new File([blob], file.name.replace(/\.\w+$/, type === 'image/webp' ? '.webp' : '.jpg'), { type })
+}
+export async function uploadFile(userId, file, max) {
+  const f = await compressImage(file, max)
+  if (f.size > 10 * 1024 * 1024) throw new Error('Arquivo maior que 10 MB')
+  const path = `${userId}/${Date.now()}-${f.name.replace(/[^\w.-]/g, '_')}`
+  const { error } = await sb().storage.from('anexos').upload(path, f, { contentType: f.type })
+  if (error) throw error
+  return { url: sb().storage.from('anexos').getPublicUrl(path).data.publicUrl, type: f.type, name: file.name }
+}
+
+// ---------- Sons (gerados, sem arquivos) ----------
+let actx
+function tone(freqs, dur = 0.12, type = 'sine', gap = 0.09, vol = 0.15) {
+  try {
+    actx = actx || new AudioContext()
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain()
+      o.type = type; o.frequency.value = f
+      const t = actx.currentTime + i * gap
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur)
+    })
+  } catch { /* sem áudio */ }
+}
+export const sounds = {
+  message: () => tone([880, 1320], 0.18),
+  nudge: () => tone([180, 140, 180, 140, 180, 140], 0.1, 'square', 0.07, 0.08),
+  join: () => tone([523, 784], 0.15),
+  leave: () => tone([784, 523], 0.15),
+}
+
+// ---------- Emoticons e figurinhas ----------
+export const SHORTCUTS = { ':)': '🙂', ':-)': '🙂', ':D': '😃', ';)': '😉', ':(': '🙁', ':P': '😛', ':p': '😛', ':O': '😮', '<3': '❤️', '(y)': '👍', '(n)': '👎', ':*': '😘', "8)": '😎', ':@': '😠', ":'(": '😢' }
+export function applyShortcuts(text) {
+  return text.replace(/(^|\s)(:-\)|:\)|:D|;\)|:\(|:P|:p|:O|<3|\(y\)|\(n\)|:\*|8\)|:@|:'\()(?=\s|$)/g, (_, s, k) => s + SHORTCUTS[k])
+}
+export const EMOJIS = '😀😃😄😁😆😅🤣😂🙂😉😊😇🥰😍🤩😘😋😛😜🤪😎🤓🧐🤔🤨😐😑😶🙄😏😴🤤😪😮😯😲😳🥺😢😭😤😠😡🤬🤯😱😨😰🥶🥵🤢🤮🤧😷🤠🥳🤡👻💀👽🤖💩😺😹😻🙈🙉🙊💋❤️🧡💛💚💙💜🖤🤍💔❣️💕💯💥💫💦💨🔥✨⭐🌟🎉🎊🎁🏆🥇⚽🏀🏈🎮🕹️🎧🎵🍕🍔🍟🌭🍿🍺🍻☕🥤👍👎👊✊🤛🤜👏🙌🙏🤝💪👀🫡🫶🤙✌️🤞👋'
+  .match(/\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*/gu)
+export const STICKER_PACK = ['😂', '🤣', '😍', '😎', '🥳', '😭', '😡', '🤯', '🥶', '😱', '🤡', '💀', '👍', '👏', '🙏', '🔥', '❤️', '💯', '🎮', '🏆', '🍕', '🍺', '😴', '🤔', '🫡', '👀', '💩', '🤖']
+// formato das mensagens especiais
+export const SPECIAL = {
+  sticker: (src) => `[[sticker:${src}]]`,
+  nudge: '[[nudge]]',
+  call: '[[call]]',
+}
+export function parseSpecial(content) {
+  if (!content) return null
+  const m = content.match(/^\[\[(sticker|nudge|call)(?::(.+))?\]\]$/)
+  return m ? { kind: m[1], value: m[2] } : null
+}
+
+export function timeLabel(iso) {
+  const d = new Date(iso), now = new Date()
+  const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return 'Hoje às ' + hm
+  const y = new Date(now); y.setDate(now.getDate() - 1)
+  if (d.toDateString() === y.toDateString()) return 'Ontem às ' + hm
+  return d.toLocaleDateString('pt-BR') + ' ' + hm
+}
+export const isElectron = () => !!window.giem

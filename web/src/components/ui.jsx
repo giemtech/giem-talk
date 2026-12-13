@@ -1,0 +1,38 @@
+import { avatarSrc, STATUS } from '../lib/core'
+
+export function Avatar({ p, size = 40, status, onClick }) {
+  const st = status && STATUS[status]
+  return (
+    <div className="avatar" style={{ width: size, height: size }} onClick={onClick}>
+      <img src={avatarSrc(p)} alt="" style={{ width: size, height: size }} />
+      {st && <span className="status-dot" style={{ background: st.color, width: size * 0.32, height: size * 0.32 }} />}
+    </div>
+  )
+}
+
+export function Modal({ title, onClose, children, wide }) {
+  return (
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={'modal' + (wide ? ' wide' : '')}>
+        <div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}>✕</button></div>
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+export const Icon = {
+  hash: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10.9 3l-.7 4h4l.7-4h2l-.7 4H20v2h-3.2l-.7 4H19v2h-3.2l-.7 4h-2l.7-4h-4l-.7 4h-2l.7-4H5v-2h3.2l.7-4H6V7h3.2l.7-4h2zm-.4 6l-.7 4h4l.7-4h-4z"/></svg>,
+  speaker: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H3v6h3l5 4V5zm4.5 3.5a5 5 0 010 7l-1.4-1.4a3 3 0 000-4.2l1.4-1.4zm2.8-2.8a9 9 0 010 12.6l-1.4-1.4a7 7 0 000-9.8l1.4-1.4z"/></svg>,
+  plus: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>,
+  chat: <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v12H7l-3 3V4zm4 5v2h8V9H8z"/></svg>,
+  phone: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11 11 0 003.5.56 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.2.2 2.4.56 3.5a1 1 0 01-.25 1z"/></svg>,
+  video: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h12a1 1 0 011 1v3.5l4-3v9l-4-3V17a1 1 0 01-1 1H3a1 1 0 01-1-1V7a1 1 0 011-1z"/></svg>,
+  gear: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 000-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 00-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 00-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 000 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 001.7 1L11 21h4l.4-2.7a7.4 7.4 0 001.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/></svg>,
+  attach: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>,
+  smile: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm-3.5 7a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm7 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM7 14a5 5 0 0010 0H7z"/></svg>,
+  sticker: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v9l-7 7H4V4zm9 15v-4a2 2 0 012-2h4"/></svg>,
+  bell: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 00-5-5.9V4a1 1 0 00-2 0v1.1A6 6 0 006 11v5l-2 2v1h16v-1l-2-2z"/></svg>,
+  users: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zm7 0a3 3 0 100-6 3 3 0 000 6zM2 20a7 7 0 0114 0H2zm14 0a8.9 8.9 0 00-2.3-6A5 5 0 0122 19v1h-6z"/></svg>,
+  leave: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5c-1.6-1.2-4.6-2.5-9-2.5s-7.4 1.3-9 2.5l2 3 3.5-1.5V14a19 19 0 017 0v3l3.5 1.5 2-3z"/></svg>,
+}

@@ -1,0 +1,94 @@
+GIEM TALK - VERSÃO DE TESTE 0.1
+Como deixar o servidor pronto (só o dono faz isso, uma vez)
+=========================================================
+
+Tempo estimado: 20 a 30 minutos. Tudo no plano grátis.
+
+---------------------------------------------------------
+PASSO 1 - Criar o projeto no Supabase (chat, contas, fotos)
+---------------------------------------------------------
+1. Entre em https://supabase.com e crie uma conta (pode usar o GitHub ou e-mail).
+2. Clique em "New project".
+   - Nome: giem-talk
+   - Database password: crie uma senha e guarde
+   - Region: South America (São Paulo)
+3. Espere uns 2 minutos até o projeto ficar pronto.
+
+---------------------------------------------------------
+PASSO 2 - Criar o banco de dados
+---------------------------------------------------------
+1. No menu da esquerda, abra "SQL Editor".
+2. Clique em "New query".
+3. Abra o arquivo  servidor/schema.sql  (no Bloco de Notas), copie TUDO e cole lá.
+4. Clique em "Run". Deve aparecer "Success. No rows returned".
+
+---------------------------------------------------------
+PASSO 3 - Liberar o cadastro sem confirmação de e-mail (para o teste)
+---------------------------------------------------------
+1. Menu "Authentication" > "Sign In / Providers" (ou "Providers") > "Email".
+2. Desligue "Confirm email" e salve.
+   (Assim seus amigos entram direto depois de criar a conta.
+    Se preferir deixar ligado, eles precisam clicar no link que chega no e-mail.)
+
+---------------------------------------------------------
+PASSO 4 - Criar o projeto no LiveKit (voz, vídeo e tela)
+---------------------------------------------------------
+1. Entre em https://cloud.livekit.io e crie uma conta.
+2. Crie um projeto (nome: giem-talk).
+3. Vá em "Settings" > "API Keys" e crie uma chave. Anote 3 coisas:
+   - a URL do projeto (começa com wss://...livekit.cloud)
+   - API Key
+   - API Secret (só aparece uma vez! copie e guarde)
+
+---------------------------------------------------------
+PASSO 5 - Publicar a função de voz no Supabase
+---------------------------------------------------------
+1. No Supabase, menu "Edge Functions" > "Deploy a new function" > "Via Editor".
+2. Nome da função: livekit-token   (exatamente assim)
+3. Apague o código de exemplo, abra o arquivo  servidor/livekit-token.ts,
+   copie tudo, cole e clique em "Deploy function".
+4. Ainda em "Edge Functions", abra "Secrets" e adicione 2 segredos:
+   - LIVEKIT_API_KEY     = a API Key do passo 4
+   - LIVEKIT_API_SECRET  = a API Secret do passo 4
+
+---------------------------------------------------------
+PASSO 6 - Pegar as chaves do Supabase
+---------------------------------------------------------
+1. Clique no botão "Connect" no topo do projeto (ou "Project Settings" > "API").
+2. Anote:
+   - Project URL (https://xxxx.supabase.co)
+   - a chave pública: "anon public" ou "publishable key"
+   (NUNCA use a "service_role"/"secret" no programa)
+
+---------------------------------------------------------
+PASSO 7 - Abrir o programa
+---------------------------------------------------------
+1. Extraia o .zip numa pasta (ex.: Documentos\Giem Talk).
+2. Abra "Giem Talk.exe".
+   Se o Windows mostrar "O Windows protegeu o computador":
+   clique em "Mais informações" > "Executar assim mesmo".
+   (Isso acontece porque o programa ainda não tem assinatura digital paga.)
+3. Clique em "Sou o dono: digitar as chaves" e preencha:
+   URL do Supabase, chave pública e URL do LiveKit.
+4. Crie sua conta, crie seu servidor e personalize o perfil.
+
+---------------------------------------------------------
+PASSO 8 - Chamar os amigos
+---------------------------------------------------------
+1. No programa, clique na engrenagem ao lado do seu nome > "Copiar código"
+   (é o código de configuração: ele só aponta para o servidor).
+2. Clique no nome do servidor (topo da lista de canais) > "Copiar convite".
+3. Mande para cada amigo: o .zip + o código de configuração + o convite.
+4. O amigo abre o programa, cola o código de configuração, cria a conta
+   e entra no servidor em "+ Adicionar servidor" > "Entrar com convite".
+
+---------------------------------------------------------
+DICAS
+---------------------------------------------------------
+- Fechar a janela no X deixa o programa rodando perto do relógio
+  (a chamada continua). Para sair de vez: botão direito no ícone > Sair.
+- Compartilhar a tela inteira leva o som do PC junto.
+- Arraste imagens para o chat ou cole com Ctrl+V.
+- Atalhos do MSN funcionam: :) :D ;) :( :P <3 (y)
+- Plano grátis do LiveKit: 5.000 minutos por mês (contando por pessoa).
+  Para o grupo grande, o próximo passo é a VPS.

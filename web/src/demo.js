@@ -1,0 +1,73 @@
+// Dados fictícios só para as capturas de tela (abrir com #demo)
+const P = (id, username, display_name, extra = {}) => ({ id, username, display_name, banner_color: '#35006F', status: 'online', ...extra })
+export function demoData(hash) {
+  const profiles = {
+    me: P('me', 'paulo', 'Paulo', { avatar_url: 'dice:adventurer:paulo', status_message: 'Bora de CS hoje? 🎮', name_color: '#F000D8', bio: 'Torcedor do Furacão 🌪️ e jogador de CS2.' }),
+    u1: P('u1', 'felipe', 'Felipe', { avatar_url: 'dice:avataaars:felipe7', status_message: 'só mais uma partida…' }),
+    u2: P('u2', 'davi', 'Davi', { avatar_url: 'dice:bigSmile:davi', status_message: 'AFK almoçando 🍔', status: 'ausente' }),
+    u3: P('u3', 'edenilson', 'Ede', { avatar_url: 'dice:bottts:ede', name_color: '#60a5fa' }),
+    u4: P('u4', 'rafa', 'Rafa', { avatar_url: 'dice:funEmoji:rafa', status: 'ocupado', status_message: 'trabalhando 😩' }),
+    u5: P('u5', 'lucas', 'Lucas', { avatar_url: 'dice:pixelArt:lucas' }),
+    u6: P('u6', 'gabi', 'Gabi', { avatar_url: 'dice:lorelei:gabi', status_message: '✨' }),
+  }
+  const now = Date.now(), t = (min) => new Date(now - min * 60000).toISOString()
+  const servers = [
+    { id: 's1', name: 'Resenha CS', owner_id: 'me', invite_code: 'a1b2c3d4' },
+    { id: 's2', name: 'Furacão', owner_id: 'u1', invite_code: 'x' },
+    { id: 's3', name: 'Família', owner_id: 'me', invite_code: 'y' },
+  ]
+  const channels = {
+    s1: [
+      { id: 'c1', server_id: 's1', name: 'geral', type: 'text' }, { id: 'c2', server_id: 's1', name: 'fotos', type: 'text' },
+      { id: 'c3', server_id: 's1', name: 'clipes', type: 'text' },
+      { id: 'v1', server_id: 's1', name: 'Sala de voz', type: 'voice' }, { id: 'v2', server_id: 's1', name: 'Jogando', type: 'voice' },
+    ],
+    s2: [{ id: 'c9', server_id: 's2', name: 'geral', type: 'text' }], s3: [{ id: 'c8', server_id: 's3', name: 'geral', type: 'text' }],
+  }
+  const members = { s1: Object.keys(profiles).map((user_id) => ({ server_id: 's1', user_id })) }
+  const presence = {
+    u1: { status: 'online', voice: { room: 'ch_v2' } }, u2: { status: 'ausente' }, u3: { status: 'online', voice: { room: 'ch_v2' } },
+    u4: { status: 'ocupado' }, u6: { status: 'online', voice: { room: 'ch_v1' } },
+  }
+  const sticker = (e) => `[[sticker:emoji:${e}]]`
+  const messages = {
+    c1: [
+      { id: 'm1', author_id: 'u1', content: 'Fala galera! Hoje tem mix às 21h?', created_at: t(52) },
+      { id: 'm2', author_id: 'u1', content: 'Já reservei o servidor 😎', created_at: t(51) },
+      { id: 'm3', author_id: 'u3', content: 'Tô dentro! (y)', created_at: t(40) },
+      { id: 'm4', author_id: 'me', content: 'Bora! Vou entrar na sala "Jogando" daqui a pouco', created_at: t(30) },
+      { id: 'm5', author_id: 'me', content: sticker('🔥'), created_at: t(30) },
+      { id: 'm6', author_id: 'u6', content: 'olha o clutch de ontem kkkk', created_at: t(12), attachment_url: shot(), attachment_type: 'image/svg+xml' },
+      { id: 'm7', author_id: 'u2', content: '😂😂😂', created_at: t(10) },
+      { id: 'm8', author_id: 'u3', content: sticker('🏆'), created_at: t(4) },
+    ],
+    d1: [
+      { id: 'n1', author_id: 'u1', content: 'E aí, vai jogar hoje?', created_at: t(25) },
+      { id: 'n2', author_id: 'me', content: 'Vou sim! Só terminar umas coisas aqui :)', created_at: t(24) },
+      { id: 'n3', author_id: 'u1', content: '[[nudge]]', created_at: t(6) },
+      { id: 'n4', author_id: 'u1', content: 'acorda kkkk', created_at: t(6) },
+      { id: 'n5', author_id: 'me', content: '[[call]]', created_at: t(2) },
+    ],
+  }
+  const dms = [
+    { id: 'd1', user_a: 'me', user_b: 'u1' }, { id: 'd2', user_a: 'me', user_b: 'u6' }, { id: 'd3', user_a: 'u4', user_b: 'me' },
+  ]
+  const views = {
+    '#demo': { server: 's1', channel: 'c1' },
+    '#demo-voz': { server: 's1', channel: 'v2' },
+    '#demo-dm': { server: 'home', dm: 'd1' },
+    '#demo-perfil': { server: 's1', channel: 'c1' },
+  }
+  const voice = hash === '#demo-voz' ? { room: 'ch_v2', title: 'Jogando / Resenha CS' } : null
+  if (voice) presence.me = { status: 'online', voice: { room: 'ch_v2' } }
+  return {
+    me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',
+    view: views[hash] || views['#demo'], unread: { c2: 3, d2: 2 }, openProfile: hash === '#demo-perfil',
+    stickers: [],
+  }
+}
+
+function shot() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35006F"/><stop offset="1" stop-color="#F000D8"/></linearGradient></defs><rect width="480" height="270" fill="url(#g)"/><text x="240" y="125" font-family="Arial" font-size="40" font-weight="bold" fill="#fff" text-anchor="middle">CLUTCH 1v4</text><text x="240" y="170" font-family="Arial" font-size="20" fill="#fff" text-anchor="middle" opacity=".8">print da partida</text></svg>`
+  return 'data:image/svg+xml;base64,' + btoa(svg)
+}

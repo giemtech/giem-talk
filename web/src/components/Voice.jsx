@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  LiveKitRoom, RoomAudioRenderer, useTracks, ParticipantTile, TrackToggle, useRoomContext,
+  useParticipants, useConnectionState, MediaDeviceMenu,
+} from '@livekit/components-react'
+import { Track, ScreenSharePresets, VideoPresets, RoomEvent, ConnectionState } from 'livekit-client'
+import '@livekit/components-styles'
+import { Avatar, Icon } from './ui'
+import { sounds } from '../lib/core'
+
+export const roomOptions = {
+  adaptiveStream: true,
+  dynacast: true,
+  audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
+  publishDefaults: {
+    dtx: true, red: true,
+    screenShareEncoding: ScreenSharePresets.h1080fps30.encoding,
+    videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+  },
+}
+const screenCapture = { audio: true, resolution: ScreenSharePresets.h1080fps30.resolution, contentHint: 'motion', selfBrowserSurface: 'exclude', systemAudio: 'include' }
+
+// Envolve o app inteiro para a chamada continuar ativa enquanto você navega
+export function VoiceShell({ voice, livekitUrl, deafened, onLeft, children }) {
+  return (
+    <LiveKitRoom serverUrl={livekitUrl} token={voice?.token} connect={!!voice} audio={true} video={false}
+      options={roomOptions} onDisconnected={onLeft} className="room-shell"
+      onError={(e) => console.warn(e)}>
+      {voice && <RoomAudioRenderer muted={deafened} />}
+      {voice && <RoomSounds />}
+      {children}
+    </LiveKitRoom>
+  )
+}
+
+function RoomSounds() {
+  const room = useRoomContext()
+  useEffect(() => {
+    const j = () => sounds.join(), l = () => sounds.leave()
+    room.on(RoomEvent.ParticipantConnected, j).on(RoomEvent.ParticipantDisconnected, l)
+    return () => { room.off(RoomEvent.ParticipantConnected, j).off(RoomEvent.ParticipantDisconnected, l) }
+  }, [room])
+  return null
+}
+
+// Palco: câmeras e telas compartilhadas
+export function Stage({ title, onLeave, compact }) {
+  const tracks = useTracks(
+    [{ source: Track.Source.Camera, withPlaceholder: true }, { source: Track.Source.ScreenShare, withPlaceholder: false }],
+    { onlySubscribed: false },
+  )
+  const screens = tracks.filter((t) => t.source === Track.Source.ScreenShare)
+  const cams = tracks.filter((t) => t.source !== Track.Source.ScreenShare)
+  const [focus, setFocus] = useState(null)
+  const main = screens.find((s) => s.participant.identity === focus) || screens[0]
+  const fsRef = useRef()
+  const state = useConnectionState()
+
+  return (
+    <div className={'stage' + (compact ? ' compact' : '')} data-lk-theme="default">
+      {state !== ConnectionState.Connected && <div className="stage-status">Conectando à sala de voz…</div>}
+      {main ? (
+        <div className="stage-focus">
+          <div className="stage-main" ref={fsRef} onDoubleClick={() => fsRef.current?.requestFullscreen?.()}>
+            <ParticipantTile trackRef={main} />
+            <span className="stage-hint">Clique duas vezes para tela cheia</span>
+          </div>
+          <div className="stage-strip">
+            {screens.filter((s) => s !== main).map((s) => (
+              <div key={s.participant.identity + 's'} className="tile-wrap" onClick={() => setFocus(s.participant.identity)}><ParticipantTile trackRef={s} /></div>
+            ))}
+            {cams.map((t) => <div key={t.participant.identity} className="tile-wrap"><ParticipantTile trackRef={t} /></div>)}
+          </div>
+        </div>
+      ) : (
+        <div className="stage-grid" style={{ '--cols': Math.ceil(Math.sqrt(cams.length || 1)) }}>
+          {cams.map((t) => <div key={t.participant.identity} className="tile-wrap"><ParticipantTile trackRef={t} /></div>)}
+        </div>
+      )}
+      <div className="stage-controls">
+        <span className="stage-title">{title}</span>
+        <div className="ctl"><TrackToggle source={Track.Source.Microphone}>Microfone</TrackToggle><MediaDeviceMenu kind="audioinput" /></div>
+        <div className="ctl"><TrackToggle source={Track.Source.Camera}>Câmera</TrackToggle><MediaDeviceMenu kind="videoinput" /></div>
+        <div className="ctl"><TrackToggle source={Track.Source.ScreenShare} captureOptions={screenCapture}>Compartilhar tela</TrackToggle></div>
+        <button className="btn danger" onClick={onLeave}>{Icon.leave} Sair</button>
+      </div>
+    </div>
+  )
+}
+
+// Painel "Voz conectada" no canto, igual ao Discord
+export function VoicePanel({ title, deafened, setDeafened, onLeave, onOpen }) {
+  const state = useConnectionState()
+  return (
+    <div className="voice-panel">
+      <div className="vp-info" onClick={onOpen}>
+        <b style={{ color: state === ConnectionState.Connected ? '#22c55e' : '#f59e0b' }}>
+          {state === ConnectionState.Connected ? 'Voz conectada' : 'Conectando…'}
+        </b>
+        <span>{title}</span>
+      </div>
+      <div className="vp-btns" data-lk-theme="default">
+        <TrackToggle source={Track.Source.Microphone} title="Microfone" />
+        <button className={'icon-btn' + (deafened ? ' off' : '')} title="Ensurdecer" onClick={() => setDeafened(!deafened)}>🎧</button>
+        <button className="icon-btn danger" title="Desconectar" onClick={onLeave}>{Icon.leave}</button>
+      </div>
+    </div>
+  )
+}
+
+// Lista de quem está na sala (com indicador de quem está falando)
+export function LiveVoiceMembers({ profiles }) {
+  const parts = useParticipants()
+  return parts.map((p) => (
+    <div key={p.identity} className={'voice-member' + (p.isSpeaking ? ' speaking' : '')}>
+      <Avatar p={profiles[p.identity] || { username: p.name }} size={22} />
+      <span>{p.name}</span>
+      {!p.isMicrophoneEnabled && <i title="Mudo">🔇</i>}
+      {p.isScreenShareEnabled && <em className="live">AO VIVO</em>}
+    </div>
+  ))
+}
+
+// Versão de demonstração (capturas de tela sem servidor)
+export function FakeStage({ people, title }) {
+  return (
+    <div className="stage">
+      <div className="stage-focus">
+        <div className="stage-main fake-screen"><div><b>🎮 {people[0]?.display_name} está compartilhando a tela</b><span>1080p • 30 fps</span></div></div>
+        <div className="stage-strip">
+          {people.map((p, i) => (
+            <div key={p.id} className={'tile-wrap fake-tile' + (i === 1 ? ' speaking' : '')}>
+              <Avatar p={p} size={56} /><span>{p.display_name}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="stage-controls">
+        <span className="stage-title">{title}</span>
+        <button className="btn ghost">🎙️ Microfone</button><button className="btn ghost">📷 Câmera</button>
+        <button className="btn ghost">🖥️ Compartilhar tela</button><button className="btn danger">{Icon.leave} Sair</button>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,352 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Avatar, Icon } from './ui'
+import Chat from './Chat'
+import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
+import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, AppSettings, ScreenPicker, UpdateBanner } from './Modals'
+import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME } from '../lib/core'
+
+export default function Main({ session, demo }) {
+  const uid = demo ? demo.me.id : session.user.id
+  const [profiles, setProfiles] = useState(demo?.profiles || {})
+  const [servers, setServers] = useState(demo?.servers || [])
+  const [channels, setChannels] = useState(demo?.channels || {})
+  const [members, setMembers] = useState(demo?.members || {})
+  const [dms, setDms] = useState(demo?.dms || [])
+  const [view, setView] = useState(demo?.view || { server: 'home' }) // {server, channel} ou {server:'home', dm}
+  const [presence, setPresence] = useState(demo?.presence || {})
+  const [unread, setUnread] = useState(demo?.unread || {})
+  const [voice, setVoice] = useState(demo?.voice || null)
+  const [deafened, setDeafened] = useState(false)
+  const [modal, setModal] = useState(demo?.openProfile ? { type: 'editProfile' } : null)
+  const [statusMenu, setStatusMenu] = useState(false)
+  const [myStickers, setMyStickers] = useState(demo?.stickers || [])
+  const [shake, setShake] = useState(false)
+  const listeners = useRef(new Set())
+  const presenceCh = useRef()
+  const viewRef = useRef(view); viewRef.current = view
+  const me = profiles[uid] || { id: uid, username: '…' }
+  const myStatus = me.status || 'online'
+
+  const subscribe = useCallback((fn) => { listeners.current.add(fn); return () => listeners.current.delete(fn) }, [])
+
+  // ---------- Carregar dados ----------
+  const loadProfiles = async () => {
+    const { data } = await sb().from('profiles').select('*')
+    setProfiles(Object.fromEntries((data || []).map((p) => [p.id, p])))
+  }
+  const loadServers = async () => {
+    const { data } = await sb().from('servers').select('*').order('created_at')
+    setServers(data || [])
+    const ids = (data || []).map((s) => s.id)
+    if (!ids.length) return
+    const [{ data: chs }, { data: mem }] = await Promise.all([
+      sb().from('channels').select('*').in('server_id', ids).order('position'),
+      sb().from('server_members').select('*').in('server_id', ids),
+    ])
+    const byS = {}, byM = {}
+    ;(chs || []).forEach((c) => (byS[c.server_id] ||= []).push(c))
+    ;(mem || []).forEach((m) => (byM[m.server_id] ||= []).push(m))
+    setChannels(byS); setMembers(byM)
+  }
+  const loadDms = async () => {
+    const { data } = await sb().from('dms').select('*').order('created_at', { ascending: false })
+    setDms(data || [])
+  }
+  const loadStickers = async () => {
+    const { data } = await sb().from('user_stickers').select('*').order('created_at', { ascending: false })
+    setMyStickers(data || [])
+  }
+
+  useEffect(() => {
+    if (demo) return
+    loadProfiles(); loadServers(); loadDms(); loadStickers()
+
+    // Tempo real: mensagens, perfis e canais
+    const rt = sb().channel('global')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
+        listeners.current.forEach((fn) => fn(m))
+        if (m.author_id === uid) return
+        const key = m.channel_id || m.dm_id
+        const v = viewRef.current
+        const open = (v.channel === key || v.dm === key) && document.hasFocus()
+        if (!open) setUnread((u) => ({ ...u, [key]: (u[key] || 0) + 1 }))
+        if (m.dm_id) {
+          if (parseSpecial(m.content)?.kind === 'nudge') { sounds.nudge(); doShake() } else if (!open) sounds.message()
+          setDms((l) => (l.some((d) => d.id === m.dm_id) ? l : (loadDms(), l)))
+          if (!document.hasFocus() && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('Nova mensagem', { body: parseSpecial(m.content) ? 'Enviou algo para você' : (m.content || 'Enviou um arquivo') })
+          }
+        }
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old }) => listeners.current.forEach((fn) => fn({ ...old, __deleted: true })))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, ({ new: p }) => p?.id && setProfiles((m) => ({ ...m, [p.id]: p })))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, () => loadServers())
+      .subscribe()
+
+    // Quem está online e em qual sala de voz
+    const pc = sb().channel('online', { config: { presence: { key: uid } } })
+    pc.on('presence', { event: 'sync' }, () => {
+      const st = pc.presenceState(), out = {}
+      Object.entries(st).forEach(([k, arr]) => { out[k] = arr[arr.length - 1] })
+      setPresence(out)
+    }).subscribe((s) => { if (s === 'SUBSCRIBED') pc.track({ status: myStatus, voice: null }) })
+    presenceCh.current = pc
+
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
+    return () => { sb().removeChannel(rt); sb().removeChannel(pc) }
+  }, [])
+
+  // Atualiza presença quando muda status ou sala de voz
+  useEffect(() => {
+    if (demo || !presenceCh.current) return
+    presenceCh.current.track({ status: myStatus, voice: voice ? { room: voice.room } : null })
+  }, [myStatus, voice?.room])
+
+  // Zera não lidas ao abrir
+  useEffect(() => {
+    const key = view.channel || view.dm
+    if (key && unread[key]) setUnread((u) => ({ ...u, [key]: 0 }))
+  }, [view, unread])
+
+  const doShake = () => {
+    setShake(true); setTimeout(() => setShake(false), 700)
+    if (isElectron()) window.giem.shake()
+  }
+  const statusOf = (id) => {
+    if (id === uid) return myStatus
+    const p = presence[id]
+    if (!p || p.status === 'invisivel') return 'offline'
+    return p.status || 'online'
+  }
+
+  // ---------- Voz ----------
+  const joinVoice = async (room, title, back) => {
+    if (voice?.room === room) return
+    if (demo) return setVoice({ room, title, back })
+    try {
+      const { data, error } = await sb().functions.invoke('livekit-token', { body: { room } })
+      if (error || !data?.token) throw new Error(data?.error || error?.message || 'sem token')
+      setVoice({ room, title, token: data.token, back })
+    } catch (e) {
+      alert('Não foi possível entrar na sala de voz.\n' + e.message + '\n\nConfira se a função livekit-token foi publicada no Supabase.')
+    }
+  }
+  const leaveVoice = () => setVoice(null)
+
+  // ---------- Ações ----------
+  const openDmWith = async (otherId) => {
+    setModal(null)
+    let d = dms.find((x) => [x.user_a, x.user_b].includes(otherId))
+    if (!d && !demo) {
+      const { data, error } = await sb().rpc('open_dm', { other: otherId })
+      if (error) return alert(error.message)
+      await loadDms(); d = { id: data }
+    }
+    if (d) setView({ server: 'home', dm: d.id })
+  }
+  const setStatus = async (s) => {
+    setStatusMenu(false)
+    setProfiles((m) => ({ ...m, [uid]: { ...m[uid], status: s } }))
+    if (!demo) await sb().from('profiles').update({ status: s }).eq('id', uid)
+  }
+  const addSticker = async (file) => {
+    try {
+      const up = await uploadFile(uid, file, 512)
+      const { data } = await sb().from('user_stickers').insert({ user_id: uid, url: up.url }).select().single()
+      setMyStickers((l) => [data, ...l])
+    } catch (e) { alert(e.message) }
+  }
+  const saveSticker = async (url) => {
+    if (demo) return
+    const { data } = await sb().from('user_stickers').insert({ user_id: uid, url }).select().single()
+    if (data) { setMyStickers((l) => [data, ...l]); alert('Figurinha salva em "Minhas"! ⭐') }
+  }
+  const sendSpecial = async (dmId, content) => {
+    if (!demo) await sb().from('messages').insert({ dm_id: dmId, author_id: uid, content })
+  }
+
+  // ---------- Dados da tela atual ----------
+  const server = servers.find((s) => s.id === view.server)
+  const sChannels = channels[view.server] || []
+  const channel = sChannels.find((c) => c.id === view.channel)
+  const dm = dms.find((d) => d.id === view.dm)
+  const dmOther = dm && profiles[dm.user_a === uid ? dm.user_b : dm.user_a]
+
+  useEffect(() => { // abre o primeiro canal ao entrar num servidor
+    if (server && !channel && sChannels.length) {
+      const first = sChannels.find((c) => c.type === 'text')
+      if (first) setView((v) => ({ ...v, channel: first.id }))
+    }
+  }, [view.server, sChannels.length])
+
+  const serverUnread = (sid) => (channels[sid] || []).reduce((n, c) => n + (unread[c.id] || 0), 0)
+  const dmUnread = dms.reduce((n, d) => n + (unread[d.id] || 0), 0)
+  const voiceInRoom = (room) => Object.entries(presence).filter(([, p]) => p.voice?.room === room).map(([id]) => profiles[id]).filter(Boolean)
+
+  const memberList = useMemo(() => {
+    const ids = server ? (members[server.id] || []).map((m) => m.user_id) : []
+    const ps = ids.map((id) => profiles[id]).filter(Boolean)
+    const on = ps.filter((p) => statusOf(p.id) !== 'offline'), off = ps.filter((p) => statusOf(p.id) === 'offline')
+    return { on, off }
+  }, [server, members, profiles, presence, myStatus])
+
+  const inThisVoice = voice && ((channel && voice.room === 'ch_' + channel.id) || (dm && voice.room === 'dm_' + dm.id))
+
+  const layout = (
+    <div className={'app' + (shake ? ' shake' : '')}>
+      {/* Barra de servidores */}
+      <nav className="rail">
+        <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', dm: dms[0]?.id })}>
+          {Icon.chat}{dmUnread > 0 && <span className="badge">{dmUnread}</span>}
+        </button>
+        <div className="rail-sep" />
+        {servers.map((s) => (
+          <button key={s.id} className={'rail-btn' + (view.server === s.id ? ' active' : '')} title={s.name} onClick={() => setView({ server: s.id })}>
+            {s.icon_url ? <img src={s.icon_url} alt="" /> : <span>{s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase()}</span>}
+            {serverUnread(s.id) > 0 && view.server !== s.id && <span className="badge">{serverUnread(s.id)}</span>}
+          </button>
+        ))}
+        <button className="rail-btn add" title="Adicionar servidor" onClick={() => setModal({ type: 'add' })}>{Icon.plus}</button>
+      </nav>
+
+      {/* Lista de canais / conversas */}
+      <aside className="sidebar">
+        {server ? (
+          <>
+            <button className="side-head" onClick={() => setModal({ type: 'server' })}><b>{server.name}</b>{Icon.gear}</button>
+            <div className="side-scroll">
+              <div className="cat">CANAIS DE TEXTO</div>
+              {sChannels.filter((c) => c.type === 'text').map((c) => (
+                <button key={c.id} className={'ch' + (view.channel === c.id ? ' active' : '') + (unread[c.id] ? ' unread' : '')} onClick={() => setView({ server: server.id, channel: c.id })}>
+                  {Icon.hash}<span>{c.name}</span>{unread[c.id] > 0 && <span className="badge small">{unread[c.id]}</span>}
+                </button>
+              ))}
+              <div className="cat">CANAIS DE VOZ</div>
+              {sChannels.filter((c) => c.type === 'voice').map((c) => {
+                const room = 'ch_' + c.id
+                const live = voice?.room === room
+                const people = voiceInRoom(room)
+                return (
+                  <div key={c.id}>
+                    <button className={'ch' + (view.channel === c.id ? ' active' : '') + (live ? ' live' : '')}
+                      onClick={() => { setView({ server: server.id, channel: c.id }); joinVoice(room, `${c.name} / ${server.name}`, { server: server.id, channel: c.id }) }}>
+                      {Icon.speaker}<span>{c.name}</span>
+                    </button>
+                    <div className="voice-members">
+                      {live && !demo ? <LiveVoiceMembers profiles={profiles} />
+                        : people.map((p) => <div key={p.id} className={'voice-member' + (demo && p.id === demo.speaking ? ' speaking' : '')}><Avatar p={p} size={22} /><span>{displayName(p)}</span></div>)}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="side-head"><b>Conversas</b><button className="icon-btn" title="Nova conversa" onClick={() => setModal({ type: 'newdm' })}>{Icon.plus}</button></div>
+            <div className="side-scroll">
+              {dms.map((d) => {
+                const o = profiles[d.user_a === uid ? d.user_b : d.user_a]
+                if (!o) return null
+                return (
+                  <button key={d.id} className={'dm-row' + (view.dm === d.id ? ' active' : '') + (unread[d.id] ? ' unread' : '')} onClick={() => setView({ server: 'home', dm: d.id })}>
+                    <Avatar p={o} size={34} status={statusOf(o.id)} />
+                    <div className="dm-txt"><b>{displayName(o)}</b><span>{o.status_message || STATUS[statusOf(o.id)].label}</span></div>
+                    {unread[d.id] > 0 && <span className="badge small">{unread[d.id]}</span>}
+                  </button>
+                )
+              })}
+              {!dms.length && <p className="muted pad">Nenhuma conversa ainda. Clique no + para começar.</p>}
+            </div>
+          </>
+        )}
+        {voice && (demo
+          ? <div className="voice-panel"><div className="vp-info"><b style={{ color: '#22c55e' }}>Voz conectada</b><span>{voice.title}</span></div><div className="vp-btns"><button className="icon-btn">🎙️</button><button className="icon-btn">🎧</button><button className="icon-btn danger">{Icon.leave}</button></div></div>
+          : <VoicePanel title={voice.title} deafened={deafened} setDeafened={setDeafened} onLeave={leaveVoice} onOpen={() => voice.back && setView(voice.back)} />)}
+        {/* Painel do usuário (status estilo MSN) */}
+        <div className="user-panel">
+          <button className="up-me" onClick={() => setStatusMenu(!statusMenu)}>
+            <Avatar p={me} size={34} status={myStatus} />
+            <div className="up-txt"><b style={{ color: me.name_color || undefined }}>{displayName(me)}</b><span>{me.status_message || STATUS[myStatus].label}</span></div>
+          </button>
+          <button className="icon-btn" title="Configurações" onClick={() => setModal({ type: 'settings' })}>{Icon.gear}</button>
+          {statusMenu && (
+            <div className="status-menu">
+              {['online', 'ausente', 'ocupado', 'invisivel'].map((s) => (
+                <button key={s} onClick={() => setStatus(s)}><span className="dot" style={{ background: STATUS[s].color }} />{STATUS[s].label}</button>
+              ))}
+              <hr /><button onClick={() => { setStatusMenu(false); setModal({ type: 'editProfile' }) }}>✏️ Editar perfil</button>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Área principal */}
+      <main className="content">
+        {channel?.type === 'voice' ? (
+          inThisVoice ? (demo ? <FakeStage people={voiceInRoom('ch_' + channel.id)} title={channel.name} /> : <Stage title={channel.name} onLeave={leaveVoice} />)
+            : <div className="empty"><h2>🔊 {channel.name}</h2><button className="btn primary" onClick={() => joinVoice('ch_' + channel.id, `${channel.name} / ${server.name}`, view)}>Entrar na sala de voz</button></div>
+        ) : channel ? (
+          <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} me={me} profiles={profiles} subscribe={subscribe}
+            demoMessages={demo?.messages?.[channel.id]} onOpenProfile={(id) => setModal({ type: 'profile', id })} myStickers={myStickers}
+            onAddSticker={addSticker} onSaveSticker={saveSticker}
+            headerExtra={<button className="icon-btn" title="Membros">{Icon.users}</button>} />
+        ) : dm && dmOther ? (
+          <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id) }}
+            me={me} profiles={profiles} subscribe={subscribe} demoMessages={demo?.messages?.[dm.id]} myStickers={myStickers}
+            onAddSticker={addSticker} onSaveSticker={saveSticker}
+            onOpenProfile={(id) => setModal({ type: 'profile', id })}
+            onJoinCall={() => joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view)}
+            headerExtra={<>
+              <button className="icon-btn" title="Chamada de voz" onClick={() => { joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view); sendSpecial(dm.id, SPECIAL.call) }}>{Icon.phone}</button>
+              <button className="icon-btn" title="Chamar atenção" onClick={() => { sendSpecial(dm.id, SPECIAL.nudge); sounds.nudge(); doShake() }}>{Icon.bell}</button>
+            </>}>
+            {inThisVoice && (demo ? <FakeStage people={[me, dmOther]} title="Chamada" /> : <Stage compact title={'Chamada com ' + displayName(dmOther)} onLeave={leaveVoice} />)}
+          </Chat>
+        ) : (
+          <div className="empty"><div className="brand-mark big">G</div><h2>Bem-vindo(a) ao {APP_NAME}!</h2>
+            <p className="muted">Crie um servidor para seus amigos ou entre com um convite.</p>
+            <div className="row"><button className="btn primary" onClick={() => setModal({ type: 'add' })}>Adicionar servidor</button><button className="btn ghost" onClick={() => setModal({ type: 'newdm' })}>Nova conversa</button></div></div>
+        )}
+      </main>
+
+      {/* Membros (estilo lista de contatos do MSN) */}
+      {server && channel?.type !== 'voice' && (
+        <aside className="members">
+          <div className="cat">ONLINE — {memberList.on.length}</div>
+          {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
+          <div className="cat">OFFLINE — {memberList.off.length}</div>
+          {memberList.off.map((p) => <MemberRow key={p.id} p={p} st="offline" owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
+        </aside>
+      )}
+
+      {/* Janelas */}
+      {modal?.type === 'add' && <AddServer onClose={() => setModal(null)} onDone={async (sid) => { setModal(null); await loadServers(); await loadProfiles(); setView({ server: sid }) }} />}
+      {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} onClose={() => setModal(null)} onChanged={loadServers}
+        onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
+      {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
+      {modal?.type === 'settings' && <AppSettings onClose={() => setModal(null)} onLogout={() => { setVoice(null); sb().auth.signOut() }} />}
+      {modal?.type === 'editProfile' && <ProfileEditor me={me} demo={demo} onClose={() => setModal(null)} onSaved={(p) => setProfiles((m) => ({ ...m, [uid]: p }))} />}
+      {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} isMe={modal.id === uid}
+        onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)} />}
+      <ScreenPicker />
+      <UpdateBanner />
+    </div>
+  )
+
+  if (demo) return layout
+  return (
+    <VoiceShell voice={voice} livekitUrl={getConfig()?.livekitUrl} deafened={deafened} onLeft={() => setVoice(null)}>
+      {layout}
+    </VoiceShell>
+  )
+}
+
+function MemberRow({ p, st, owner, onClick }) {
+  return (
+    <button className={'member' + (st === 'offline' ? ' off' : '')} onClick={onClick}>
+      <Avatar p={p} size={32} status={st} />
+      <div className="m-txt"><b style={{ color: p.name_color || undefined }}>{displayName(p)} {owner && <span title="Dono">👑</span>}</b>{p.status_message && <span>{p.status_message}</span>}</div>
+    </button>
+  )
+}

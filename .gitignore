@@ -1,0 +1,5 @@
+node_modules/
+web/dist/
+desktop/web/
+desktop/out/
+*.zip
