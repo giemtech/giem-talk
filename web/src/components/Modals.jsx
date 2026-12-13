@@ -4,14 +4,14 @@ import {
   sb, uploadFile, AVATAR_STYLES, avatarSrc, STATUS, displayName, encodeSetup, getConfig, clearConfig, isElectron,
 } from '../lib/core'
 
-const NAME_COLORS = ['', '#F000D8', '#c084fc', '#60a5fa', '#22d3ee', '#4ade80', '#facc15', '#fb923c', '#f87171']
-const BANNERS = ['#35006F', '#F000D8', '#1e3a8a', '#065f46', '#7c2d12', '#111827', '#be185d', '#0e7490']
+const NAME_COLORS = ['', '#7C4DFF', '#5EEAD4', '#F9A8D4', '#c084fc', '#60a5fa', '#22d3ee', '#4ade80', '#facc15', '#fb923c', '#f87171']
+const BANNERS = ['#7C4DFF', '#5EEAD4', '#F9A8D4', '#35006F', '#1e3a8a', '#065f46', '#7c2d12', '#111827', '#be185d', '#0e7490']
 
 // ---------- Editar perfil ----------
 export function ProfileEditor({ me, onClose, onSaved, demo }) {
   const [f, setF] = useState({
     display_name: me.display_name || '', status_message: me.status_message || '', bio: me.bio || '',
-    name_color: me.name_color || '', banner_color: me.banner_color || '#35006F', avatar_url: me.avatar_url || '',
+    name_color: me.name_color || '', banner_color: me.banner_color || '#7C4DFF', avatar_url: me.avatar_url || '',
   })
   const [style, setStyle] = useState(me.avatar_url?.startsWith('dice:') ? me.avatar_url.split(':')[1] : 'adventurer')
   const [seeds, setSeeds] = useState(() => Array.from({ length: 12 }, (_, i) => (i === 0 ? me.username : Math.random().toString(36).slice(2, 8))))
@@ -68,7 +68,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
 export function ProfileCardBody({ p, status }) {
   return (
     <div className="pcard">
-      <div className="pcard-banner" style={{ background: p.banner_color || '#35006F' }} />
+      <div className="pcard-banner" style={{ background: p.banner_color || '#7C4DFF' }} />
       <div className="pcard-avatar"><Avatar p={p} size={88} status={status} /></div>
       <div className="pcard-info">
         <h3 style={{ color: p.name_color || undefined }}>{displayName(p)}</h3>
@@ -197,7 +197,7 @@ export function AppSettings({ onClose, onLogout }) {
       <p className="muted small">Mande este código para os amigos que forem instalar o programa. Ele só aponta para o servidor, não dá acesso à sua conta.</p>
       <textarea readOnly rows={3} value={code} />
       <div className="row"><button className="btn primary" onClick={() => { navigator.clipboard.writeText(code); setCopied(true) }}>{copied ? 'Copiado!' : 'Copiar código'}</button></div>
-      <p className="muted small">Versão {__APP_VERSION__}{info ? ` · programa ${info.shell}` : ''} — o Giem Talk se atualiza sozinho.</p>
+      <p className="muted small">Versão {__APP_VERSION__}{info ? ` · programa ${info.shell}` : ''} — o Vubby se atualiza sozinho.</p>
       <div className="modal-foot">
         <button className="btn ghost" onClick={() => { if (confirm('Trocar o servidor configurado?')) { clearConfig(); location.reload() } }}>Trocar servidor</button>
         <button className="btn danger" onClick={onLogout}>Sair da conta</button>
@@ -234,7 +234,7 @@ export function UpdateBanner() {
   return (
     <div className="update-banner">
       {u.kind === 'ready' ? <>
-        <span>✨ Nova versão {u.version} do Giem Talk pronta!{u.notes ? ' ' + u.notes : ''}</span>
+        <span>✨ Nova versão {u.version} do Vubby pronta!{u.notes ? ' ' + u.notes : ''}</span>
         <button className="btn small primary" onClick={() => window.giem.applyUpdate()}>Atualizar agora</button>
       </> : u.kind === 'restart' ? <>
         <span>✨ Saiu a versão {u.version}! Feche e abra o programa para atualizar.</span>

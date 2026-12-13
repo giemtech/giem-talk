@@ -1,6 +1,6 @@
-# Giem Talk
+# Vubby
 
-Chat com servidores, canais de texto e voz, conversas privadas, chamadas de vídeo, compartilhamento de tela, figurinhas e perfis estilo MSN. Feito pela **Giem Tech**.
+Vubby: chat com servidores, canais de texto e voz, conversas privadas, chamadas de vídeo, compartilhamento de tela, figurinhas e perfis estilo MSN. Feito pela **Giem Tech**.
 
 ## Como funciona a atualização
 O programa para Windows confere este repositório ao abrir (e a cada 30 minutos).

@@ -6,8 +6,8 @@ import { demoData } from './demo'
 function Logo() {
   return (
     <div className="brand">
-      <div className="brand-mark">G</div>
-      <div><b>{APP_NAME}</b><span>converse, jogue, compartilhe</span></div>
+      <img className="brand-mascot" src="./brand/vubby-oi.webp" alt="" />
+      <div><img className="brand-logo" src="./brand/logo.png" alt={APP_NAME} /><span>converse, jogue, compartilhe</span></div>
     </div>
   )
 }

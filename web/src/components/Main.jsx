@@ -322,7 +322,7 @@ export default function Main({ session, demo }) {
             {inThisVoice && (demo ? <FakeStage people={[me, dmOther]} title="Chamada" /> : <Stage compact title={'Chamada com ' + displayName(dmOther)} onLeave={leaveVoice} />)}
           </Chat>
         ) : (
-          <div className="empty"><div className="brand-mark big">G</div><h2>Bem-vindo(a) ao {APP_NAME}!</h2>
+          <div className="empty"><img className="empty-mascot" src="./brand/vubby-feliz.webp" alt="" /><h2>Bem-vindo(a) ao {APP_NAME}!</h2>
             <p className="muted">Crie um servidor para seus amigos ou entre com um convite.</p>
             <div className="row"><button className="btn primary" onClick={() => setModal({ type: 'add' })}>Adicionar servidor</button><button className="btn ghost" onClick={() => setModal({ type: 'newdm' })}>Nova conversa</button></div></div>
         )}

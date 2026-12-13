@@ -59,7 +59,7 @@ export default function SettingsScreen({ me, onClose, onLogout, onEditProfile })
           {SECTIONS.map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
           <hr />
           <button className="danger" onClick={onLogout}>Sair da conta</button>
-          <div className="set-version">Giem Talk {__APP_VERSION__}{info ? ` · programa ${info.shell}` : ''}</div>
+          <div className="set-version">Vubby {__APP_VERSION__}{info ? ` · programa ${info.shell}` : ''}</div>
         </div>
       </nav>
       <main className="set-main">
@@ -68,7 +68,7 @@ export default function SettingsScreen({ me, onClose, onLogout, onEditProfile })
           {tab === 'conta' && <>
             <h2>Minha conta</h2>
             <div className="acc-card">
-              <div className="acc-banner" style={{ background: me.banner_color || '#35006F' }} />
+              <div className="acc-banner" style={{ background: me.banner_color || '#7C4DFF' }} />
               <div className="acc-row"><Avatar p={me} size={72} /><div><b style={{ color: me.name_color || undefined }}>{displayName(me)}</b><span>@{me.username}</span></div>
                 <button className="btn primary" onClick={onEditProfile}>Editar perfil</button></div>
             </div>

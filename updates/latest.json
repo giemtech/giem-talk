@@ -1,28 +1,40 @@
 {
-  "version": "0.3.5",
-  "dir": "v0.3.5",
+  "version": "0.5.0",
+  "dir": "v0.5.0",
   "minShell": "0.3.0",
-  "notes": "O programa agora recebe as atualizações na hora.",
+  "notes": "Agora o app se chama Vubby 💜 Visual novo com o mascote.",
   "files": [
     {
-      "path": "assets/index-BN9YB4Nw.css",
-      "sha256": "6f8b5616c44172f65c5f0a0af4d148f9f76c0ad965ff66387bc44b5eed29d050"
+      "path": "assets/index-CcydxGnH.css",
+      "sha256": "3cd3411c1fef8efc7500fb0bdad79bbd0f384731f2e2695d5a51dfbba667a492"
     },
     {
-      "path": "assets/index-Ryfa8Les.js",
-      "sha256": "acc29288ac35d29a23e4023650367461f4c1d4253facfc372aca62179e4d8133"
+      "path": "assets/index-GjYSOf4z.js",
+      "sha256": "f1684c3638eb33f570dd86401f72327cda16d7db1dac05537113ed42dc3060de"
+    },
+    {
+      "path": "brand/logo.png",
+      "sha256": "dc8a9c50c6526c7d2d303a4372a91b54776e540b7438074fac9b5aefc1683291"
+    },
+    {
+      "path": "brand/vubby-feliz.webp",
+      "sha256": "a49f2ddaf5193bc82804338b931c9d8546d7cc9b88f6b6cdec5db76441010807"
+    },
+    {
+      "path": "brand/vubby-oi.webp",
+      "sha256": "273dfeb615ccb3e499cbc51508da6c59ea0da88a443d1e3ad41305b1fd726334"
     },
     {
       "path": "icon.png",
-      "sha256": "0eccd90facd6f891dfd704e0697550d444abbe513ca634bb51cf69e6fc19abab"
+      "sha256": "93d3c9e04eb608347a35e33d0142aea0e12b63a712c8bf34019a839c8995a574"
     },
     {
       "path": "index.html",
-      "sha256": "dcd427f5df5c147eafdbfce80385b18e33bcbe3e55c5da4c00cf494653d3f526"
+      "sha256": "9f12ea9fafaa4257f8e8805e3ddc9c8d43034f62cbc59767eee69cd90f2d8d3a"
     },
     {
       "path": "version.json",
-      "sha256": "0330965b15fa899935ba6784bb0b8ad49df64589f6dbc1fce7ba78a007b8b536"
+      "sha256": "1ca74bd4bc478f15fd14bea176074894a7a169d54acc3cde5594969d8fee8123"
     }
   ]
 }

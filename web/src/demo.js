@@ -8,7 +8,7 @@ export function demoData(hash) {
     u3: P('u3', 'edenilson', 'Ede', { avatar_url: 'dice:bottts:ede', name_color: '#60a5fa' }),
     u4: P('u4', 'rafa', 'Rafa', { avatar_url: 'dice:funEmoji:rafa', status: 'ocupado', status_message: 'trabalhando 😩' }),
     u5: P('u5', 'lucas', 'Lucas', { avatar_url: 'dice:pixelArt:lucas' }),
-    bot: P('bot', 'giembot', 'Giem Bot', { avatar_url: 'dice:bottts:giembot', is_bot: true, name_color: '#F000D8', status_message: 'Digite !ajuda para testar o app 🤖' }),
+    bot: P('bot', 'vubby', 'Vubby', { avatar_url: './brand/vubby-oi.webp', is_bot: true, name_color: '#5EEAD4', status_message: 'Digite !ajuda para testar o app 🤖' }),
     u6: P('u6', 'gabi', 'Gabi', { avatar_url: 'dice:lorelei:gabi', status_message: '✨' }),
   }
   const now = Date.now(), t = (min) => new Date(now - min * 60000).toISOString()
@@ -43,7 +43,7 @@ export function demoData(hash) {
       { id: 'm8', author_id: 'u3', content: sticker('🏆'), created_at: t(4) },
     ],
     d0: [
-      { id: 'b1', author_id: 'bot', content: 'Bem-vindo(a) ao Giem Talk! 🎉 Eu sou o Giem Bot, o robô de testes.', created_at: t(9) },
+      { id: 'b1', author_id: 'bot', content: 'Oi! Eu sou o Vubby 💜 Bem-vindo(a)!', created_at: t(9) },
       { id: 'b2', author_id: 'bot', content: 'Me mande !ajuda para ver os comandos. Dá pra testar figurinhas, imagens, "chamar atenção" e mais.', created_at: t(9) },
       { id: 'b3', author_id: 'me', content: 'oi', created_at: t(3) },
       { id: 'b4', author_id: 'bot', content: 'Fala, Paulo! 👋 Tô funcionando. Manda !ajuda para ver o que eu sei fazer.', created_at: t(3) },

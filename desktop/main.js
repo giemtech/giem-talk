@@ -1,7 +1,9 @@
-// Giem Talk - programa para Windows
+// Vubby - programa para Windows (Giem Tech)
 const { app, BrowserWindow, session, desktopCapturer, ipcMain, shell, Menu, Tray, nativeImage } = require('electron')
 const path = require('path')
 const fs = require('fs')
+// mantém a mesma pasta de dados da versão "Giem Talk" (login e configurações continuam)
+app.setPath('userData', path.join(app.getPath('appData'), 'Giem Talk'))
 const crypto = require('crypto')
 
 // ---------- Atualização automática das telas (baixa do GitHub da Giem) ----------
@@ -60,7 +62,7 @@ let win, pendingPick = null, tray = null
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 940, minHeight: 600,
-    backgroundColor: '#110a1a', title: 'Giem Talk', autoHideMenuBar: true,
+    backgroundColor: '#0B1026', title: 'Vubby', autoHideMenuBar: true,
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false },
   })
@@ -122,9 +124,9 @@ else {
     createWindow()
     const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 })
     tray = new Tray(img)
-    tray.setToolTip('Giem Talk')
+    tray.setToolTip('Vubby')
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Abrir Giem Talk', click: () => win.show() },
+      { label: 'Abrir Vubby', click: () => win.show() },
       { label: 'Sair', click: () => { app.isQuitting = true; app.quit() } },
     ]))
     tray.on('click', () => win.show())

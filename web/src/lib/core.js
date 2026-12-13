@@ -3,7 +3,7 @@ import { createAvatar } from '@dicebear/core'
 import * as styles from '@dicebear/collection'
 import { getSettings } from './settings'
 
-export const APP_NAME = 'Giem Talk'
+export const APP_NAME = 'Vubby'
 
 // ---------- Configuração (chaves do Supabase e do LiveKit) ----------
 const KEY = 'giemtalk.config'
