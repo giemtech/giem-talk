@@ -1,4 +1,24 @@
+import { useState } from 'react'
+import { LOCAL_EMOJI_LIST } from '../lib/localEmoji'
 import { avatarSrc, STATUS, isPremium, steamCover, since } from '../lib/core'
+
+// Emoji em desenho vetorial (fica liso em qualquer tamanho). Sem internet, usa o do sistema.
+const LOCAL_EMOJI = new Set(LOCAL_EMOJI_LIST)
+export const emojiCode = (e) => {
+  const cps = [...e].map((c) => c.codePointAt(0).toString(16))
+  return (e.includes('\u200d') ? cps : cps.filter((c) => c !== 'fe0f')).join('-')
+}
+export const emojiUrl = (e) => {
+  const c = emojiCode(e)
+  return LOCAL_EMOJI.has(c) ? `./emoji/${c}.svg` : `https://cdn.jsdelivr.net/npm/@twemoji/svg@15.0.0/${c}.svg`
+}
+export function Emoji({ e, className = '' }) {
+  const [bad, setBad] = useState(false)
+  if (bad) return <span className={'emj-txt ' + className}>{e}</span>
+  return <img className={'emj ' + className} src={emojiUrl(e)} alt={e} draggable={false} onError={() => setBad(true)} />
+}
+const EMOJI_RE = /(\p{Regional_Indicator}{2}|[#*0-9]\ufe0f?\u20e3|\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})*(?:\u200d\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})*)*)/u
+export const emojify = (text) => text.split(new RegExp(EMOJI_RE.source, 'gu')).map((part, i) => (i % 2 ? <Emoji key={i} e={part} /> : part))
 
 export function Avatar({ p, size = 40, status, onClick }) {
   const st = status && STATUS[status]

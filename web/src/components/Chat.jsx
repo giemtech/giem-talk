@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon, Badges } from './ui'
+import { Avatar, Icon, Badges, Emoji, emojify } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
 } from '../lib/core'
@@ -13,7 +13,7 @@ function RichText({ text }) {
     <div className={'msg-text' + (emojiOnly ? ' jumbo' : '')}>
       {text.split(URL_RE).map((part, i) => /^https?:\/\//.test(part)
         ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a>
-        : <span key={i}>{part}</span>)}
+        : <span key={i}>{emojify(part)}</span>)}
     </div>
   )
 }
@@ -38,8 +38,8 @@ function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onC
         <button className={tab === 'pack' ? 'on' : ''} onClick={() => setTab('pack')}>Figurinhas</button>
         <button className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>Minhas</button>
       </div>
-      {tab === 'emoji' && <div className="emoji-grid">{EMOJIS.map((e) => <button key={e} onClick={() => onEmoji(e)}>{e}</button>)}</div>}
-      {tab === 'pack' && <div className="sticker-grid">{STICKER_PACK.map((e) => <button key={e} className="st-emoji" onClick={() => onSticker('emoji:' + e)}>{e}</button>)}</div>}
+      {tab === 'emoji' && <div className="emoji-grid">{EMOJIS.map((e) => <button key={e} title={e} onClick={() => onEmoji(e)}><Emoji e={e} /></button>)}</div>}
+      {tab === 'pack' && <div className="sticker-grid">{STICKER_PACK.map((e) => <button key={e} className="st-emoji" onClick={() => onSticker('emoji:' + e)}><Emoji e={e} /></button>)}</div>}
       {tab === 'mine' && (
         <div className="sticker-grid">
           <button className="st-add" onClick={() => fileRef.current.click()}>＋<span>Nova figurinha</span></button>
@@ -264,7 +264,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                     {img && <LazyImg src={m.attachment_url} onOpen={() => setLightbox(m.attachment_url)} />}
                     {m.attachment_url && m.attachment_type?.startsWith('video/') && <video className="msg-img" src={m.attachment_url} controls />}
                     {m.attachment_url && !img && !m.attachment_type?.startsWith('video/') && <a className="msg-file" href={m.attachment_url} target="_blank" rel="noreferrer">📎 {m.attachment_name || 'arquivo'}</a>}
-                    {sticker ? (special.value.startsWith('emoji:') ? <div className="sticker-emoji">{special.value.slice(6)}</div> : <img className="sticker-img" src={special.value} alt="figurinha" />)
+                    {sticker ? (special.value.startsWith('emoji:') ? <div className="sticker-emoji"><Emoji e={special.value.slice(6)} /></div> : <img className="sticker-img" src={special.value} alt="figurinha" />)
                       : editing?.id === m.id ? (
                         <div className="edit-box">
                           <textarea autoFocus value={editing.text} onChange={(e) => setEditing({ ...editing, text: e.target.value })}
@@ -281,7 +281,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                     {mine && m.content && !special && <button title="Editar" onClick={() => setEditing({ id: m.id, text: m.content })}>✏️</button>}
                     {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
                     {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
-                    {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => toggleReact(m, e)}>{e}</button>)}</div>}
+                    {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => toggleReact(m, e)}><Emoji e={e} /></button>)}</div>}
                   </div>
                 </div>
               )}
@@ -289,7 +289,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                 <div className={'reacts ' + (mine ? 'out' : 'in') + (isGroup && !mine ? ' indent' : '')}>
                   {Object.entries((reacts[m.id] || []).reduce((acc, r) => { (acc[r.emoji] ||= []).push(r.user_id); return acc }, {})).map(([e, users]) => (
                     <button key={e} className={'react-chip' + (users.includes(me.id) ? ' mine' : '')} onClick={() => toggleReact(m, e)}
-                      title={users.map((u) => (u === me.id ? 'Você' : displayName(profiles[u]))).join(', ')}>{e} <b>{users.length}</b></button>
+                      title={users.map((u) => (u === me.id ? 'Você' : displayName(profiles[u]))).join(', ')}><Emoji e={e} /> <b>{users.length}</b></button>
                   ))}
                 </div>
               )}
