@@ -45,7 +45,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
     }
     onSaved({ ...me, ...patch }); onClose()
   }
-  const P = () => !prem && <span className="prem-pill">💎 Premium</span>
+  const P = () => !prem && <span className="prem-pill">VUBBY+</span>
 
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -144,7 +144,7 @@ export function ProfileEditor({ me, onClose, onSaved, demo }) {
         <aside className="pe2-side">
           <div className="pe2-sec">Prévia</div>
           <ProfileCardBody p={prem ? preview : { ...preview, avatar_frame: '', banner_url: '', name_effect: '', profile_badge: '', card_theme: '' }} status={me.status || 'online'} />
-          {!prem && <button className="pe2-upsell" onClick={ask}><b>💎 Vubby Premium</b><span>Molduras, capas, emblema, nome brilhante, cartão colorido, GIF no avatar e mais</span></button>}
+          {!prem && <button className="pe2-upsell" onClick={ask}><b>Vubby+ <span className="plus-tag">VUBBY+</span></b><span>Molduras, capas, emblema, nome brilhante, cartão colorido, GIF no avatar e mais</span></button>}
         </aside>
       </div>
     </div>

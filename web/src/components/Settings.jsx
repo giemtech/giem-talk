@@ -5,14 +5,14 @@ import { Badges } from './ui'
 import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf } from '../lib/core'
 
 // ---------- Premium ----------
-export const PremTag = () => <span className="prem-pill">💎 Premium</span>
+export const PremTag = () => <span className="prem-pill">VUBBY+</span>
 export function PremiumInfo({ onClose }) {
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="prem-modal">
-        <div className="prem-hero">💎</div>
-        <h3>Recurso Premium</h3>
-        <p>Com o Vubby Premium você libera:</p>
+        <div className="prem-hero"><span className="plus-tag big">VUBBY+</span></div>
+        <h3>Recurso do Vubby+</h3>
+        <p>Com o Vubby+ (Premium) você libera:</p>
         <ul>
           <li>🎨 Todos os temas, cores e papéis de parede</li>
           <li>🖼️ Molduras, avatar em GIF e galeria de avatares</li>
@@ -116,7 +116,7 @@ function AdminPanel() {
         const p = isPremium(u)
         return (
           <div key={u.id} className="admin-row">
-            <div className="ar-info"><b>{u.display_name || u.username} {p && '💎'} {u.is_admin && <span className="adm-tag">ADMIN</span>}</b>
+            <div className="ar-info"><b>{u.display_name || u.username} {p && <span className="plus-tag">VUBBY+</span>} {u.is_admin && <span className="adm-tag">ADMIN</span>}</b>
               <span>@{u.username} · {u.email}</span>
               <span>Entrou {new Date(u.created_at).toLocaleDateString('pt-BR')} · {u.messages} mensagens{u.last_sign_in_at ? ' · último acesso ' + timeLabel(u.last_sign_in_at) : ''}</span>
               {p && <span className="prem-info">💎 Premium {u.premium_forever ? 'para sempre' : 'até ' + new Date(u.premium_until).toLocaleDateString('pt-BR')}</span>}

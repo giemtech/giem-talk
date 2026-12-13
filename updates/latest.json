@@ -1,16 +1,16 @@
 {
-  "version": "0.8.9",
-  "dir": "v0.8.9",
+  "version": "0.9.0",
+  "dir": "v0.9.0",
   "minShell": "0.3.0",
-  "notes": "Painéis podem ficar bem maiores ou menores.",
+  "notes": "Selo VUBBY+ no lugar do diamante e painel de voz arrumado.",
   "files": [
     {
-      "path": "assets/index-BFbI_EeL.js",
-      "sha256": "2b73a9fc192426a3f6200fb6dedd52afd0984816b0ce34d251644a3bfa478d98"
+      "path": "assets/index-B6xm2AnT.js",
+      "sha256": "710c525ce143b662585607e12eaba463642fe6822e0c7f466e58316837068790"
     },
     {
-      "path": "assets/index-Dmi_zlGL.css",
-      "sha256": "d6c8564166900f66b6e6db85953516d09e95ecdd1941f111c4bd5b342100091b"
+      "path": "assets/index-CgLiz9q_.css",
+      "sha256": "ca2ba1331ff08fadb4bbe051a1455ef20760c91020211167c27bed955ee8ebf7"
     },
     {
       "path": "brand/logo.png",
@@ -594,11 +594,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "40cb8c23fb7b7f10c3fd9545835265e3245c95a6acc539aacb66f2c2d71f8dde"
+      "sha256": "7b9af9dc3ec4ec3b3a3373deb0f8adda4d332de0048c1a75576e7fa6f8b5376c"
     },
     {
       "path": "version.json",
-      "sha256": "284868713d9be2264c6d8210f71a6fc008c2fc4219097c473fc1ae54c3300072"
+      "sha256": "d975817b27fe2aa3aa6275bb7059e4b45298ef98fb34a60112845b42726966cc"
     }
   ]
 }

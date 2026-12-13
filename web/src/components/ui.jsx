@@ -39,7 +39,7 @@ export function MascotVideo({ className = '', style }) {
 }
 
 export function Badges({ p }) {
-  return <>{p?.is_bot && <span className="bot-tag">BOT</span>}{isPremium(p) && <span className="prem-tag" title="Premium">💎</span>}{badgeOf(p) && <span className="badge-emj" title="Emblema"><Emoji e={badgeOf(p)} /></span>}</>
+  return <>{p?.is_bot && <span className="bot-tag">BOT</span>}{isPremium(p) && <span className="plus-tag" title="Vubby+ (Premium)">VUBBY+</span>}{badgeOf(p) && <span className="badge-emj" title="Emblema"><Emoji e={badgeOf(p)} /></span>}</>
 }
 
 export function GameIcon({ game, size = 16 }) {
