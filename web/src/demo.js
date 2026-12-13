@@ -36,10 +36,10 @@ export function demoData(hash) {
       { id: 'm1', author_id: 'u1', content: 'Fala galera! Hoje tem mix às 21h?', created_at: t(52) },
       { id: 'm2', author_id: 'u1', content: 'Já reservei o servidor 😎', created_at: t(51) },
       { id: 'm3', author_id: 'u3', content: 'Tô dentro! (y)', created_at: t(40) },
-      { id: 'm4', author_id: 'me', content: 'Bora! Vou entrar na sala "Jogando" daqui a pouco', created_at: t(30) },
+      { id: 'm4', author_id: 'me', content: 'Bora! Vou entrar na sala "Jogando" daqui a pouco', created_at: t(30), edited_at: t(29) },
       { id: 'm5', author_id: 'me', content: sticker('🔥'), created_at: t(30) },
       { id: 'm6', author_id: 'u6', content: 'olha o clutch de ontem kkkk', created_at: t(12), attachment_url: shot(), attachment_type: 'image/svg+xml' },
-      { id: 'm7', author_id: 'u2', content: '😂😂😂', created_at: t(10) },
+      { id: 'm7', author_id: 'u2', content: 'que isso kkkkk monstro', created_at: t(10), reply_to: 'm6' },
       { id: 'm8', author_id: 'u3', content: sticker('🏆'), created_at: t(4) },
     ],
     d0: [
@@ -68,6 +68,7 @@ export function demoData(hash) {
     '#demo-voz': { server: 's1', channel: 'v2' },
     '#demo-dm': { server: 'home', dm: 'd1' },
     '#demo-bot': { server: 'home', dm: 'd0' },
+    '#demo-amigos': { server: 'home', friends: true },
     '#demo-perfil': { server: 's1', channel: 'c1' },
     '#demo-config': { server: 's1', channel: 'c1' },
   }
@@ -76,6 +77,7 @@ export function demoData(hash) {
   return {
     me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',
     view: views[hash] || views['#demo'], unread: { c2: 3, d2: 2 }, openProfile: hash === '#demo-perfil',
+    friends: [{ id: 'f1', requester: 'me', addressee: 'u1', status: 'accepted' }, { id: 'f2', requester: 'u6', addressee: 'me', status: 'accepted' }, { id: 'f3', requester: 'u3', addressee: 'me', status: 'accepted' }, { id: 'f4', requester: 'u5', addressee: 'me', status: 'pending' }],
     stickers: [], myGame: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 20 * 60000 }, openSettings: hash === '#demo-config',
   }
 }

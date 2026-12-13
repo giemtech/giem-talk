@@ -72,7 +72,7 @@ export function ProfileCardBody({ p, status, game }) {
       <div className="pcard-avatar"><Avatar p={p} size={88} status={status} /></div>
       <div className="pcard-info">
         <h3 style={{ color: p.name_color || undefined }}>{displayName(p)}<Badges p={p} /></h3>
-        <div className="muted">@{p.username} · {STATUS[status]?.label || 'Offline'}</div>
+        <div className="muted">@{p.username} <button className="copy-at" title="Copiar @" onClick={() => navigator.clipboard.writeText('@' + p.username)}>📋</button> · {STATUS[status]?.label || 'Offline'}</div>
         {p.status_message && <div className="pcard-msg">“{p.status_message}”</div>}
         <GameCard game={game} />
         {p.bio && <><div className="field-label">Sobre mim</div><p className="pcard-bio">{p.bio}</p></>}
@@ -174,11 +174,12 @@ export function ServerSettings({ server, channels, me, onClose, onChanged, onLef
 // ---------- Nova conversa privada ----------
 export function NewDM({ profiles, me, onClose, onPick }) {
   const [q, setQ] = useState('')
-  const list = Object.values(profiles).filter((p) => p.id !== me.id &&
+  const list = Object.values(profiles).filter((p) => p.id !== me.id && !p.is_bot &&
     (displayName(p) + ' ' + p.username).toLowerCase().includes(q.toLowerCase())).slice(0, 30)
   return (
     <Modal title="Nova conversa" onClose={onClose}>
-      <input autoFocus placeholder="Procurar pelo nome de usuário" value={q} onChange={(e) => setQ(e.target.value)} />
+      <p className="muted small">Mostra seus amigos e quem está nos seus servidores. Para falar com alguém novo, adicione pelo @ em Amigos.</p>
+      <input autoFocus placeholder="Procurar pelo nome ou @" value={q} onChange={(e) => setQ(e.target.value.replace(/^@/, ''))} />
       <div className="user-list">{list.map((p) => (
         <button key={p.id} className="user-row" onClick={() => onPick(p.id)}><Avatar p={p} size={32} /><div><b>{displayName(p)}</b><span>@{p.username}</span></div></button>
       ))}{!list.length && <p className="muted">Ninguém encontrado.</p>}</div>

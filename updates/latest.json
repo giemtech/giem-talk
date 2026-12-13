@@ -1,16 +1,16 @@
 {
-  "version": "0.6.0",
-  "dir": "v0.6.0",
+  "version": "0.7.0",
+  "dir": "v0.7.0",
   "minShell": "0.3.0",
-  "notes": "Temas, jogo que você está jogando, botão de chamar atenção no chat e sugestões pelo Vubby.",
+  "notes": "Amigos pelo @, responder, editar e reagir às mensagens.",
   "files": [
     {
-      "path": "assets/index-BiDYnU3l.js",
-      "sha256": "415122691c33e13b785e3ba414a9d40fa4c3613030c50a1d217b82e3de6a1377"
+      "path": "assets/index-B-ZLmL5A.js",
+      "sha256": "ec757a9f2dfc97a78c84be3f9b51a447d64eb542e2299b9487f565aaac380a7b"
     },
     {
-      "path": "assets/index-kypBIC0K.css",
-      "sha256": "22de29d9a7aa2789b6efbc618a5686f3d6b1ffceac38a320499f19d5e39bcfef"
+      "path": "assets/index-bUxAGmyS.css",
+      "sha256": "a909198c42836ed1d606378d6dad0dd46b68fd22caad5ce8401dc05b8393ca40"
     },
     {
       "path": "brand/logo.png",
@@ -30,11 +30,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "7fce55819b8d64079a26843fe80fc13a9546372a1b7f1129f49d0ef1a9a52795"
+      "sha256": "39cb9fc37f613a94a94bf90090fdc0f6317c46ce1dc51db1f79a3b7e86ce8f97"
     },
     {
       "path": "version.json",
-      "sha256": "9f2a0f085af1d8d75c044cb7d0b9b45db4e975a2fa9354cfdf62731a791a0899"
+      "sha256": "47deec71c490e4aaed041316ff7c3377f40b937f6d7cf9e24010c3d2c76dbab3"
     }
   ]
 }

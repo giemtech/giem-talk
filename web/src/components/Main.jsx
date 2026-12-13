@@ -4,6 +4,7 @@ import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen from './Settings'
+import Friends from './Friends'
 import { useSettings, getSettings } from '../lib/settings'
 import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME } from '../lib/core'
 
@@ -14,7 +15,8 @@ export default function Main({ session, demo }) {
   const [channels, setChannels] = useState(demo?.channels || {})
   const [members, setMembers] = useState(demo?.members || {})
   const [dms, setDms] = useState(demo?.dms || [])
-  const [view, setView] = useState(demo?.view || { server: 'home' }) // {server, channel} ou {server:'home', dm}
+  const [view, setView] = useState(demo?.view || { server: 'home', friends: true })
+  const [friends, setFriends] = useState(demo?.friends || []) // {server, channel} ou {server:'home', dm}
   const [presence, setPresence] = useState(demo?.presence || {})
   const [unread, setUnread] = useState(demo?.unread || {})
   const [voice, setVoice] = useState(demo?.voice || null)
@@ -56,6 +58,10 @@ export default function Main({ session, demo }) {
     const { data } = await sb().from('dms').select('*').order('created_at', { ascending: false })
     setDms(data || [])
   }
+  const loadFriends = async () => {
+    const { data } = await sb().from('friendships').select('*')
+    setFriends(data || [])
+  }
   const loadStickers = async () => {
     const { data } = await sb().from('user_stickers').select('*').order('created_at', { ascending: false })
     setMyStickers(data || [])
@@ -63,7 +69,8 @@ export default function Main({ session, demo }) {
 
   useEffect(() => {
     if (demo) return
-    loadProfiles(); loadServers(); loadDms(); loadStickers()
+    loadProfiles(); loadServers(); loadDms(); loadStickers(); loadFriends()
+    sb().rpc('my_unread').then(({ data }) => data && setUnread(Object.fromEntries(data.map((r) => [r.target_id, Number(r.total)]))))
 
     // Tempo real: mensagens, perfis e canais
     const rt = sb().channel('global')
@@ -82,6 +89,10 @@ export default function Main({ session, demo }) {
           }
         }
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => listeners.current.forEach((fn) => fn({ ...m, __updated: true })))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, ({ eventType, new: n, old: o }) =>
+        listeners.current.forEach((fn) => fn({ ...(eventType === 'DELETE' ? o : n), __reaction: eventType === 'DELETE' ? 'del' : 'add' })))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => { loadFriends(); loadProfiles() })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old }) => listeners.current.forEach((fn) => fn({ ...old, __deleted: true })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, ({ new: p }) => p?.id && setProfiles((m) => ({ ...m, [p.id]: p })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, () => loadServers())
@@ -211,6 +222,7 @@ export default function Main({ session, demo }) {
     }
   }, [view.server, sChannels.length])
 
+  const pendingIn = friends.filter((f) => f.status === 'pending' && f.addressee === uid).length
   const serverUnread = (sid) => (channels[sid] || []).reduce((n, c) => n + (unread[c.id] || 0), 0)
   const dmUnread = dms.reduce((n, d) => n + (unread[d.id] || 0), 0)
   const voiceInRoom = (room) => Object.entries(presence).filter(([, p]) => p.voice?.room === room).map(([id]) => profiles[id]).filter(Boolean)
@@ -229,8 +241,8 @@ export default function Main({ session, demo }) {
       + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs') + ' wp-' + (settings.wallpaperStyle || 'textura')} style={{ '--fs': settings.fontSize + 'px' }}>
       {/* Barra de servidores */}
       <nav className="rail">
-        <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', dm: dms[0]?.id })}>
-          {Icon.chat}{dmUnread > 0 && <span className="badge">{dmUnread}</span>}
+        <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', friends: true })}>
+          {Icon.chat}{(dmUnread + pendingIn) > 0 && <span className="badge">{dmUnread + pendingIn}</span>}
         </button>
         <div className="rail-sep" />
         {servers.map((s) => (
@@ -278,6 +290,11 @@ export default function Main({ session, demo }) {
           <>
             <div className="side-head"><b>Conversas</b><button className="icon-btn" title="Nova conversa" onClick={() => setModal({ type: 'newdm' })}>{Icon.plus}</button></div>
             <div className="side-scroll">
+              <button className={'dm-row friends-btn' + (view.friends ? ' active' : '')} onClick={() => setView({ server: 'home', friends: true })}>
+                <span className="fb-ico">{Icon.users}</span><div className="dm-txt"><b>Amigos</b></div>
+                {pendingIn > 0 && <span className="badge small">{pendingIn}</span>}
+              </button>
+              <div className="cat">MENSAGENS DIRETAS</div>
               {dms.map((d) => {
                 const o = profiles[d.user_a === uid ? d.user_b : d.user_a]
                 if (!o) return null
@@ -316,7 +333,10 @@ export default function Main({ session, demo }) {
 
       {/* Área principal */}
       <main className="content">
-        {channel?.type === 'voice' ? (
+        {view.friends && view.server === 'home' ? (
+          <Friends me={me} friends={friends} profiles={profiles} statusOf={statusOf} gameOf={gameOf} demo={demo}
+            onMessage={openDmWith} onChanged={() => { loadFriends(); loadProfiles() }} />
+        ) : channel?.type === 'voice' ? (
           inThisVoice ? (demo ? <FakeStage people={voiceInRoom('ch_' + channel.id)} title={channel.name} /> : <Stage title={channel.name} onLeave={leaveVoice} />)
             : <div className="empty"><h2>🔊 {channel.name}</h2><button className="btn primary" onClick={() => joinVoice('ch_' + channel.id, `${channel.name} / ${server.name}`, view)}>Entrar na sala de voz</button></div>
         ) : channel ? (

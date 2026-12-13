@@ -180,7 +180,7 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
             <h2>Minha conta</h2>
             <div className="acc-card">
               <div className="acc-banner" style={{ background: me.banner_color || '#7C4DFF' }} />
-              <div className="acc-row"><Avatar p={me} size={72} /><div><b style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>@{me.username}{isPremium(me) ? ' · 💎 Premium' : ''}</span></div>
+              <div className="acc-row"><Avatar p={me} size={72} /><div><b style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b><span>@{me.username} <button className="copy-at" title="Copiar meu @" onClick={() => navigator.clipboard.writeText('@' + me.username)}>📋</button>{isPremium(me) ? ' · 💎 Premium' : ''}</span></div>
                 <button className="btn primary" onClick={onEditProfile}>Editar perfil</button></div>
             </div>
             <p className="muted small">Avatar, nome de exibição, frase pessoal, cores e bio ficam em “Editar perfil”.</p>
@@ -268,11 +268,14 @@ export default function SettingsScreen({ me, myGame, demo, onClose, onLogout, on
 
           {tab === 'avancado' && <>
             <h2>Avançado</h2>
+            {!import.meta.env.VITE_SUPABASE_URL && <>
             <div className="field-label">Código de configuração</div>
             <p className="muted small">Só é necessário em versões antigas do programa. Ele aponta para o servidor, não dá acesso à sua conta.</p>
             <textarea readOnly rows={3} value={encodeSetup(getConfig() || {})} />
             <div className="row">
               <button className="btn ghost" onClick={() => { navigator.clipboard.writeText(encodeSetup(getConfig() || {})); setCopied(true) }}>{copied ? 'Copiado!' : 'Copiar código'}</button>
+            </div></>}
+            <div className="row">
               <button className="btn ghost" onClick={() => { if (confirm('Voltar todas as configurações ao padrão?')) resetSettings() }}>Restaurar padrões</button>
               {!import.meta.env.VITE_SUPABASE_URL && <button className="btn ghost" onClick={() => { if (confirm('Trocar o servidor configurado?')) { clearConfig(); location.reload() } }}>Trocar servidor</button>}
             </div>

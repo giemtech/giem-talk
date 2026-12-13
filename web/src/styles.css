@@ -422,3 +422,47 @@ button.side-head:hover { background: var(--bg2); }
 .admin-row.sug.feita { opacity: .6; } .admin-row.sug.descartada { opacity: .4; }
 .admin-row.sug.nova { border-color: var(--accent); }
 .nudge-btn { color: #f59e0b; } .nudge-btn:hover { color: #fbbf24; }
+
+/* Responder, editar, reações */
+.quote { display: flex; flex-direction: column; text-align: left; width: 100%; background: #00000026; border-left: 3px solid var(--accent); border-radius: 6px; padding: 4px 8px; margin: 2px 0 5px; font-size: 13px; }
+.row.out .quote { border-left-color: var(--out-text); background: #00000030; }
+.quote b { font-size: 12.5px; color: var(--accent); } .row.out .quote b { color: var(--out-text); }
+.quote span { opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 380px; }
+.edited { font-style: normal; margin-right: 5px; opacity: .8; }
+.edit-box { min-width: 260px; } .edit-box textarea { width: 100%; background: #0003; border: 1px solid var(--accent); border-radius: 6px; padding: 6px; color: inherit; field-sizing: content; }
+.edit-box span { display: block; font-size: 11px; opacity: .7; margin-top: 3px; }
+.reacts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.reacts.out { justify-content: flex-end; } .reacts.indent { padding-left: 40px; }
+.react-chip { background: var(--bg3); border: 1px solid var(--line); border-radius: 12px; padding: 1px 8px; font-size: 14px; display: inline-flex; gap: 4px; align-items: center; }
+.react-chip b { font-size: 12px; color: var(--muted); }
+.react-chip.mine { border-color: var(--accent); background: var(--accent-soft); } .react-chip.mine b { color: var(--text); }
+.msg-actions { position: relative; }
+.row .msg-actions { background: var(--bg1); border: 1px solid var(--line); border-radius: 8px; }
+.quick-react { position: absolute; bottom: 110%; right: 0; display: flex; gap: 2px; background: var(--bg1); border: 1px solid var(--line); border-radius: 20px; padding: 4px 6px; box-shadow: 0 6px 20px #0006; z-index: 5; }
+.row.in .quick-react { right: auto; left: 0; }
+.quick-react button { font-size: 20px; padding: 2px 4px; border-radius: 8px; } .quick-react button:hover { background: var(--bg3); transform: scale(1.2); }
+.reply-bar { display: flex; align-items: center; gap: 8px; background: var(--bg2); border-left: 3px solid var(--accent); border-radius: 8px 8px 0 0; padding: 6px 10px; margin-bottom: 6px; }
+.reply-bar div { flex: 1; display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+.reply-bar b { color: var(--accent); } .reply-bar span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.flash .bubble { animation: flash 1.2s; }
+@keyframes flash { 0%, 100% { filter: none } 30% { filter: brightness(1.6) } }
+/* Amigos */
+.friends { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.fr-tabs { display: flex; gap: 6px; margin-left: 16px; flex-wrap: wrap; }
+.fr-tabs button { padding: 4px 12px; border-radius: 6px; color: var(--muted); font-size: 14px; }
+.fr-tabs button:hover { background: var(--bg3); color: var(--text); } .fr-tabs button.on { background: var(--bg3); color: var(--text); }
+.fr-tabs button.add { background: #23a55a; color: #fff; } .fr-tabs button.add.on { background: transparent; color: #23a55a; }
+.fr-body { flex: 1; overflow-y: auto; padding: 16px 24px; }
+.fr-body h3 { margin: 12px 0 4px; }
+.my-id { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg1); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+.my-id div { display: flex; flex-direction: column; } .my-id span { font-size: 12px; color: var(--muted); } .my-id b { font-size: 18px; color: var(--accent); }
+.add-friend { display: flex; gap: 8px; margin: 10px 0; } .add-friend input { flex: 1; font-size: 15px; }
+.friend-row { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-top: 1px solid var(--line); border-radius: 8px; }
+.friend-row:hover { background: var(--bg2); }
+.fr-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; } .fr-txt > span { font-size: 13px; color: var(--muted); }
+.fr-at { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; }
+.fr-actions { display: flex; gap: 6px; }
+.fr-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px; }
+.fr-empty img { width: 140px; border-radius: 30px; }
+.friends-btn .fb-ico { width: 34px; height: 34px; display: grid; place-items: center; }
+.copy-at { font-size: 12px; opacity: .7; padding: 0 2px; } .copy-at:hover { opacity: 1; }

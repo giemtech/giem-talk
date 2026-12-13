@@ -6,6 +6,7 @@ import {
 import { useSettings, getSettings } from '../lib/settings'
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
+const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '💜']
 function RichText({ text }) {
   const emojiOnly = /^(\p{Extended_Pictographic}|️|‍|\s){1,12}$/u.test(text) && [...text.matchAll(/\p{Extended_Pictographic}/gu)].length <= 3
   return (
@@ -59,14 +60,18 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const [lightbox, setLightbox] = useState(null)
   const [drag, setDrag] = useState(false)
   const [otherRead, setOtherRead] = useState(null)
+  const [reacts, setReacts] = useState(demoMessages ? { [demoMessages[0]?.id]: [{ emoji: '😂', user_id: 'u1' }, { emoji: '😂', user_id: 'u2' }, { emoji: '🔥', user_id: me.id }] } : {})
+  const [replyTo, setReplyTo] = useState(null)
+  const [editing, setEditing] = useState(null) // { id, text }
+  const [reactFor, setReactFor] = useState(null)
   const lastMark = useRef(0)
   const settings = useSettings()
   const isDm = target.kind === 'dm'
   const markRead = () => {
-    if (demoMessages || !getSettings().readReceipts || !document.hasFocus()) return
+    if (demoMessages || !document.hasFocus()) return
     if (Date.now() - lastMark.current < 1500) return
     lastMark.current = Date.now()
-    sb().from('read_state').upsert({ user_id: me.id, target_id: target.id, last_read_at: new Date().toISOString() }).then(() => {})
+    sb().from('read_state').upsert({ user_id: me.id, target_id: target.id, last_read_at: new Date().toISOString(), private: !getSettings().readReceipts }).then(() => {})
   }
   const listRef = useRef(), fileRef = useRef(), typingCh = useRef(), lastTyping = useRef(0), inputRef = useRef()
   const col = target.kind === 'channel' ? 'channel_id' : 'dm_id'
@@ -76,7 +81,14 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
     if (demoMessages) return
     setMsgs([])
     sb().from('messages').select('*').eq(col, target.id).order('created_at', { ascending: false }).limit(100)
-      .then(({ data }) => { setMsgs((data || []).reverse()); markRead() })
+      .then(({ data }) => {
+        const list = (data || []).reverse()
+        setMsgs(list); markRead()
+        if (list.length) sb().from('reactions').select('message_id,user_id,emoji').in('message_id', list.map((m) => m.id)).then(({ data: rs }) => {
+          const map = {}; (rs || []).forEach((r) => (map[r.message_id] ||= []).push(r)); setReacts(map)
+        })
+      })
+    setReacts({}); setReplyTo(null); setEditing(null)
     setOtherRead(null)
     if (isDm && target.other) {
       sb().from('read_state').select('last_read_at').eq('target_id', target.id).eq('user_id', target.other.id).maybeSingle()
@@ -87,6 +99,14 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
         if (m.target_id === target.id && m.user_id !== me.id) setOtherRead((r) => (!r || new Date(m.last_read_at) > new Date(r) ? m.last_read_at : r))
         return
       }
+      if (m.__reaction) {
+        setReacts((all) => {
+          const cur = (all[m.message_id] || []).filter((r) => !(r.user_id === m.user_id && r.emoji === m.emoji))
+          return { ...all, [m.message_id]: m.__reaction === 'add' ? [...cur, { emoji: m.emoji, user_id: m.user_id }] : cur }
+        })
+        return
+      }
+      if (m.__updated) return setMsgs((l) => l.map((x) => (x.id === m.id ? { ...x, content: m.content, edited_at: m.edited_at } : x)))
       if (m.__deleted) return setMsgs((l) => l.filter((x) => x.id !== m.id))
       if (m[col] === target.id) {
         setMsgs((l) => (l.some((x) => x.id === m.id) ? l : [...l, m]))
@@ -110,6 +130,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   useEffect(() => { listRef.current && (listRef.current.scrollTop = listRef.current.scrollHeight) }, [msgs.length])
 
   const send = async (fields) => {
+    if (replyTo) { fields = { ...fields, reply_to: replyTo.id }; setReplyTo(null) }
     if (demoMessages) { setMsgs((l) => [...l, { id: Math.random() + '', author_id: me.id, created_at: new Date().toISOString(), ...fields }]); return }
     const { data, error } = await sb().from('messages').insert({ [col]: target.id, author_id: me.id, ...fields }).select().single()
     if (error) return alert('Erro ao enviar: ' + error.message)
@@ -130,11 +151,46 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
     } catch (e) { alert(e.message) } finally { setBusy(false) }
   }
   const onKey = (e) => {
+    if (e.key === 'Escape' && replyTo) { setReplyTo(null); return }
+    if (e.key === 'ArrowUp' && !text) {
+      const last = [...msgs].reverse().find((x) => x.author_id === me.id && x.content && !parseSpecial(x.content))
+      if (last) { e.preventDefault(); setEditing({ id: last.id, text: last.content }); return }
+    }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); return }
     if (getSettings().sendTyping && Date.now() - lastTyping.current > 2500 && typingCh.current) {
       lastTyping.current = Date.now()
       typingCh.current.send({ type: 'broadcast', event: 'typing', payload: { id: me.id } })
     }
+  }
+  const toggleReact = async (m, emoji) => {
+    setReactFor(null)
+    const mineR = (reacts[m.id] || []).some((r) => r.user_id === me.id && r.emoji === emoji)
+    setReacts((all) => {
+      const cur = (all[m.id] || []).filter((r) => !(r.user_id === me.id && r.emoji === emoji))
+      return { ...all, [m.id]: mineR ? cur : [...cur, { emoji, user_id: me.id }] }
+    })
+    if (demoMessages) return
+    if (mineR) await sb().from('reactions').delete().match({ message_id: m.id, user_id: me.id, emoji })
+    else await sb().from('reactions').insert({ message_id: m.id, user_id: me.id, emoji })
+  }
+  const saveEdit = async () => {
+    const t = applyShortcuts(editing.text.trim())
+    if (!t) return
+    const id = editing.id
+    setEditing(null)
+    setMsgs((l) => l.map((x) => (x.id === id ? { ...x, content: t, edited_at: new Date().toISOString() } : x)))
+    if (!demoMessages) await sb().from('messages').update({ content: t, edited_at: new Date().toISOString() }).eq('id', id)
+  }
+  const jumpTo = (id) => {
+    const el = listRef.current?.querySelector(`[data-mid="${id}"]`)
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200) }
+  }
+  const snippet = (m) => {
+    if (!m) return 'Mensagem apagada'
+    const sp = parseSpecial(m.content)
+    if (sp?.kind === 'sticker') return 'Figurinha'
+    if (m.attachment_url && !m.content) return m.attachment_type?.startsWith('image/') ? '📷 Foto' : '📎 Arquivo'
+    return (m.content || '').slice(0, 90)
   }
   const del = async (m) => {
     if (!confirm('Apagar esta mensagem?')) return
@@ -194,24 +250,47 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                 <div className="sys-pill call">📞 <b>{mine ? 'Você' : displayName(a)}</b> iniciou uma chamada · {hm(m.created_at)}
                   <button className="btn small primary" onClick={onJoinCall}>Entrar</button></div>
               ) : (
-                <div className={'row ' + (mine ? 'out' : 'in') + (cont ? ' cont' : '')}>
+                <div className={'row ' + (mine ? 'out' : 'in') + (cont && !m.reply_to ? ' cont' : '')} data-mid={m.id}>
                   {isGroup && !mine && (cont ? <span className="av-space" /> : <Avatar p={a} size={32} onClick={() => onOpenProfile(m.author_id)} />)}
                   <div className={'bubble' + (sticker ? ' sticker' : '') + (img && !m.content ? ' media' : '') + (cont ? '' : ' tail')}>
                     {isGroup && !mine && !cont && !sticker && (
                       <b className="sender" style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}<Badges p={a} /></b>
                     )}
+                    {m.reply_to && (() => { const q = msgs.find((x) => x.id === m.reply_to); const qa = q && profiles[q.author_id]; return (
+                      <button className="quote" onClick={() => jumpTo(m.reply_to)}>
+                        <b style={{ color: qa?.name_color || undefined }}>{q ? (q.author_id === me.id ? 'Você' : displayName(qa)) : '…'}</b>
+                        <span>{q ? snippet(q) : 'Mensagem antiga'}</span>
+                      </button>) })()}
                     {img && <LazyImg src={m.attachment_url} onOpen={() => setLightbox(m.attachment_url)} />}
                     {m.attachment_url && m.attachment_type?.startsWith('video/') && <video className="msg-img" src={m.attachment_url} controls />}
                     {m.attachment_url && !img && !m.attachment_type?.startsWith('video/') && <a className="msg-file" href={m.attachment_url} target="_blank" rel="noreferrer">📎 {m.attachment_name || 'arquivo'}</a>}
                     {sticker ? (special.value.startsWith('emoji:') ? <div className="sticker-emoji">{special.value.slice(6)}</div> : <img className="sticker-img" src={special.value} alt="figurinha" />)
-                      : m.content && <RichText text={m.content} />}
-                    <span className="meta">{hm(m.created_at)}{mine && (isGroup ? <i className="ticks single">✓</i>
+                      : editing?.id === m.id ? (
+                        <div className="edit-box">
+                          <textarea autoFocus value={editing.text} onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit() } if (e.key === 'Escape') setEditing(null) }} />
+                          <span>Enter para salvar · Esc para cancelar</span>
+                        </div>
+                      ) : m.content && <RichText text={m.content} />}
+                    <span className="meta">{m.edited_at && <em className="edited">editada</em>}{hm(m.created_at)}{mine && (isGroup ? <i className="ticks single">✓</i>
                       : <i className={'ticks' + (settings.readReceipts && otherRead && new Date(otherRead) >= new Date(m.created_at) ? ' read' : '')} title={settings.readReceipts && otherRead && new Date(otherRead) >= new Date(m.created_at) ? 'Lida' : 'Entregue'}>✓✓</i>)}</span>
                   </div>
                   <div className="msg-actions">
+                    <button title="Reagir" onClick={() => setReactFor(reactFor === m.id ? null : m.id)}>😊</button>
+                    <button title="Responder" onClick={() => { setReplyTo(m); inputRef.current?.focus() }}>↩️</button>
+                    {mine && m.content && !special && <button title="Editar" onClick={() => setEditing({ id: m.id, text: m.content })}>✏️</button>}
                     {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}
                     {mine && <button title="Apagar" onClick={() => del(m)}>🗑️</button>}
+                    {reactFor === m.id && <div className="quick-react">{QUICK.map((e) => <button key={e} onClick={() => toggleReact(m, e)}>{e}</button>)}</div>}
                   </div>
+                </div>
+              )}
+              {(reacts[m.id] || []).length > 0 && (
+                <div className={'reacts ' + (mine ? 'out' : 'in') + (isGroup && !mine ? ' indent' : '')}>
+                  {Object.entries((reacts[m.id] || []).reduce((acc, r) => { (acc[r.emoji] ||= []).push(r.user_id); return acc }, {})).map(([e, users]) => (
+                    <button key={e} className={'react-chip' + (users.includes(me.id) ? ' mine' : '')} onClick={() => toggleReact(m, e)}
+                      title={users.map((u) => (u === me.id ? 'Você' : displayName(profiles[u]))).join(', ')}>{e} <b>{users.length}</b></button>
+                  ))}
                 </div>
               )}
             </div>
@@ -222,6 +301,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
         {picker && <Picker tab={picker} setTab={setPicker} onClose={() => setPicker(null)} myStickers={myStickers} onAddSticker={onAddSticker}
           onEmoji={(e) => { setText((t) => t + e); inputRef.current?.focus() }}
           onSticker={(s) => { setPicker(null); send({ content: SPECIAL.sticker(s) }) }} />}
+        {replyTo && <div className="reply-bar"><div><b>Respondendo a {replyTo.author_id === me.id ? 'você mesmo' : displayName(profiles[replyTo.author_id])}</b><span>{snippet(replyTo)}</span></div>
+          <button className="icon-btn" onClick={() => setReplyTo(null)}>✕</button></div>}
         <div className="composer">
           <div className="composer-box">
             <button className="icon-btn picker-toggle" title="Emoticons" onClick={() => setPicker(picker === 'emoji' ? null : 'emoji')}>{Icon.smile}</button>
