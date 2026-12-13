@@ -225,13 +225,19 @@ export function ScreenPicker() {
 // ---------- Aviso de atualização ----------
 export function UpdateBanner() {
   const [u, setU] = useState(null)
-  useEffect(() => { if (isElectron()) window.giem.onUpdate?.((info) => setU(info)) }, [])
+  useEffect(() => {
+    if (isElectron()) window.giem.onUpdate?.((info) => setU(info))
+    const h = (e) => setU(e.detail)
+    window.addEventListener('giem-update', h); return () => window.removeEventListener('giem-update', h)
+  }, [])
   if (!u) return null
   return (
     <div className="update-banner">
       {u.kind === 'ready' ? <>
         <span>✨ Nova versão {u.version} do Giem Talk pronta!{u.notes ? ' ' + u.notes : ''}</span>
         <button className="btn small primary" onClick={() => window.giem.applyUpdate()}>Atualizar agora</button>
+      </> : u.kind === 'restart' ? <>
+        <span>✨ Saiu a versão {u.version}! Feche e abra o programa para atualizar.</span>
       </> : <>
         <span>Há uma versão nova do programa ({u.version}) que precisa ser baixada.</span>
         <button className="btn small primary" onClick={() => window.giem.openDownload()}>Baixar</button>

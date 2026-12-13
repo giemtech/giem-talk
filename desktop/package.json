@@ -1,7 +1,7 @@
 {
   "name": "giem-talk",
   "productName": "Giem Talk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Giem Talk - chat, voz e video",
   "main": "main.js",
   "author": "Giem Tech",

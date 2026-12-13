@@ -1,16 +1,16 @@
 {
-  "version": "0.3.4",
-  "dir": "v0.3.4",
+  "version": "0.3.5",
+  "dir": "v0.3.5",
   "minShell": "0.3.0",
-  "notes": "Opção “Manter conectado” e “Lembrar meu e-mail” na tela de entrar.",
+  "notes": "O programa agora recebe as atualizações na hora.",
   "files": [
     {
       "path": "assets/index-BN9YB4Nw.css",
       "sha256": "6f8b5616c44172f65c5f0a0af4d148f9f76c0ad965ff66387bc44b5eed29d050"
     },
     {
-      "path": "assets/index-BsoWyt63.js",
-      "sha256": "d82e40270f8fdd4f7626235d3f36d0b508c2ca8f6273d93bb490bddc817e082c"
+      "path": "assets/index-Ryfa8Les.js",
+      "sha256": "acc29288ac35d29a23e4023650367461f4c1d4253facfc372aca62179e4d8133"
     },
     {
       "path": "icon.png",
@@ -18,11 +18,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "72f4bee95eb915516b1fff4a512563e9d1448b9062f8bbe0cae7902f996355b6"
+      "sha256": "dcd427f5df5c147eafdbfce80385b18e33bcbe3e55c5da4c00cf494653d3f526"
     },
     {
       "path": "version.json",
-      "sha256": "6c7b321593a4a9b3d407daffee0b5e1029d78002b8f8e19e57ef991bdd07800c"
+      "sha256": "0330965b15fa899935ba6784bb0b8ad49df64589f6dbc1fce7ba78a007b8b536"
     }
   ]
 }

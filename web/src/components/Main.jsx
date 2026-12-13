@@ -84,6 +84,7 @@ export default function Main({ session, demo }) {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old }) => listeners.current.forEach((fn) => fn({ ...old, __deleted: true })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, ({ new: p }) => p?.id && setProfiles((m) => ({ ...m, [p.id]: p })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, () => loadServers())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'app_releases' }, ({ new: r }) => handleRelease(r))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'read_state' }, ({ new: r }) => r?.user_id && listeners.current.forEach((fn) => fn({ ...r, __read: true })))
       .subscribe()
 
@@ -96,6 +97,7 @@ export default function Main({ session, demo }) {
     }).subscribe((s) => { if (s === 'SUBSCRIBED') pc.track({ status: myStatus, voice: null }) })
     presenceCh.current = pc
 
+    sb().from('app_releases').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle().then(({ data }) => data && handleRelease(data))
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
     return () => { sb().removeChannel(rt); sb().removeChannel(pc) }
   }, [])
@@ -112,6 +114,15 @@ export default function Main({ session, demo }) {
     if (key && unread[key]) setUnread((u) => ({ ...u, [key]: 0 }))
   }, [view, unread])
 
+  // Versão nova publicada: o servidor avisa na hora
+  const handleRelease = (r) => {
+    const v = (x) => x.split('.').map(Number)
+    const [a, b] = [v(r.version), v(__APP_VERSION__)]
+    const isNewer = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2]
+    if (!isNewer) return
+    if (window.giem?.installUpdate) window.giem.installUpdate({ version: r.version, dir: r.dir, minShell: r.min_shell, notes: r.notes, files: r.files })
+    else window.dispatchEvent(new CustomEvent('giem-update', { detail: { kind: 'restart', version: r.version, notes: r.notes } }))
+  }
   const doShake = () => {
     if (!getSettings().nudgeShake) return
     setShake(true); setTimeout(() => setShake(false), 700)

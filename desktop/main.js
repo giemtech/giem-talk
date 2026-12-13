@@ -14,18 +14,20 @@ function currentWebDir() {
   const cur = path.join(updatesDir(), 'current')
   return fs.existsSync(path.join(cur, 'index.html')) && newer(readVersion(cur), readVersion(bundledDir)) ? cur : bundledDir
 }
-async function checkForUpdate() {
+let installing = false
+async function installManifest(latest) {
+  if (installing || !latest?.version || !Array.isArray(latest.files)) return
+  if (latest.minShell && newer(latest.minShell, app.getVersion())) { win?.webContents.send('update-status', { kind: 'shell', version: latest.version }); return }
+  if (!newer(latest.version, readVersion(currentWebDir()))) return
+  installing = true
   try {
-    const res = await fetch(UPDATE_BASE + 'latest.json?t=' + Date.now(), { cache: 'no-store' })
-    if (!res.ok) return
-    const latest = await res.json()
-    const minShell = latest.minShell || '0.0.0'
-    if (newer(minShell, app.getVersion())) { win?.webContents.send('update-status', { kind: 'shell', version: latest.version }); return }
-    if (!newer(latest.version, readVersion(currentWebDir()))) return
+    const dir = String(latest.dir || 'web')
+    if (!/^[\w.-]+$/.test(dir)) throw new Error('pasta inválida')
     const tmp = path.join(updatesDir(), 'download-' + latest.version)
     fs.rmSync(tmp, { recursive: true, force: true })
     for (const f of latest.files) {
-      const r = await fetch(UPDATE_BASE + (latest.dir || 'web') + '/' + f.path)
+      if (typeof f.path !== 'string' || f.path.includes('..') || path.isAbsolute(f.path)) throw new Error('caminho inválido')
+      const r = await fetch(UPDATE_BASE + dir + '/' + f.path)
       if (!r.ok) throw new Error('download ' + f.path)
       const buf = Buffer.from(await r.arrayBuffer())
       if (crypto.createHash('sha256').update(buf).digest('hex') !== f.sha256) throw new Error('arquivo corrompido ' + f.path)
@@ -37,8 +39,18 @@ async function checkForUpdate() {
     fs.rmSync(cur, { recursive: true, force: true })
     fs.renameSync(tmp, cur)
     win?.webContents.send('update-status', { kind: 'ready', version: latest.version, notes: latest.notes || '' })
-  } catch (e) { console.warn('update check failed', e); setTimeout(checkForUpdate, 5 * 60 * 1000) }
+  } finally { installing = false }
 }
+async function checkForUpdate() {
+  try {
+    const res = await fetch(UPDATE_BASE + 'latest.json?t=' + Date.now(), { cache: 'no-store' })
+    if (res.ok) await installManifest(await res.json())
+  } catch (e) { console.warn('update check failed', e) }
+}
+// O app avisa na hora (tempo real do servidor) e manda os dados da versão nova
+ipcMain.handle('install-update', async (_e, manifest) => {
+  try { await installManifest(manifest); return true } catch (e) { console.warn(e); setTimeout(checkForUpdate, 60 * 1000); return false }
+})
 ipcMain.on('apply-update', () => win?.loadFile(path.join(currentWebDir(), 'index.html')))
 ipcMain.handle('app-info', () => ({ shell: app.getVersion(), web: readVersion(currentWebDir()) }))
 ipcMain.on('open-download', () => shell.openExternal('https://github.com/giemtech/giem-talk/blob/main/README.md'))
@@ -55,7 +67,7 @@ function createWindow() {
   Menu.setApplicationMenu(null)
   win.loadFile(path.join(currentWebDir(), 'index.html'))
   win.webContents.once('did-finish-load', () => setTimeout(checkForUpdate, 4000))
-  setInterval(checkForUpdate, 30 * 60 * 1000)
+  setInterval(checkForUpdate, 10 * 60 * 1000)
 
   // Links abrem no navegador
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })
