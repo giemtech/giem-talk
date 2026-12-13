@@ -1,7 +1,7 @@
 {
   "name": "vubby",
   "productName": "Vubby",
-  "version": "0.9.9",
+  "version": "0.9.10",
   "description": "Vubby - chat, voz e video",
   "main": "main.js",
   "author": "Giem Tech",

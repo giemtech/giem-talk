@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Icon, Badges, Emoji, emojify, playWink, askPremium, GameLine, MatchCard } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
-  nameFx, uploadLimitMB, WINKS, isPremium,
+  nameFx, uploadLimitMB, WINKS, isPremium, sounds,
 } from '../lib/core'
 import { useSettings, getSettings } from '../lib/settings'
 
@@ -106,6 +106,105 @@ function TicTacToe({ gm, moves, me, profiles, onMove }) {
           {v === 'X' ? '❌' : v === 'O' ? '⭕' : ''}</button>
       ))}</div>
       <div className={'ttt-status' + (canPlay ? ' my' : '')}>{status}</div>
+    </div>
+  )
+}
+
+// ---------- Batalha naval (VUBBY+) — mar 8x8, navios 4, 3, 3 e 2; os navios ficam escondidos no servidor ----------
+const NAVAL_SHIPS = [4, 3, 3, 2]
+function randomFleet() {
+  for (let t = 0; t < 200; t++) {
+    const used = new Set(), fleet = []
+    let ok = true
+    for (const l of NAVAL_SHIPS) {
+      let placed = false
+      for (let k = 0; k < 100 && !placed; k++) {
+        const d = Math.random() < 0.5 ? 'h' : 'v', r = Math.floor(Math.random() * 8), c = Math.floor(Math.random() * 8)
+        if ((d === 'h' && c + l > 8) || (d === 'v' && r + l > 8)) continue
+        const cells = Array.from({ length: l }, (_, i) => r * 8 + c + (d === 'h' ? i : i * 8))
+        if (cells.some((x) => used.has(x))) continue
+        cells.forEach((x) => used.add(x)); fleet.push({ s: r * 8 + c, d, l }); placed = true
+      }
+      if (!placed) { ok = false; break }
+    }
+    if (ok) return fleet
+  }
+  return null
+}
+const fleetGroups = (f) => f.map(({ s, d, l }) => Array.from({ length: l }, (_, i) => s + (d === 'h' ? i : i * 8)))
+function demoNaval(meId) {
+  const ships = [[9, 10, 11, 12], [33, 41, 49], [38, 39, 40].map((x) => x - 2), [60, 61]]
+  return { a: meId, b: 'u1', me: 'a', turn: meId, winner: null, ready_a: true, ready_b: true, my_ships: ships,
+    shots_a: [[3, false], [18, true], [19, true], [20, false], [44, false], [52, true]], shots_b: [[10, true], [0, false], [27, false], [61, true], [60, true]],
+    sunk_a: [[60, 61]], sunk_b: [] }
+}
+function NavalGame({ gm, moves, me, profiles, demo }) {
+  const [st, setSt] = useState(null), [err, setErr] = useState(''), [fleet, setFleet] = useState(() => randomFleet()), [busy, setBusy] = useState(false)
+  const load = async () => {
+    if (demo) return setSt((x) => x || demoNaval(me.id))
+    const { data, error } = await sb().rpc('naval_state', { mid: gm.id })
+    if (error) setErr(error.message); else { setSt(data); setErr('') }
+  }
+  useEffect(() => { load() }, [moves.length])
+  const call = async (fn, args) => {
+    if (!isPremium(me)) return askPremium()
+    setBusy(true); setErr('')
+    const { error } = await sb().rpc(fn, { mid: gm.id, ...args }); setBusy(false)
+    if (error) setErr(error.message); else { sounds.message?.(); load() }
+  }
+  const name = (id) => (id === me.id ? 'Você' : id ? displayName(profiles[id]) : '…')
+  if (!st) return <div className="naval"><div className="naval-head"><b>🚢 Batalha naval</b></div>{err ? <div className="naval-status">{err}</div> : <div className="loader small" />}</div>
+  const role = st.me
+  const myShots = role === 'b' ? st.shots_b : st.shots_a, theirShots = role === 'b' ? st.shots_a : st.shots_b
+  const mySunk = (role === 'b' ? st.sunk_b : st.sunk_a) || [], enemySunk = (role === 'b' ? st.sunk_a : st.sunk_b) || []
+  const meReady = role === 'a' ? st.ready_a : role === 'b' ? st.ready_b : false
+  const bothReady = st.ready_a && st.ready_b
+  const myTurn = bothReady && !st.winner && st.turn === me.id
+  const setupShips = !meReady && role && fleet ? fleetGroups(fleet) : null
+  const shipCells = new Set((setupShips || st.my_ships || []).flat())
+  const hitMap = (shots) => Object.fromEntries((shots || []).map(([c, h]) => [c, h]))
+  const sunkSet = (groups) => new Set(groups.flat())
+  const Grid = ({ ships, shots, sunk, onShoot, label }) => {
+    const hm = hitMap(shots), sk = sunkSet(sunk)
+    return (
+      <div className="naval-sea"><span>{label}</span>
+        <div className="naval-grid">{Array.from({ length: 64 }, (_, i) => {
+          const shot = i in hm, hit = hm[i]
+          return <button key={i} disabled={!onShoot || shot || busy} onClick={() => onShoot?.(i)}
+            className={(ships?.has(i) ? 'ship ' : '') + (shot ? (hit ? 'hit ' : 'miss ') : '') + (sk.has(i) ? 'sunk ' : '') + (onShoot && !shot ? 'aim' : '')}>
+            {shot ? (hit ? '💥' : '•') : ''}</button>
+        })}</div>
+      </div>
+    )
+  }
+  const lastHit = myShots?.length && myShots.at(-1)[1] && st.turn === me.id
+  const status = st.winner ? (st.winner === me.id ? '🏆 Você afundou todos os navios! Vitória!' : `🏆 ${name(st.winner)} venceu!`)
+    : !st.b ? (role === 'a' ? 'Esperando alguém aceitar o desafio…' : 'Aceite o desafio para jogar')
+    : !bothReady ? (role && !meReady ? 'Posicione seus navios e toque em Pronto' : `Esperando ${name(!st.ready_a ? st.a : st.b)} posicionar os navios…`)
+    : myTurn ? (lastHit ? '💥 Acertou! Atire de novo no mar inimigo' : 'Sua vez! Atire no mar inimigo') : `Vez de ${name(st.turn)}`
+  return (
+    <div className="naval">
+      <div className="naval-head"><b>🚢 Batalha naval</b><span>{name(st.a)} vs {st.b ? name(st.b) : '…'}</span></div>
+      {!role && !st.b && st.a !== me.id && <button className="btn primary small" disabled={busy} onClick={() => call('naval_join')}>⚓ Aceitar desafio</button>}
+      {role && !meReady && st.b !== null && (
+        <div className="naval-setup">
+          <Grid ships={shipCells} shots={[]} sunk={[]} label="Seus navios (4, 3, 3 e 2)" />
+          <div className="row"><button className="btn ghost small" onClick={() => setFleet(randomFleet())}>🔀 Sortear de novo</button>
+            <button className="btn primary small" disabled={busy} onClick={() => demo ? setSt({ ...st, ready_a: true }) : call('naval_place', { ships: fleet })}>✅ Pronto</button></div>
+        </div>)}
+      {role && !meReady && st.b === null && <Grid ships={shipCells} shots={[]} sunk={[]} label="Seus navios" />}
+      {(meReady || !role) && st.b && (
+        <div className="naval-boards">
+          {role ? <>
+            <Grid ships={shipCells} shots={theirShots} sunk={mySunk} label="Seu mar" />
+            <Grid shots={myShots} sunk={enemySunk} label="Mar inimigo" onShoot={myTurn ? (c) => demo ? setSt({ ...st, shots_a: [...st.shots_a, [c, Math.random() < 0.3]] }) : call('naval_shoot', { cell: c }) : null} />
+          </> : <>
+            <Grid shots={st.shots_b} sunk={st.sunk_a} label={'Mar de ' + name(st.a)} />
+            <Grid shots={st.shots_a} sunk={st.sunk_b} label={'Mar de ' + name(st.b)} />
+          </>}
+        </div>)}
+      <div className={'naval-status' + (myTurn || (role && !meReady && st.b) ? ' my' : '')}>{status}</div>
+      {err && <div className="error small">{err}</div>}
     </div>
   )
 }
@@ -355,8 +454,10 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                 <div className="sys-pill wink">✨ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'mandou' : 'te mandou'} uma animação: <b>{WINKS.find((w) => w[0] === special.value)?.[1] || 'Animação'}</b> · {hm(m.created_at)}
                   <button className="btn small ghost" onClick={() => playWink(special.value)}>▶ Ver</button></div>
               ) : special?.kind === 'game' ? (
-                <TicTacToe gm={m} moves={msgs.filter((x) => x.content?.startsWith('[[move:' + m.id + ':'))} me={me} profiles={profiles}
-                  onMove={(cell) => send({ content: SPECIAL.move(m.id, cell) })} />
+                special.value === 'naval'
+                  ? <NavalGame gm={m} moves={msgs.filter((x) => x.content?.startsWith('[[move:' + m.id + ':'))} me={me} profiles={profiles} demo={!!demoMessages} />
+                  : <TicTacToe gm={m} moves={msgs.filter((x) => x.content?.startsWith('[[move:' + m.id + ':'))} me={me} profiles={profiles}
+                  onMove={(cell) => { if (!isPremium(me)) return askPremium(); send({ content: SPECIAL.move(m.id, cell) }) }} />
               ) : special?.kind === 'nudge' ? (
                 <div className="sys-pill nudge">⚡ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? (isGroup ? 'chamou a atenção do canal' : 'chamou a atenção') : (isGroup ? 'chamou a atenção de todo mundo!' : 'chamou sua atenção!')} · {hm(m.created_at)}</div>
               ) : special?.kind === 'call' ? (
@@ -438,6 +539,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
           <div className="ex-head"><b>🎮 Jogos</b>{!isPremium(me) && <span className="prem-pill">VUBBY+</span>}</div>
           <button className="ex-game" onClick={() => { if (!isPremium(me)) return askPremium(); setExtras(false); send({ content: SPECIAL.game('velha') }) }}>
             <span className="ex-ttt">❌⭕</span><div><b>Jogo da velha</b><span>{isGroup ? 'Quem jogar primeiro vira seu adversário' : 'Desafie seu amigo'}</span></div></button>
+          <button className="ex-game" onClick={() => { if (!isPremium(me)) return askPremium(); setExtras(false); send({ content: SPECIAL.game('naval') }) }}>
+            <span className="ex-ttt">🚢💥</span><div><b>Batalha naval</b><span>{isGroup ? 'Quem aceitar primeiro joga com você' : 'Afunde os navios do seu amigo'}</span></div></button>
         </div>}
         {replyTo && <div className="reply-bar"><div><b>Respondendo a {replyTo.author_id === me.id ? 'você mesmo' : displayName(profiles[replyTo.author_id])}</b><span>{snippet(replyTo)}</span></div>
           <button className="icon-btn" onClick={() => setReplyTo(null)}>✕</button></div>}

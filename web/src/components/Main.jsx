@@ -442,7 +442,8 @@ export default function Main({ session, demo }) {
     if (isElectron()) return // no programa de PC quem cuida dos atalhos é o próprio programa (funciona até no jogo)
     const h = (e) => {
       if (window.__vubbyRecording) return
-      const a = keyToAccel(e); if (!a) return
+      const a = keyToAccel(e, true); if (!a) return
+      if (!a.includes('+') && e.target?.closest?.('input, textarea, [contenteditable]')) return // digitando: tecla sozinha não dispara
       const act = Object.entries(settings.hotkeys || {}).find(([, v]) => v === a)?.[0]
       if (act && act !== 'show') { e.preventDefault(); runHotkey(act) }
     }
@@ -664,9 +665,9 @@ export default function Main({ session, demo }) {
         <aside className="members" style={{ width: settings.membersW }}>
           <Resizer side="left" k="membersW" min={150} max={640} />
           <div className="members-list">
-          <div className="cat">ONLINE — {memberList.on.length}</div>
+          <div className="cat members-head">ONLINE — {memberList.on.length}<button className="members-hide" title="Esconder membros" onClick={() => setSettings({ showMembers: false })}>✕</button></div>
           {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} mod={(members[server.id] || []).find((m) => m.user_id === p.id)?.role === 'mod'} muted={new Date(mutes[server.id + ':' + p.id] || 0) > new Date()} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
-          <div className="cat">OFFLINE — {memberList.off.length}</div>
+          {memberList.off.length > 0 && <div className="cat">OFFLINE — {memberList.off.length}</div>}
           {memberList.off.map((p) => <MemberRow key={p.id} p={p} st="offline" owner={server.owner_id === p.id} mod={(members[server.id] || []).find((m) => m.user_id === p.id)?.role === 'mod'} muted={new Date(mutes[server.id + ':' + p.id] || 0) > new Date()} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           </div>
         </aside>
@@ -725,7 +726,7 @@ function shortTime(iso) {
 }
 function preview(m) {
   const sp = parseSpecial(m.content)
-  if (sp) return { sticker: 'Figurinha', nudge: '⚡ Chamou atenção', call: '📞 Chamada', wink: '✨ Animação', game: '🎮 Jogo da velha', match: '🏆 Resumo da partida' }[sp.kind] || 'Mensagem'
+  if (sp) return { sticker: 'Figurinha', nudge: '⚡ Chamou atenção', call: '📞 Chamada', wink: '✨ Animação', game: sp.value === 'naval' ? '🚢 Batalha naval' : '🎮 Jogo da velha', match: '🏆 Resumo da partida' }[sp.kind] || 'Mensagem'
   if (!m.content) return m.attachment_type?.startsWith('image/') ? '📷 Foto' : '📎 Arquivo'
   return m.content.replace(/\[\[e:[^\]]+\]\]/g, '🙂')
 }

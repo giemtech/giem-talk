@@ -244,7 +244,7 @@ export function keyToAccel(e, loose = false) {
   else if (/^Digit\d$/.test(c)) k = c.slice(5)
   else if (/^F([1-9]|1\d|2[0-4])$/.test(c)) k = c
   else if (/^Numpad\d$/.test(c)) k = 'num' + c.slice(6)
-  else k = { Space: 'Space', Tab: 'Tab', Backquote: '`', IntlBackslash: '\\', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
+  else k = { Space: 'Space', Tab: 'Tab', Enter: 'Enter', Backquote: '`', IntlBackslash: 'IntlBackslash', IntlRo: 'IntlRo', IntlYen: 'IntlYen', NumpadComma: 'numcomma', NumpadEnter: 'numenter', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
     Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
     Pause: 'Pause', ScrollLock: 'Scrolllock', CapsLock: 'Capslock', NumLock: 'Numlock', PrintScreen: 'PrintScreen',
     NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv', NumpadDecimal: 'numdec',
@@ -264,9 +264,11 @@ export function mouseToAccel(e) {
   return [...mods, b].join('+')
 }
 const KEY_LABEL = { Mouse3: 'Botão do meio do mouse', Mouse4: 'Mouse lateral 1', Mouse5: 'Mouse lateral 2', Capslock: 'Caps Lock', Numlock: 'Num Lock', Scrolllock: 'Scroll Lock', PrintScreen: 'Print Screen',
-  numadd: 'Num +', numsub: 'Num -', nummult: 'Num *', numdiv: 'Num /', numdec: 'Num ,', MediaPlayPause: 'Play/Pause', MediaNextTrack: 'Próxima faixa', MediaPreviousTrack: 'Faixa anterior', MediaStop: 'Parar',
+  numadd: 'Num +', numsub: 'Num -', nummult: 'Num *', numdiv: 'Num /', numdec: 'Num ,', numcomma: 'Num .', numenter: 'Num Enter', IntlRo: '/ ?', IntlBackslash: '\\ |', MediaPlayPause: 'Play/Pause', MediaNextTrack: 'Próxima faixa', MediaPreviousTrack: 'Faixa anterior', MediaStop: 'Parar',
   VolumeMute: 'Mudo (teclado)', VolumeUp: 'Volume +', VolumeDown: 'Volume -', Space: 'Espaço', Up: '↑', Down: '↓', Left: '←', Right: '→', Super: 'Win' }
-export const accelLabel = (a) => (a || '').split('+').map((p) => KEY_LABEL[p] || p.replace(/^num(\d)$/, 'Num $1')).join(' + ')
+// label = a letra que aparece no teclado da pessoa (ex.: "Ç", "~", "]"), guardada ao gravar o atalho
+export const accelLabel = (a, label) => (a || '').split('+').map((p, i, arr) => (i === arr.length - 1 && label && !/^Mouse|^F\d|^num|^Media|^Volume/.test(p) ? label : KEY_LABEL[p] || p.replace(/^num(\d)$/, 'Num $1'))).join(' + ')
+export const keyLabelOf = (e) => (e.key && e.key.length === 1 && e.key !== ' ' ? e.key.toUpperCase() : e.key === 'Dead' ? ({ Quote: '~', BracketLeft: '´' }[e.code] || null) : null)
 
 export const WINKS = [
   ['beijo', 'Beijo', '😘', ['💋', '❤️', '😘'], 'rise'],

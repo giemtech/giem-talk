@@ -1,16 +1,16 @@
 {
-  "version": "1.1.1",
-  "dir": "v1.1.1",
+  "version": "1.1.2",
+  "dir": "v1.1.2",
   "minShell": "0.3.0",
-  "notes": "Atalhos: no programa novo (0.9.9) vale qualquer tecla sozinha, teclas de mídia e os botões laterais do mouse",
+  "notes": "Batalha naval (VUBBY+), tela 720p 30fps sem VUBBY+, animações e jogos só no VUBBY+, botão para esconder membros e atalho com qualquer tecla (inclusive Ç, ~, ] e / ?)",
   "files": [
     {
-      "path": "assets/index-CN121Qw_.css",
-      "sha256": "cafa3cd79e92a283f55651049303c926663489f79327de2efb5822ff266b0203"
+      "path": "assets/index-BmYpdUVg.js",
+      "sha256": "e6488513290dab5d746a522cefa8301bbb308df12a39cc9bbb42c36fc06a2dfc"
     },
     {
-      "path": "assets/index-KDkU3wsL.js",
-      "sha256": "c8b0ed2d70aa779e82b387d47809daf8e24ead1b3aa15186a5fc9574e1ee2e64"
+      "path": "assets/index-DrgXTbWp.css",
+      "sha256": "f7383289eedaf8fae50714681a6578cb28e0ad9c7c438c1bee4de100555406ea"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "6fc48eb746b00f98f3476ae229b59a1c056d6669730b370ca43d80b1f83f6348"
+      "sha256": "996d309fce24a7ffc7587ab1161a10e8f7363322093015e899b7162b30621c10"
     },
     {
       "path": "version.json",
-      "sha256": "1db434bce7c7bd2517cfce43af034957cb74ed637ede2e7722e40ddb80a89e1c"
+      "sha256": "5b78018fd2517daed89b9a41a26da147bd35dc1f7df215bc5e1c6cbc2477f079"
     }
   ]
 }

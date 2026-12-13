@@ -68,6 +68,7 @@ export function demoData(hash) {
       { id: 'n3', author_id: 'u1', content: '[[nudge]]', created_at: t(6) },
       { id: 'n4', author_id: 'u1', content: 'acorda kkkk', created_at: t(6) },
       { id: 'n5', author_id: 'me', content: '[[call]]', created_at: t(2) },
+      ...(hash.includes('naval') ? [{ id: 'n6', author_id: 'me', content: '[[game:naval]]', created_at: t(1) }] : []),
     ],
   }
   const dms = [
@@ -83,6 +84,7 @@ export function demoData(hash) {
     '#demo-mix-fila': { server: 's1', mix: true },
     '#demo-voz-noscreen': { server: 's1', channel: 'v2' },
     '#demo-dm': { server: 'home', dm: 'd1' },
+    '#demo-naval': { server: 'home', dm: 'd1' },
     '#demo-bot': { server: 'home', dm: 'd0' },
     '#demo-amigos': { server: 'home', friends: true },
     '#demo-perfil': { server: 's1', channel: 'c1' },

@@ -244,7 +244,9 @@ try {
     numadd: K.NumpadAdd, numsub: K.NumpadSubtract, nummult: K.NumpadMultiply, numdiv: K.NumpadDivide, numdec: K.NumpadDecimal,
     '`': K.Backquote, '-': K.Minus, '=': K.Equal, '[': K.BracketLeft, ']': K.BracketRight, ';': K.Semicolon, "'": K.Quote,
     ',': K.Comma, '.': K.Period, '/': K.Slash, '\\': K.Backslash,
-    Capslock: K.CapsLock, Numlock: K.NumLock, Scrolllock: K.ScrollLock, PrintScreen: K.PrintScreen,
+    Capslock: K.CapsLock, Numlock: K.NumLock, Scrolllock: K.ScrollLock, PrintScreen: K.PrintScreen, Enter: K.Enter,
+    // teclas do teclado brasileiro (ABNT2) e outras sem nome na lista
+    IntlRo: 0x73, IntlBackslash: 0x56, IntlYen: 0x7D, numcomma: 0x7E, numenter: 0x0E1C,
   })
 } catch (e) { console.warn('escuta de teclado indisponível:', e.message); hook = null }
 
