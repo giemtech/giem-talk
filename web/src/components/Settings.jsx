@@ -244,6 +244,8 @@ export default function SettingsScreen({ me, myGame, myMusic, demo, onClose, onL
             </div>}
             </Locked>
             <div className="field-label" style={{ marginTop: 14 }}>Mais opções</div>
+            <Choice s={s} k="layout" label="Visual do Vubby" hint="Novo: perfil em cima e abas de Conversas, Servidores e Amigos. Clássico: barra de servidores na esquerda."
+              options={[['novo', 'Novo'], ['classico', 'Clássico']]} />
             <Choice s={s} k="msgStyle" label="Estilo das mensagens" hint="Lista: avatar e nome em cada mensagem. Balões: suas mensagens de um lado e as dos outros do outro."
               options={[['auto', 'Automático'], ['lista', 'Lista'], ['balao', 'Balões']]} />
             <Toggle s={s} k="compact" label="Modo compacto" hint="Mensagens mais juntas, cabe mais conversa na tela." />

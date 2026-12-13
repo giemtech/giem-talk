@@ -797,3 +797,101 @@ body.resizing * { pointer-events: none; }
 .thread-link { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); font-size: 12px; }
 .thread-link b { color: var(--accent); } .thread-link span { color: var(--faint); } .thread-link:hover { border-color: var(--accent); }
 .tl-avs { display: inline-flex; } .tl-avs .avatar { margin-left: -5px; } .tl-avs .avatar:first-child { margin-left: 0; } .tl-avs .avatar img { box-shadow: 0 0 0 2px var(--bg2); }
+
+/* =================== VISUAL NOVO (cartões flutuantes, perfil em cima) =================== */
+.app.nv { padding: 12px; gap: 12px; background:
+  radial-gradient(900px 520px at 0% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+  radial-gradient(800px 520px at 105% 110%, color-mix(in srgb, #F9A8D4 30%, transparent), transparent 70%), var(--bg0); }
+.app.nv > .sidebar, .app.nv > .content, .app.nv > .members {
+  border-radius: 24px; overflow: hidden; border: 1px solid color-mix(in srgb, #ffffff 55%, var(--line));
+  box-shadow: 0 14px 40px color-mix(in srgb, #3b1d8f 14%, transparent); }
+[data-theme="dark"] .app.nv > .sidebar, [data-theme="dark"] .app.nv > .content, [data-theme="dark"] .app.nv > .members { border-color: var(--line); box-shadow: 0 14px 40px #0007; }
+.app.nv > .sidebar { background: color-mix(in srgb, var(--bg1) 88%, transparent); backdrop-filter: blur(16px); }
+.app.nv > .content { background: var(--wall); }
+.app.nv > .members { background: color-mix(in srgb, var(--bg1) 88%, transparent); border-left: 1px solid color-mix(in srgb, #ffffff 55%, var(--line)); }
+.app.nv .resizer.right { right: -9px; } .app.nv .resizer.left { margin-left: -10px; }
+
+/* Eu, lá em cima */
+.nv-me { position: relative; display: flex; align-items: center; gap: 14px; padding: 20px 16px 14px; }
+.nv-me .avatar img { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent); }
+.nv-me-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1; }
+.nv-me-txt > b { font-size: 17px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); background: none; padding: 0; }
+.nv-status .dot { width: 9px; height: 9px; border-radius: 50%; } .nv-status:hover { color: var(--text); }
+.nv-phrase { font-size: 12px; color: var(--faint); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-gear { position: absolute; top: 10px; right: 10px; }
+.nv-menu { top: 100%; left: 80px; bottom: auto; }
+
+/* Busca */
+.nv-search { display: flex; align-items: center; gap: 8px; margin: 0 14px; padding: 0 12px; height: 42px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); color: var(--faint); }
+.nv-search input { flex: 1; border: 0; background: none; color: var(--text); font-size: 14px; outline: none; min-width: 0; padding: 0; }
+.nv-search button { background: none; color: var(--faint); }
+.nv-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* Abas */
+.nv-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 12px 10px 8px; border-bottom: 1px solid var(--line); }
+.nv-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 7px; border-radius: 14px; font-size: 12px; font-weight: 600; color: var(--muted); background: none; }
+.nv-tabs button:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.nv-tabs button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.nv-tabs .nv-badge { position: absolute; top: 3px; right: 14%; }
+.nv-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 800; font-style: normal; }
+
+/* Lista de conversas */
+.nv-scroll { padding: 8px 6px; }
+.nv-dm { display: flex; align-items: center; gap: 12px; width: calc(100% - 4px); margin: 2px; padding: 10px 10px; border-radius: 18px; background: none; text-align: left; }
+.nv-dm:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.nv-dm.active { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.nv-dm.off { opacity: .6; } .nv-dm.small { padding: 7px 10px; }
+.nv-dm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nv-dm-txt > b, .nv-dm-top b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-dm-txt > span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-dm-top { display: flex; align-items: baseline; gap: 8px; } .nv-dm-top b { flex: 1; min-width: 0; }
+.nv-dm-top time { font-size: 11.5px; color: var(--faint); flex-shrink: 0; }
+.nv-dm-bot { display: flex; align-items: center; gap: 8px; } .nv-dm-bot span { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-dm.unread .nv-dm-top b, .nv-dm.unread .nv-dm-bot span { color: var(--text); font-weight: 700; }
+.nv-dm.unread .nv-dm-top time { color: var(--accent); font-weight: 700; }
+.nv-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 16px); margin: 10px 8px; padding: 10px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); font-weight: 700; font-size: 13px; background: none; }
+.nv-add:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.nv-add svg { width: 16px; height: 16px; }
+.nv-empty { text-align: center; color: var(--muted); padding: 20px 10px 4px; font-size: 13px; }
+
+/* Servidores */
+.nv-server { display: flex; align-items: center; gap: 12px; width: calc(100% - 4px); margin: 2px; padding: 10px; border-radius: 18px; background: none; text-align: left; }
+.nv-server:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.nv-server > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .nv-server b { font-size: 15px; } .nv-server span { font-size: 12px; color: var(--muted); }
+.nv-sico { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--accent), #F9A8D4); flex-shrink: 0; overflow: hidden; }
+.nv-sico img { width: 100%; height: 100%; object-fit: cover; }
+.nv-server-head { display: flex; align-items: center; gap: 6px; padding: 4px 4px 8px; } .nv-server-head b { flex: 1; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-server-head .icon-btn:first-child { font-size: 22px; width: 32px; height: 32px; }
+.app.nv .ch { border-radius: 12px; }
+
+/* Mais */
+.nv-more { display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+.nv-more button { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; text-align: left; padding: 12px; border-radius: 16px; background: none; font-size: 20px; }
+.nv-more button:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.nv-more b { font-size: 14px; grid-column: 2; } .nv-more span:not(.plus-tag) { grid-column: 2; font-size: 12px; color: var(--muted); }
+.nv-more .plus-tag { grid-row: span 2; margin: 0; font-size: 8px; padding: 2px 3px; }
+
+/* Conversa no visual novo */
+.app.nv .chat-head { height: 80px; padding: 0 22px; background: color-mix(in srgb, var(--bg2) 70%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(10px); }
+.app.nv .chat-head > .avatar, .app.nv .chat-head > .avatar img { width: 54px !important; height: 54px !important; }
+.app.nv .chat-head .ch-ico.round { width: 54px; height: 54px; border-radius: 18px; background: linear-gradient(135deg, var(--accent), #F9A8D4); color: #fff; }
+.app.nv .chat-title b { font-size: 19px; }
+.app.nv .head-actions .icon-btn { width: 42px; height: 42px; color: var(--accent); }
+.app.nv .head-actions .icon-btn svg { width: 24px; height: 24px; }
+.app.nv .side-panel { top: 80px; }
+.app.nv .messages.wallpaper { background: transparent; }
+.app.nv .chat::after { content: ''; position: absolute; right: 26px; bottom: 96px; width: min(240px, 30%); aspect-ratio: 1; background: var(--mascot) center / contain no-repeat; opacity: .075; filter: saturate(.6); pointer-events: none; z-index: 0; }
+.app.nv .messages { position: relative; z-index: 1; }
+.app.nv .bubble { border-radius: 20px; padding: 10px 14px; box-shadow: 0 3px 12px color-mix(in srgb, #3b1d8f 8%, transparent); }
+.app.nv .row.in .bubble.tail, .app.nv .row.out .bubble.tail { border-radius: 20px; }
+.app.nv .row.in .bubble.tail::before, .app.nv .row.out .bubble.tail::before { display: none; }
+.app.nv .row.in > .avatar { align-self: flex-start; }
+.app.nv .composer { padding: 10px 16px 16px; }
+.app.nv .composer-box { border-radius: 28px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 6px 20px color-mix(in srgb, #3b1d8f 8%, transparent); min-height: 54px; }
+.app.nv .send-btn { width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #35006F)); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
+.app.nv .chat-tools { padding-top: 4px; }
+.app.nv .day-pill { background: color-mix(in srgb, var(--bg2) 80%, transparent); box-shadow: 0 2px 8px #0000000d; }
+.app.nv .empty { background: transparent; }
+[data-theme="light"] .quote { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+[data-theme="light"] .row.out .quote b { color: var(--accent); }

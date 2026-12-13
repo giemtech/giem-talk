@@ -23,6 +23,9 @@ export default function Main({ session, demo }) {
   const [deafened, setDeafened] = useState(false)
   const [modal, setModal] = useState(demo?.openProfile ? { type: 'editProfile' } : demo?.openSettings ? { type: 'settings' } : null)
   const [statusMenu, setStatusMenu] = useState(false)
+  const [sideTab, setSideTab] = useState(demo?.view?.server && demo.view.server !== 'home' ? 'servidores' : 'conversas')
+  const [find, setFind] = useState('')
+  const [lastMsg, setLastMsg] = useState(() => (demo ? Object.fromEntries((demo.dms || []).map((d) => [d.id, (demo.messages?.[d.id] || []).filter((m) => !m.thread_id).at(-1)]).filter(([, m]) => m)) : {}))
   const [myStickers, setMyStickers] = useState(demo?.stickers || [])
   const [myEmotes, setMyEmotes] = useState([])
   const [premAsk, setPremAsk] = useState(false)
@@ -63,6 +66,8 @@ export default function Main({ session, demo }) {
   const loadDms = async () => {
     const { data } = await sb().from('dms').select('*').order('created_at', { ascending: false })
     setDms(data || [])
+    const { data: last } = await sb().rpc('my_dm_last')
+    if (last) setLastMsg(Object.fromEntries(last.map((m) => [m.dm_id, m])))
   }
   const loadFriends = async () => {
     const { data } = await sb().from('friendships').select('*')
@@ -97,6 +102,7 @@ export default function Main({ session, demo }) {
     const rt = sb().channel('global')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
         listeners.current.forEach((fn) => fn(m))
+        if (m.dm_id && !m.thread_id && !m.content?.startsWith('[[move:')) setLastMsg((l) => ({ ...l, [m.dm_id]: m }))
         if (m.author_id === uid) return
         const kind = parseSpecial(m.content)?.kind
         if (kind === 'move') return // jogada do jogo da velha: sem aviso
@@ -297,33 +303,7 @@ export default function Main({ session, demo }) {
     return { on, off }
   }, [server, members, profiles, presence, myStatus])
 
-  const inThisVoice = voice && ((channel && voice.room === 'ch_' + channel.id) || (dm && voice.room === 'dm_' + dm.id))
-
-  const layout = (
-    <div className={'app' + (shake ? ' shake' : '') + (settings.compact ? ' compact' : '') + (settings.animations ? '' : ' no-anim')
-      + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs') + ' wp-' + (settings.wallpaperStyle || 'textura')} style={{ '--fs': settings.fontSize + 'px' }}>
-      {/* Barra de servidores */}
-      <nav className="rail">
-        <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', friends: true })}>
-          {Icon.chat}{(dmUnread + pendingIn) > 0 && <span className="badge">{dmUnread + pendingIn}</span>}
-        </button>
-        <div className="rail-sep" />
-        {servers.map((s) => (
-          <button key={s.id} className={'rail-btn' + (view.server === s.id ? ' active' : '')} title={s.name} onClick={() => setView({ server: s.id })}>
-            {s.icon_url ? <img src={s.icon_url} alt="" /> : <span>{s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase()}</span>}
-            {serverUnread(s.id) > 0 && view.server !== s.id && <span className="badge">{serverUnread(s.id)}</span>}
-          </button>
-        ))}
-        <button className="rail-btn add" title="Adicionar servidor" onClick={() => setModal({ type: 'add' })}>{Icon.plus}</button>
-      </nav>
-
-      {/* Lista de canais / conversas */}
-      <aside className="sidebar" style={{ width: settings.sidebarW }}>
-        <Resizer side="right" k="sidebarW" min={150} max={640} />
-        {server ? (
-          <>
-            <button className="side-head" onClick={() => setModal({ type: 'server' })}><b>{server.name}</b>{Icon.gear}</button>
-            <div className="side-scroll">
+  const channelBlocks = (<>
               <div className="cat">CANAIS DE TEXTO</div>
               {sChannels.filter((c) => c.type === 'text').map((c) => (
                 <button key={c.id} className={'ch' + (view.channel === c.id ? ' active' : '') + (unread[c.id] ? ' unread' : '')} onClick={() => setView({ server: server.id, channel: c.id })}>
@@ -348,6 +328,131 @@ export default function Main({ session, demo }) {
                   </div>
                 )
               })}
+  </>)
+  const nv = settings.layout !== 'classico'
+  const inThisVoice = voice && ((channel && voice.room === 'ch_' + channel.id) || (dm && voice.room === 'dm_' + dm.id))
+
+  const layout = (
+    <div className={'app' + (nv ? ' nv' : '') + (shake ? ' shake' : '') + (settings.compact ? ' compact' : '') + (settings.animations ? '' : ' no-anim')
+      + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs') + ' wp-' + (settings.wallpaperStyle || 'textura')} style={{ '--fs': settings.fontSize + 'px', '--mascot': `url(${new URL('./brand/vubby-cut.png', location.href).href})` }}>
+      {nv ? (
+        <aside className="sidebar nv-side" style={{ width: settings.sidebarW }}>
+          <Resizer side="right" k="sidebarW" min={240} max={640} />
+          {/* Eu: avatar grande, nome, status e frase */}
+          <div className="nv-me">
+            <Avatar p={me} size={62} status={myStatus} onClick={() => setModal({ type: 'editProfile' })} />
+            <div className="nv-me-txt">
+              <b className={nameFx(me)} style={{ color: me.name_color || undefined }}>{displayName(me)}<Badges p={me} /></b>
+              <button className="nv-status" onClick={() => setStatusMenu(!statusMenu)}><span className="dot" style={{ background: STATUS[myStatus].color }} />{STATUS[myStatus].label} ▾</button>
+              <span className="nv-phrase">{sharedGame ? <GameLine game={sharedGame} /> : me.status_message}</span>
+            </div>
+            <button className="icon-btn nv-gear" title="Configurações" onClick={() => setModal({ type: 'settings' })}>{Icon.gear}</button>
+            {statusMenu && (
+              <div className="status-menu nv-menu">
+                {['online', 'ausente', 'ocupado', 'invisivel'].map((st) => (
+                  <button key={st} onClick={() => setStatus(st)}><span className="dot" style={{ background: STATUS[st].color }} />{STATUS[st].label}</button>
+                ))}
+                <hr /><button onClick={() => { setStatusMenu(false); setModal({ type: 'editProfile' }) }}>✏️ Editar perfil</button>
+              </div>
+            )}
+          </div>
+          <div className="nv-search">{Icon.search}<input value={find} onChange={(e) => setFind(e.target.value)} placeholder={sideTab === 'servidores' ? 'Buscar servidores e canais…' : sideTab === 'amigos' ? 'Buscar amigos…' : 'Buscar conversas…'} />{find && <button onClick={() => setFind('')}>✕</button>}</div>
+          <div className="nv-tabs">
+            {[['conversas', Icon.chat, 'Conversas', dmUnread], ['servidores', Icon.server, 'Servidores', servers.reduce((n, sv) => n + serverUnread(sv.id), 0)], ['amigos', Icon.users, 'Amigos', pendingIn], ['mais', Icon.more, 'Mais', 0]].map(([k, ic, t, n]) => (
+              <button key={k} className={sideTab === k ? 'on' : ''} onClick={() => { setSideTab(k); setFind(''); if (k === 'amigos') setView({ server: 'home', friends: true }) }}>
+                {ic}<span>{t}</span>{n > 0 && <i className="nv-badge">{n}</i>}</button>
+            ))}
+          </div>
+          <div className="side-scroll nv-scroll">
+            {sideTab === 'conversas' && <>
+              {[...dms].sort((x, y) => new Date(lastMsg[y.id]?.created_at || y.created_at) - new Date(lastMsg[x.id]?.created_at || x.created_at)).map((d) => {
+                const o = profiles[d.user_a === uid ? d.user_b : d.user_a]
+                if (!o || (find && !displayName(o).toLowerCase().includes(find.toLowerCase()))) return null
+                const lm = lastMsg[d.id]
+                return (
+                  <button key={d.id} className={'nv-dm' + (view.dm === d.id ? ' active' : '') + (unread[d.id] ? ' unread' : '')} onClick={() => setView({ server: 'home', dm: d.id })}>
+                    <Avatar p={o} size={48} status={statusOf(o.id)} />
+                    <div className="nv-dm-txt">
+                      <div className="nv-dm-top"><b className={nameFx(o)}>{displayName(o)}<Badges p={o} /></b><time>{lm ? shortTime(lm.created_at) : ''}</time></div>
+                      <div className="nv-dm-bot"><span>{lm ? (lm.author_id === uid ? 'Você: ' : '') + preview(lm) : gameOf(o.id) ? <GameLine game={gameOf(o.id)} /> : (o.status_message || STATUS[statusOf(o.id)].label)}</span>
+                        {unread[d.id] > 0 && <i className="nv-badge">{unread[d.id]}</i>}</div>
+                    </div>
+                  </button>
+                )
+              })}
+              {!dms.length && <div className="nv-empty"><p>Nenhuma conversa ainda.</p><button className="btn primary small" onClick={() => setModal({ type: 'newdm' })}>Começar uma conversa</button></div>}
+              <button className="nv-add" onClick={() => setModal({ type: 'newdm' })}>{Icon.plus} Nova conversa</button>
+            </>}
+
+            {sideTab === 'servidores' && (server ? <>
+              <div className="nv-server-head">
+                <button className="icon-btn" title="Voltar para os servidores" onClick={() => setView({ server: 'home', friends: true })}>‹</button>
+                <b>{server.name}</b>
+                <button className="icon-btn" title="Configurações do servidor" onClick={() => setModal({ type: 'server' })}>{Icon.gear}</button>
+              </div>
+              {channelBlocks}
+            </> : <>
+              {servers.filter((sv) => !find || sv.name.toLowerCase().includes(find.toLowerCase())).map((sv) => (
+                <button key={sv.id} className="nv-server" onClick={() => setView({ server: sv.id })}>
+                  <span className="nv-sico">{sv.icon_url ? <img src={sv.icon_url} alt="" /> : sv.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
+                  <div><b>{sv.name}</b><span>{(members[sv.id] || []).length} membros · {(channels[sv.id] || []).length} canais</span></div>
+                  {serverUnread(sv.id) > 0 && <i className="nv-badge">{serverUnread(sv.id)}</i>}
+                </button>
+              ))}
+              {!servers.length && <div className="nv-empty"><p>Você ainda não está em nenhum servidor.</p></div>}
+              <button className="nv-add" onClick={() => setModal({ type: 'add' })}>{Icon.plus} Criar ou entrar num servidor</button>
+            </>)}
+
+            {sideTab === 'amigos' && <>
+              {['on', 'off'].map((grp) => {
+                const fl = friends.filter((f) => f.status === 'accepted').map((f) => profiles[f.requester === uid ? f.addressee : f.requester]).filter(Boolean)
+                  .filter((p) => (grp === 'on') === (statusOf(p.id) !== 'offline')).filter((p) => !find || displayName(p).toLowerCase().includes(find.toLowerCase()))
+                if (!fl.length) return null
+                return <div key={grp}><div className="cat">{grp === 'on' ? 'ONLINE' : 'OFFLINE'} — {fl.length}</div>
+                  {fl.map((p) => <button key={p.id} className={'nv-dm small' + (grp === 'off' ? ' off' : '')} onClick={() => openDmWith(p.id)}>
+                    <Avatar p={p} size={38} status={statusOf(p.id)} />
+                    <div className="nv-dm-txt"><b className={nameFx(p)}>{displayName(p)}<Badges p={p} /></b><span>{gameOf(p.id) ? <GameLine game={gameOf(p.id)} /> : (p.status_message || STATUS[statusOf(p.id)].label)}</span></div>
+                  </button>)}</div>
+              })}
+              <button className="nv-add" onClick={() => setView({ server: 'home', friends: true })}>{Icon.users} Adicionar amigo e pedidos{pendingIn > 0 && <i className="nv-badge">{pendingIn}</i>}</button>
+            </>}
+
+            {sideTab === 'mais' && <div className="nv-more">
+              <button onClick={() => setModal({ type: 'editProfile' })}>✏️ <b>Editar perfil</b><span>Avatar, capa, frase e cores</span></button>
+              <button onClick={() => setModal({ type: 'settings' })}>⚙️ <b>Configurações</b><span>Aparência, voz, sons e privacidade</span></button>
+              <button onClick={() => setModal({ type: 'add' })}>🖥️ <b>Criar ou entrar num servidor</b><span>Com convite ou do zero</span></button>
+              <button onClick={() => setModal({ type: 'newdm' })}>💬 <b>Nova conversa</b><span>Com um amigo</span></button>
+              <button onClick={() => setPremAsk(true)}><span className="plus-tag">VUBBY+</span> <b>Vubby+</b><span>Veja tudo o que o Premium libera</span></button>
+            </div>}
+          </div>
+          {voice && (demo
+            ? <div className="voice-panel"><div className="vp-info"><b style={{ color: '#22c55e' }}>Voz conectada</b><span>{voice.title}</span></div><div className="vp-btns"><button className="icon-btn">🎙️</button><button className="icon-btn">🎧</button><button className="icon-btn danger">{Icon.leave}</button></div></div>
+            : <VoicePanel title={voice.title} deafened={deafened} setDeafened={setDeafened} onLeave={leaveVoice} onOpen={() => voice.back && setView(voice.back)} />)}
+        </aside>
+      ) : <>
+      {/* Barra de servidores */}
+      <nav className="rail">
+        <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', friends: true })}>
+          {Icon.chat}{(dmUnread + pendingIn) > 0 && <span className="badge">{dmUnread + pendingIn}</span>}
+        </button>
+        <div className="rail-sep" />
+        {servers.map((s) => (
+          <button key={s.id} className={'rail-btn' + (view.server === s.id ? ' active' : '')} title={s.name} onClick={() => setView({ server: s.id })}>
+            {s.icon_url ? <img src={s.icon_url} alt="" /> : <span>{s.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase()}</span>}
+            {serverUnread(s.id) > 0 && view.server !== s.id && <span className="badge">{serverUnread(s.id)}</span>}
+          </button>
+        ))}
+        <button className="rail-btn add" title="Adicionar servidor" onClick={() => setModal({ type: 'add' })}>{Icon.plus}</button>
+      </nav>
+
+      {/* Lista de canais / conversas */}
+      <aside className="sidebar" style={{ width: settings.sidebarW }}>
+        <Resizer side="right" k="sidebarW" min={150} max={640} />
+        {server ? (
+          <>
+            <button className="side-head" onClick={() => setModal({ type: 'server' })}><b>{server.name}</b>{Icon.gear}</button>
+            <div className="side-scroll">
+              {channelBlocks}
             </div>
           </>
         ) : (
@@ -394,6 +499,8 @@ export default function Main({ session, demo }) {
           )}
         </div>
       </aside>
+
+      </>}
 
       {/* Área principal */}
       <main className="content">
@@ -461,6 +568,20 @@ export default function Main({ session, demo }) {
       {layout}
     </VoiceShell>
   )
+}
+
+function shortTime(iso) {
+  const d = new Date(iso), now = new Date(), y = new Date(); y.setDate(now.getDate() - 1)
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  if (d.toDateString() === y.toDateString()) return 'Ontem'
+  if (now - d < 6 * 864e5) return d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase())
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+}
+function preview(m) {
+  const sp = parseSpecial(m.content)
+  if (sp) return { sticker: 'Figurinha', nudge: '⚡ Chamou atenção', call: '📞 Chamada', wink: '✨ Animação', game: '🎮 Jogo da velha' }[sp.kind] || 'Mensagem'
+  if (!m.content) return m.attachment_type?.startsWith('image/') ? '📷 Foto' : '📎 Arquivo'
+  return m.content.replace(/\[\[e:[^\]]+\]\]/g, '🙂')
 }
 
 function MemberRow({ p, st, owner, game, onClick }) {

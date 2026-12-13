@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 // Configurações do usuário (ficam salvas neste computador)
 export const DEFAULTS = {
   // Aparência
-  theme: 'vubby',
+  theme: 'lavanda',
+  layout: 'novo',      // novo | classico
   accent: '',          // vazio = cor do tema
   bubbleOut: '',       // vazio = cor do tema
   wallpaperStyle: 'textura', // textura | liso | degrade | estrelas | imagem
@@ -41,7 +42,8 @@ export const DEFAULTS = {
 
 // ---------- Temas ----------
 export const THEMES = {
-  vubby: { name: 'Vubby', dark: true, v: { bg0: '#070b1c', bg1: '#0B1026', bg2: '#111735', bg3: '#1b2248', bg4: '#262e5c', line: '#1f2750', text: '#eef0ff', muted: '#a3a9d1', faint: '#6b7299', accent: '#7C4DFF', mint: '#5EEAD4', 'bubble-in': '#1b2248', 'bubble-out': '#7C4DFF', 'out-text': '#ffffff', wall: '#0a0f24' } },
+  lavanda: { name: 'Lavanda', dark: false, v: { bg0: '#e9e1ff', bg1: '#f6f2ff', bg2: '#ffffff', bg3: '#efe8ff', bg4: '#e0d4ff', line: '#e6dcff', text: '#2a1f4d', muted: '#6b5fa0', faint: '#9d93c7', accent: '#7C4DFF', mint: '#0d9488', 'bubble-in': '#ffffff', 'bubble-out': '#e4d7ff', 'out-text': '#2a1f4d', wall: '#f7f3ff' } },
+  vubby: { name: 'Vubby Noite', dark: true, v: { bg0: '#070b1c', bg1: '#0B1026', bg2: '#111735', bg3: '#1b2248', bg4: '#262e5c', line: '#1f2750', text: '#eef0ff', muted: '#a3a9d1', faint: '#6b7299', accent: '#7C4DFF', mint: '#5EEAD4', 'bubble-in': '#1b2248', 'bubble-out': '#7C4DFF', 'out-text': '#ffffff', wall: '#0a0f24' } },
   meia: { name: 'Meia-noite', dark: true, v: { bg0: '#000000', bg1: '#050505', bg2: '#0b0b0b', bg3: '#171717', bg4: '#242424', line: '#1d1d1d', text: '#f2f2f2', muted: '#9c9c9c', faint: '#666666', accent: '#7C4DFF', mint: '#5EEAD4', 'bubble-in': '#1a1a1a', 'bubble-out': '#5b3bd6', 'out-text': '#ffffff', wall: '#000000' } },
   cinza: { name: 'Cinza clássico', dark: true, v: { bg0: '#1e1f22', bg1: '#2b2d31', bg2: '#313338', bg3: '#383a40', bg4: '#45474e', line: '#26282c', text: '#dbdee1', muted: '#b5bac1', faint: '#80848e', accent: '#5865F2', mint: '#23a55a', 'bubble-in': '#383a40', 'bubble-out': '#5865F2', 'out-text': '#ffffff', wall: '#313338' } },
   msn: { name: 'Retrô 2009', dark: false, v: { bg0: '#d6e4f5', bg1: '#e8f0fa', bg2: '#ffffff', bg3: '#e1ebf7', bg4: '#c9d9ee', line: '#c3d4ea', text: '#1b2a41', muted: '#4d6280', faint: '#7d8fa8', accent: '#2f7fd8', mint: '#3cb043', 'bubble-in': '#ffffff', 'bubble-out': '#cfe5ff', 'out-text': '#13304f', wall: '#eef4fb' } },

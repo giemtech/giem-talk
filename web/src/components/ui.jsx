@@ -85,6 +85,9 @@ export function Modal({ title, onClose, children, wide }) {
 }
 
 export const Icon = {
+  search: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>,
+  server: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="3" y="4" width="18" height="7" rx="2.5" /><rect x="3" y="13" width="18" height="7" rx="2.5" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" /><circle cx="7.5" cy="16.5" r="1" fill="currentColor" /></svg>,
+  more: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>,
   hash: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10.9 3l-.7 4h4l.7-4h2l-.7 4H20v2h-3.2l-.7 4H19v2h-3.2l-.7 4h-2l.7-4h-4l-.7 4h-2l.7-4H5v-2h3.2l.7-4H6V7h3.2l.7-4h2zm-.4 6l-.7 4h4l.7-4h-4z"/></svg>,
   speaker: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H3v6h3l5 4V5zm4.5 3.5a5 5 0 010 7l-1.4-1.4a3 3 0 000-4.2l1.4-1.4zm2.8-2.8a9 9 0 010 12.6l-1.4-1.4a7 7 0 000-9.8l1.4-1.4z"/></svg>,
   plus: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>,

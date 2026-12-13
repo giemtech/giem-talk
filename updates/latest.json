@@ -1,16 +1,16 @@
 {
-  "version": "0.9.1",
-  "dir": "v0.9.1",
+  "version": "0.9.2",
+  "dir": "v0.9.2",
   "minShell": "0.3.0",
-  "notes": "Animações na tela, jogo da velha, emoticons e sons próprios, grupos de amigos, Ouvindo agora, fixar mensagens, tópicos e busca.",
+  "notes": "Visual novo: tons de lavanda, perfil em cima e abas de Conversas, Servidores e Amigos.",
   "files": [
     {
-      "path": "assets/index-PFbdv4sA.css",
-      "sha256": "7bfbb1c8ac696259cab0b2b98a479fca52ec011915d29dd497fcd46f583f4f68"
+      "path": "assets/index-BNL6-1Sp.js",
+      "sha256": "3b3373de2d9c14bb098bb3b9a4808b49c758c75c695999ddb7d4c0a78bdcb68e"
     },
     {
-      "path": "assets/index-hYX8Rzuj.js",
-      "sha256": "fa84332e82b5417eb1535edb44f4bfef2513284279279ed5493725a42c7fef58"
+      "path": "assets/index-Cn2m0MH-.css",
+      "sha256": "eab09fc69f557d7dbc3ef4e0e16bbf5386fad60762897f16f80939ab27471941"
     },
     {
       "path": "brand/logo.png",
@@ -23,6 +23,10 @@
     {
       "path": "brand/vubby-anim.webm",
       "sha256": "3b85eed8a122e6e17ded8d29749c0f20a375afd593c97e364ac6001c873bc1b1"
+    },
+    {
+      "path": "brand/vubby-cut.png",
+      "sha256": "13206708b9e156aad23befcedcfbaf5d2ee0c7e10bb4152fc89adba02209359c"
     },
     {
       "path": "brand/vubby-feliz.webp",
@@ -670,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "920497bc4fbca1d97c9e0160b2bdddfa3fe1beca69b0d36f1fd3ee1678338aa3"
+      "sha256": "ff8c1e649c2b2bae2f064fa827f893b9b2a94cf0a07badcf0ebc25230e5d18b0"
     },
     {
       "path": "version.json",
-      "sha256": "8f1079ca1dfed77b013f1e878104aa3a25aeb49a5af39724b8e3eb17bab5bb93"
+      "sha256": "8793ae30058c324511902893ada0868ac9ae36187f32e245da69e175ac286f5b"
     }
   ]
 }
