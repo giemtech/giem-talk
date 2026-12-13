@@ -76,17 +76,21 @@ const GAMES = {
 let customGames = {}
 let currentGame = null
 let lastProcs = []
-function listProcesses() {
+function parseCsvLine(l) { const out = []; l.replace(/"([^"]*)"/g, (_, v) => out.push(v)); return out }
+function listProcesses(withWindow) {
   return new Promise((resolve) => {
     if (process.platform !== 'win32') return resolve([])
-    execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
+    // /v traz o título da janela: "N/A" = processo rodando escondido (sem janela)
+    execFile('tasklist', withWindow ? ['/v', '/fo', 'csv', '/nh'] : ['/fo', 'csv', '/nh'], { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 10000 }, (err, out) => {
       if (err) return resolve([])
-      resolve([...new Set(out.split(/\r?\n/).map((l) => (l.match(/^"([^"]+)"/) || [])[1]).filter(Boolean).map((x) => x.toLowerCase()))])
+      const rows = out.split(/\r?\n/).map(parseCsvLine).filter((c) => c.length)
+      const list = rows.filter((c) => !withWindow || (c[c.length - 1] && c[c.length - 1] !== 'N/A' && c[c.length - 1] !== 'N/D')).map((c) => c[0].toLowerCase())
+      resolve([...new Set(list)])
     })
   })
 }
 async function detectGame() {
-  lastProcs = await listProcesses()
+  lastProcs = await listProcesses(true)
   let found = null
   for (const exe of lastProcs) {
     if (customGames[exe]) { found = { name: customGames[exe], exe }; break }
