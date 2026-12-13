@@ -25,7 +25,7 @@ async function checkForUpdate() {
     const tmp = path.join(updatesDir(), 'download-' + latest.version)
     fs.rmSync(tmp, { recursive: true, force: true })
     for (const f of latest.files) {
-      const r = await fetch(UPDATE_BASE + 'web/' + f.path + '?v=' + latest.version)
+      const r = await fetch(UPDATE_BASE + (latest.dir || 'web') + '/' + f.path)
       if (!r.ok) throw new Error('download ' + f.path)
       const buf = Buffer.from(await r.arrayBuffer())
       if (crypto.createHash('sha256').update(buf).digest('hex') !== f.sha256) throw new Error('arquivo corrompido ' + f.path)
@@ -37,7 +37,7 @@ async function checkForUpdate() {
     fs.rmSync(cur, { recursive: true, force: true })
     fs.renameSync(tmp, cur)
     win?.webContents.send('update-status', { kind: 'ready', version: latest.version, notes: latest.notes || '' })
-  } catch (e) { console.warn('update check failed', e) }
+  } catch (e) { console.warn('update check failed', e); setTimeout(checkForUpdate, 5 * 60 * 1000) }
 }
 ipcMain.on('apply-update', () => win?.loadFile(path.join(currentWebDir(), 'index.html')))
 ipcMain.handle('app-info', () => ({ shell: app.getVersion(), web: readVersion(currentWebDir()) }))

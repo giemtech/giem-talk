@@ -1,5 +1,6 @@
 {
   "version": "0.3.1",
+  "dir": "v0.3.1",
   "minShell": "0.3.0",
   "notes": "Agora tem o Giem Bot para testar: mande !ajuda para ele.",
   "files": [
