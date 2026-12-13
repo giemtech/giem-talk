@@ -285,7 +285,7 @@ export default function Main({ session, demo }) {
 
       {/* Lista de canais / conversas */}
       <aside className="sidebar" style={{ width: settings.sidebarW }}>
-        <Resizer side="right" k="sidebarW" min={190} max={420} />
+        <Resizer side="right" k="sidebarW" min={150} max={640} />
         {server ? (
           <>
             <button className="side-head" onClick={() => setModal({ type: 'server' })}><b>{server.name}</b>{Icon.gear}</button>
@@ -396,7 +396,7 @@ export default function Main({ session, demo }) {
       {/* Membros (estilo lista de contatos do MSN) */}
       {server && channel?.type !== 'voice' && settings.showMembers && (
         <aside className="members" style={{ width: settings.membersW }}>
-          <Resizer side="left" k="membersW" min={170} max={380} />
+          <Resizer side="left" k="membersW" min={150} max={640} />
           <div className="cat">ONLINE — {memberList.on.length}</div>
           {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           <div className="cat">OFFLINE — {memberList.off.length}</div>
@@ -443,9 +443,11 @@ function Resizer({ side, k, min, max }) {
     e.preventDefault()
     const panel = e.currentTarget.parentElement
     const x0 = e.clientX, w0 = panel.getBoundingClientRect().width
+    const chat = document.querySelector('.content')?.getBoundingClientRect().width || 600
+    const top = Math.min(max, w0 + chat - 360)
     let w = w0
     document.body.classList.add('resizing')
-    const move = (ev) => { w = Math.min(max, Math.max(min, w0 + (side === 'right' ? ev.clientX - x0 : x0 - ev.clientX))); panel.style.width = w + 'px' }
+    const move = (ev) => { w = Math.min(top, Math.max(min, w0 + (side === 'right' ? ev.clientX - x0 : x0 - ev.clientX))); panel.style.width = w + 'px' }
     const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing'); setSettings({ [k]: Math.round(w) }) }
     document.addEventListener('mousemove', move); document.addEventListener('mouseup', up)
   }
