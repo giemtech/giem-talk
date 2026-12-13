@@ -49,6 +49,8 @@ export function demoData(hash) {
       { id: 'b1', author_id: 'bot', content: 'Oi! Eu sou o Vubby 💜 Bem-vindo(a)!', created_at: t(9) },
       { id: 'b2', author_id: 'bot', content: 'Me mande !ajuda para ver os comandos. Dá pra testar figurinhas, imagens, "chamar atenção" e mais.', created_at: t(9) },
       { id: 'b3', author_id: 'me', content: 'oi', created_at: t(3) },
+      { id: 'b4', author_id: 'bot', content: 'Aqui está o resumo da sua última partida 🎮', created_at: t(2) },
+      { id: 'b5', author_id: 'bot', content: '[[match:{"game":"cs2","map":"Mirage","mapId":"de_mirage","mode":"Competitivo","my":13,"opp":9,"result":"win","k":24,"d":15,"a":6,"mvps":5,"score":58,"hs":11,"hsPct":46,"best":[{"r":17,"k":4},{"r":6,"k":3},{"r":21,"k":3}],"rounds":22,"min":38}]]', created_at: t(2) },
       { id: 'b4', author_id: 'bot', content: 'Fala, Paulo! 👋 Tô funcionando. Manda !ajuda para ver o que eu sei fazer.', created_at: t(3) },
       { id: 'b5', author_id: 'me', content: '!figurinha', created_at: t(2) },
       { id: 'b6', author_id: 'bot', content: '[[sticker:emoji:🤖]]', created_at: t(2) },
@@ -82,7 +84,7 @@ export function demoData(hash) {
     me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',
     view: views[hash.replace('-free', '')] || views['#demo'], unread: { c2: 3, d2: 2 }, openProfile: hash.startsWith('#demo-perfil'),
     friends: [{ id: 'f1', requester: 'me', addressee: 'u1', status: 'accepted' }, { id: 'f2', requester: 'u6', addressee: 'me', status: 'accepted' }, { id: 'f3', requester: 'u3', addressee: 'me', status: 'accepted' }, { id: 'f4', requester: 'u5', addressee: 'me', status: 'pending' }],
-    stickers: [], myGame: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 20 * 60000 }, openSettings: hash.startsWith('#demo-config'),
+    stickers: [], myGame: { name: 'Counter-Strike 2', steam: 730, since: Date.now() - 20 * 60000 }, csLive: { map: 'Mirage', mode: 'Competitivo', my: 8, opp: 6, phase: 'live' }, openSettings: hash.startsWith('#demo-config'),
   }
 }
 

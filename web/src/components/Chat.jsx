@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon, Badges, Emoji, emojify, playWink, askPremium, GameLine } from './ui'
+import { Avatar, Icon, Badges, Emoji, emojify, playWink, askPremium, GameLine, MatchCard } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
   nameFx, uploadLimitMB, WINKS, isPremium,
@@ -110,7 +110,7 @@ function TicTacToe({ gm, moves, me, profiles, onMove }) {
   )
 }
 
-export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, titleExtra, myStickers, onAddSticker, onSaveSticker, onNudge, myEmotes, onAddEmote, onDelEmote, children }) {
+export default function Chat({ target, me, profiles, subscribe, demoMessages, onOpenProfile, onJoinCall, headerExtra, titleExtra, myStickers, onAddSticker, onSaveSticker, onNudge, myEmotes, onAddEmote, onDelEmote, shareTargets = [], onShareTo, children }) {
   const [msgs, setMsgs] = useState(demoMessages || [])
   const [text, setText] = useState('')
   const [picker, setPicker] = useState(null)
@@ -124,6 +124,8 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const [editing, setEditing] = useState(null) // { id, text }
   const [reactFor, setReactFor] = useState(null)
   const [extras, setExtras] = useState(false)
+  const [shareMatch, setShareMatch] = useState(null)
+  const [shared, setShared] = useState(null)
   const [side, setSide] = useState(null) // 'pins' | 'topics' | 'search' | { thread: id }
   const [q, setQ] = useState('')
   const [found, setFound] = useState(null)
@@ -338,15 +340,18 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
           const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString()
           const a = profiles[m.author_id] || { username: '…' }
           const mine = m.author_id === me.id
-          const sys = ['nudge', 'call', 'wink', 'game'].includes(special?.kind)
-          const prevSys = prev && ['nudge', 'call', 'wink', 'game'].includes(parseSpecial(prev.content)?.kind)
+          const sys = ['nudge', 'call', 'wink', 'game', 'match'].includes(special?.kind)
+          const prevSys = prev && ['nudge', 'call', 'wink', 'game', 'match'].includes(parseSpecial(prev.content)?.kind)
           const cont = !newDay && prev && !prevSys && !sys && prev.author_id === m.author_id && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60 * 1000
           const sticker = special?.kind === 'sticker'
           const img = m.attachment_url && m.attachment_type?.startsWith('image/')
           return (
             <div key={m.id}>
               {newDay && <div className="day-pill">{dayLabel(m.created_at)}</div>}
-              {special?.kind === 'wink' ? (
+              {special?.kind === 'match' ? (() => {
+                let mm = null; try { mm = JSON.parse(special.value) } catch { /* inválido */ }
+                return mm ? <div className={'match-row ' + (list ? 'lm' : mine ? 'out' : 'in')}>{(list || (isGroup && !mine)) && <Avatar p={a} size={list ? 40 : 32} onClick={() => onOpenProfile(m.author_id)} />}<MatchCard m={mm} onShare={a.is_bot && onShareTo ? () => setShareMatch(m.content) : undefined} />{isGroup && <span className="mc-by">{displayName(a)} · {hm(m.created_at)}</span>}</div> : null
+              })() : special?.kind === 'wink' ? (
                 <div className="sys-pill wink">✨ <b>{mine ? 'Você' : displayName(a)}</b> {mine ? 'mandou' : 'te mandou'} uma animação: <b>{WINKS.find((w) => w[0] === special.value)?.[1] || 'Animação'}</b> · {hm(m.created_at)}
                   <button className="btn small ghost" onClick={() => playWink(special.value)}>▶ Ver</button></div>
               ) : special?.kind === 'game' ? (
@@ -491,6 +496,24 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
           </div>}
         </div>
       )}
+      {shareMatch && (
+        <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && setShareMatch(null)}>
+          <div className="share-modal">
+            <h3>Compartilhar resumo</h3>
+            <p className="muted small">Escolha onde mandar o resumo da partida.</p>
+            <div className="share-list">
+              {shareTargets.map((t) => (
+                <button key={t.id} onClick={async () => { await onShareTo(t, shareMatch); setShareMatch(null); setShared(t.label); setTimeout(() => setShared(null), 2500) }}>
+                  {t.p ? <Avatar p={t.p} size={30} /> : <span className="share-hash">#</span>}<div><b>{t.label.replace(/^#/, '')}</b><span>{t.sub}</span></div>
+                </button>
+              ))}
+              {!shareTargets.length && <p className="muted small">Entre num servidor ou converse com um amigo primeiro.</p>}
+            </div>
+            <button className="btn ghost" onClick={() => setShareMatch(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {shared && <div className="toast">✅ Enviado para {shared}</div>}
       {drag && <div className="drop-hint">Solte para enviar</div>}
       {lightbox && <div className="lightbox" onClick={() => setLightbox(null)}><img src={lightbox} alt="" /></div>}
     </div>

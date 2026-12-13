@@ -34,6 +34,7 @@ export default function Main({ session, demo }) {
   const settings = useSettings()
   const [myGame, setMyGame] = useState(demo?.myGame || null)
   const [autoMusic, setAutoMusic] = useState(demo?.myMusic || null)
+  const [csLive, setCsLive] = useState(demo?.csLive || null)
   const listeners = useRef(new Set())
   const presenceCh = useRef()
   const viewRef = useRef(view); viewRef.current = view
@@ -152,10 +153,19 @@ export default function Main({ session, demo }) {
     window.giem.onGame(setMyGame)
     window.giem.getGame().then(setMyGame)
     window.giem.onMusic?.(setAutoMusic)
+    window.giem.onCsLive?.(setCsLive)
+    // fim de partida do CS2: o bot manda o resumo (VUBBY+)
+    window.giem.onMatch?.(async (sum) => {
+      const st = getSettings()
+      if (!st.matchSummary) return
+      const { error } = await sb().rpc('post_match_summary', { summary: sum, channel: null })
+      if (error) console.warn('resumo', error.message)
+    })
     window.giem.getMusic?.().then(setAutoMusic)
   }, [])
   useEffect(() => { if (!demo && window.giem?.setCustomGames) window.giem.setCustomGames(settings.customGames || {}) }, [JSON.stringify(settings.customGames)])
-  const gameShared = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null } : null
+  const csDetail = csLive && myGame && /counter-strike/i.test(myGame.name) && csLive.phase !== 'warmup' ? `${csLive.map} · ${csLive.my} x ${csLive.opp}` : csLive && myGame && /counter-strike/i.test(myGame.name) ? `${csLive.map} · aquecimento` : null
+  const gameShared = settings.showGame && myGame ? { name: myGame.name, steam: myGame.steam || null, since: myGame.since, icon: myGame.icon || null, detail: csDetail } : null
   const musicName = settings.showMusic ? (settings.musicText.trim() || autoMusic?.name || '') : ''
   const musicSince = useMemo(() => Date.now(), [musicName])
   // atividade mostrada para os outros: o jogo tem prioridade, senão a música
@@ -165,7 +175,7 @@ export default function Main({ session, demo }) {
   useEffect(() => {
     if (demo || !presenceCh.current) return
     presenceCh.current.track({ status: myStatus, voice: voice ? { room: voice.room } : null, game: sharedGame })
-  }, [myStatus, voice?.room, sharedGame?.name, sharedGame?.icon, sharedGame?.kind])
+  }, [myStatus, voice?.room, sharedGame?.name, sharedGame?.icon, sharedGame?.kind, sharedGame?.detail])
 
   // Zera não lidas ao abrir
   useEffect(() => {
@@ -313,6 +323,12 @@ export default function Main({ session, demo }) {
     return { on, off }
   }, [server, members, profiles, presence, myStatus])
 
+  // para onde dá para compartilhar (resumo da partida): canais de texto e conversas
+  const shareTargets = [
+    ...servers.flatMap((sv) => (channels[sv.id] || []).filter((c) => c.type === 'text').map((c) => ({ kind: 'channel_id', id: c.id, label: '#' + c.name, sub: sv.name }))),
+    ...dms.map((d) => { const o = profiles[d.user_a === uid ? d.user_b : d.user_a]; return o && !o.is_bot ? { kind: 'dm_id', id: d.id, label: displayName(o), sub: 'Conversa', p: o } : null }).filter(Boolean),
+  ]
+  const shareTo = async (t, content) => { if (!demo) { const { error } = await sb().from('messages').insert({ [t.kind]: t.id, author_id: uid, content }); if (error) return alert(error.message) } }
   const channelBlocks = (<>
               <div className="cat">CANAIS DE TEXTO</div>
               {sChannels.filter((c) => c.type === 'text').map((c) => (
@@ -523,13 +539,13 @@ export default function Main({ session, demo }) {
         ) : channel ? (
           <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} onNudge={() => nudge(channel.id, 'channel_id')} me={me} profiles={profiles} subscribe={subscribe}
             demoMessages={demo?.messages?.[channel.id]} onOpenProfile={(id) => setModal({ type: 'profile', id })} myStickers={myStickers}
-            onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote}
+            onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote} shareTargets={shareTargets} onShareTo={shareTo}
             titleExtra={<button className={"members-toggle" + (settings.showMembers ? " on" : "")} title={settings.showMembers ? "Esconder membros" : "Mostrar membros"} onClick={() => setSettings({ showMembers: !settings.showMembers })}>{Icon.users}<span>{memberList.on.length + memberList.off.length}</span></button>} />
         ) : dm && dmOther ? (
           <Chat key={dm.id} target={{ kind: 'dm', id: dm.id, title: displayName(dmOther), subtitle: dmOther.status_message, other: dmOther, otherStatus: statusOf(dmOther.id), game: gameOf(dmOther.id) }}
             onNudge={() => nudge(dm.id, 'dm_id')}
             me={me} profiles={profiles} subscribe={subscribe} demoMessages={demo?.messages?.[dm.id]} myStickers={myStickers}
-            onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote}
+            onAddSticker={addSticker} onSaveSticker={saveSticker} myEmotes={myEmotes} onAddEmote={addEmote} onDelEmote={delEmote} shareTargets={shareTargets} onShareTo={shareTo}
             onOpenProfile={(id) => setModal({ type: 'profile', id })}
             onJoinCall={() => joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view)}
             headerExtra={<>
@@ -562,7 +578,7 @@ export default function Main({ session, demo }) {
       {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} onClose={() => setModal(null)} onChanged={loadServers}
         onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
       {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
-      {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} myMusic={autoMusic} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
+      {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} myMusic={autoMusic} textChannels={servers.flatMap((sv) => (channels[sv.id] || []).filter((c) => c.type === 'text').map((c) => ({ id: c.id, label: `${sv.name} · #${c.name}` })))} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
         onLogout={() => { setModal(null); setVoice(null); if (!demo) sb().auth.signOut() }} />}
       {modal?.type === 'editProfile' && <ProfileEditor me={me} demo={demo} onClose={() => setModal(null)} onSaved={(p) => setProfiles((m) => ({ ...m, [uid]: p }))} />}
       {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} game={gameOf(modal.id)} isMe={modal.id === uid}
@@ -591,7 +607,7 @@ function shortTime(iso) {
 }
 function preview(m) {
   const sp = parseSpecial(m.content)
-  if (sp) return { sticker: 'Figurinha', nudge: '⚡ Chamou atenção', call: '📞 Chamada', wink: '✨ Animação', game: '🎮 Jogo da velha' }[sp.kind] || 'Mensagem'
+  if (sp) return { sticker: 'Figurinha', nudge: '⚡ Chamou atenção', call: '📞 Chamada', wink: '✨ Animação', game: '🎮 Jogo da velha', match: '🏆 Resumo da partida' }[sp.kind] || 'Mensagem'
   if (!m.content) return m.attachment_type?.startsWith('image/') ? '📷 Foto' : '📎 Arquivo'
   return m.content.replace(/\[\[e:[^\]]+\]\]/g, '🙂')
 }

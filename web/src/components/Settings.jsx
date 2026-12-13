@@ -4,6 +4,21 @@ import { useSettings, setSettings, resetSettings, LIGHT_MODE, isLightMode, DEFAU
 import { Badges } from './ui'
 import { displayName, encodeSetup, getConfig, clearConfig, isElectron, sounds, getRemember, setRemember, sb, uploadFile, isPremium, steamCover, since, timeLabel, nameFx, bannerOf, SOUND_PACKS, playPack } from '../lib/core'
 
+// Situação da ligação com o CS2 (só no programa de PC)
+function Cs2Status() {
+  const [st, setSt] = useState(null)
+  const load = () => window.giem?.cs2Status?.().then(setSt)
+  useEffect(() => { load() }, [])
+  if (!isElectron()) return <div className="set-row col"><div><b>Ligação com o CS2</b><span>Funciona no programa de PC.</span></div></div>
+  if (!window.giem?.cs2Status) return <div className="set-row col"><div><b>Ligação com o CS2</b><span>Baixe o programa novo do Vubby para ativar.</span></div></div>
+  return (
+    <div className="set-row">
+      <div><b>Ligação com o CS2</b><span>{!st ? 'Verificando…' : st.installed ? (st.lastData ? '✅ Funcionando: recebendo dados do jogo' : '✅ Pronta. Se o CS2 já estava aberto, feche e abra o jogo de novo.') : '⚠️ ' + (st.error || 'Não instalada')}</span></div>
+      <button className="btn ghost small" onClick={async () => { await window.giem.cs2Install(); load() }}>Instalar de novo</button>
+    </div>
+  )
+}
+
 // ---------- Premium ----------
 export const PremTag = () => <span className="prem-pill">VUBBY+</span>
 export function PremiumInfo({ onClose }) {
@@ -166,7 +181,7 @@ function GamesPanel({ s, myGame }) {
   </>
 }
 
-export default function SettingsScreen({ me, myGame, myMusic, demo, onClose, onLogout, onEditProfile }) {
+export default function SettingsScreen({ me, myGame, myMusic, textChannels = [], demo, onClose, onLogout, onEditProfile }) {
   const s = useSettings()
   const [tab, setTab] = useState('conta')
   const [copied, setCopied] = useState(false)
@@ -259,6 +274,11 @@ export default function SettingsScreen({ me, myGame, myMusic, demo, onClose, onL
           {tab === 'atividade' && <><h2>Jogos e atividade</h2>
             {!prem && <div className="prem-banner" onClick={ask}><b>💎 Mostre o que você está jogando</b><span>O “Jogando…” com o ícone do jogo do lado do seu nome é do Premium.</span></div>}
             <Locked locked={!prem} onAsk={ask}><GamesPanel s={s} myGame={myGame} /></Locked>
+            <h3 className="set-sub">🏆 Resumo das partidas de CS2 {!prem && <PremTag />}</h3>
+            <Locked locked={!prem} onAsk={ask}>
+              <Toggle s={s} k="matchSummary" label="Receber o resumo no fim de cada partida" hint="O bot do Vubby te manda, só para você, placar, abates, mortes, headshots, MVPs e os melhores rounds. Aí você escolhe se quer compartilhar num grupo. É só jogar com o Vubby aberto." />
+              <Cs2Status />
+            </Locked>
             <h3 className="set-sub">♫ Ouvindo agora {!prem && <PremTag />}</h3>
             <Locked locked={!prem} onAsk={ask}>
               <Toggle s={s} k="showMusic" label="Mostrar a música que estou ouvindo" hint="Aparece embaixo do seu nome quando você não está jogando. O programa reconhece sozinho os principais aplicativos de música." />

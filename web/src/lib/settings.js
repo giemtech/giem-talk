@@ -36,6 +36,8 @@ export const DEFAULTS = {
   // Atividade
   showGame: true,
   showMusic: true,
+  matchSummary: true,  // resumo das partidas de CS2 (VUBBY+)
+  matchChannel: '',    // também postar neste canal
   musicText: '',
   customGames: {},
 }
@@ -87,14 +89,14 @@ const subs = new Set()
 // ---------- Premium ----------
 // Sem Premium: visual padrão do Vubby, sem tremer a janela, sem mostrar o jogo e compartilhamento até 30 fps.
 // As escolhas ficam guardadas e voltam sozinhas quando o Premium é ativado.
-export const PREMIUM_KEYS = ['theme', 'accent', 'bubbleOut', 'wallpaperStyle', 'wallpaperImage', 'nudgeShake', 'showGame', 'showMusic', 'musicText', 'soundPack', 'customSounds']
+export const PREMIUM_KEYS = ['theme', 'accent', 'bubbleOut', 'wallpaperStyle', 'wallpaperImage', 'nudgeShake', 'showGame', 'showMusic', 'musicText', 'matchSummary', 'soundPack', 'customSounds']
 let premium = false
 export const hasPremium = () => premium
 function effective(s) {
   if (premium) return s
   const e = { ...s }
   PREMIUM_KEYS.forEach((k) => { e[k] = DEFAULTS[k] })
-  e.nudgeShake = false; e.showGame = false; e.showMusic = false
+  e.nudgeShake = false; e.showGame = false; e.showMusic = false; e.matchSummary = false
   if (e.screenQuality === '1080p60') e.screenQuality = '1080p30'
   return e
 }

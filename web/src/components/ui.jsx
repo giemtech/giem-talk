@@ -51,7 +51,8 @@ export function GameIcon({ game, size = 16 }) {
 export function GameLine({ game, short }) {
   if (!game) return null
   if (game.kind === 'music') return <span className="game-line music-line"><i className="music-ico">♫</i> {short ? '' : 'Ouvindo '}<b>{game.name}</b></span>
-  return <span className="game-line"><GameIcon game={game} size={14} /> {short ? '' : 'Jogando '}<b>{game.name}</b></span>
+  const nm = game.detail ? game.name.replace(/^Counter-Strike 2$/i, 'CS2') : game.name
+  return <span className="game-line"><GameIcon game={game} size={14} /> {short ? '' : 'Jogando '}<b>{nm}</b>{game.detail && <span className="game-detail"> · {game.detail}</span>}</span>
 }
 
 export function GameCard({ game }) {
@@ -67,8 +68,33 @@ export function GameCard({ game }) {
       <div className="field-label">JOGANDO</div>
       <div className="gc-row">
         {game.steam ? <img src={steamCover(game.steam)} alt="" /> : game.icon ? <img className="gc-exe" src={game.icon} alt="" /> : <div className="gc-ico">🎮</div>}
-        <div><b>{game.name}</b>{game.since && <span>{since(game.since)}</span>}</div>
+        <div><b>{game.name}</b>{game.detail && <span className="gc-detail">{game.detail}</span>}{game.since && <span>{since(game.since)}</span>}</div>
       </div>
+    </div>
+  )
+}
+
+// Cartão de resumo da partida (CS2)
+const MAP_COLORS = { mirage: ['#c58a3c', '#6b3f1d'], inferno: ['#d4552b', '#5a1a0c'], dust2: ['#d9b26b', '#7a5523'], nuke: ['#3aa3c9', '#123a52'], ancient: ['#3c9a6b', '#123d2a'], anubis: ['#d6a640', '#4a3410'], vertigo: ['#6aa0d8', '#1d3554'], overpass: ['#7fae56', '#2b4219'], train: ['#8a8f99', '#2e3138'], train2: ['#8a8f99', '#2e3138'] }
+export function MatchCard({ m, who, onShare }) {
+  const [c1, c2] = MAP_COLORS[(m.mapId || '').replace(/^de_/, '')] || ['#7C4DFF', '#35006F']
+  const kd = m.d ? (m.k / m.d).toFixed(2) : m.k.toFixed(2)
+  const res = { win: ['VITÓRIA', 'win'], loss: ['DERROTA', 'loss'], draw: ['EMPATE', 'draw'] }[m.result] || ['FIM', 'draw']
+  return (
+    <div className="match-card">
+      <div className="mc-top" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>
+        <div className="mc-map"><span>CS2 · {m.mode}</span><b>{m.map}</b>{who && <em>{who}</em>}</div>
+        <div className="mc-score"><span className={'mc-res ' + res[1]}>{res[0]}</span><b>{m.my} <i>:</i> {m.opp}</b></div>
+      </div>
+      <div className="mc-stats">
+        <div><b>{m.k}/{m.d}/{m.a}</b><span>A / M / Assist.</span></div>
+        <div><b>{kd}</b><span>K/D</span></div>
+        <div><b>{m.hsPct}%</b><span>Headshot</span></div>
+        <div><b>{m.mvps}</b><span>MVPs</span></div>
+        <div><b>{m.score}</b><span>Pontos</span></div>
+      </div>
+      {m.best?.length > 0 && <div className="mc-best">{m.best.map((b) => <span key={b.r}>🔥 {b.k} abates no round {b.r}</span>)}</div>}
+      <div className="mc-foot"><span>{m.rounds} rounds · {m.min} min</span>{onShare && <button className="btn primary small" onClick={onShare}>↗ Compartilhar</button>}</div>
     </div>
   )
 }

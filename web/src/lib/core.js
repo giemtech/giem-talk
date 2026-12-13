@@ -221,7 +221,7 @@ export const WINKS = [
 ]
 export function parseSpecial(content) {
   if (!content) return null
-  const m = content.match(/^\[\[(sticker|nudge|call|wink|game|move)(?::(.+))?\]\]$/)
+  const m = content.match(/^\[\[(sticker|nudge|call|wink|game|move|match)(?::(.+))?\]\]$/s)
   return m ? { kind: m[1], value: m[2] } : null
 }
 

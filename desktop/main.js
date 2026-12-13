@@ -224,12 +224,20 @@ ipcMain.on('shake', () => {
   }, 35)
 })
 
+let cs2 = null
+ipcMain.handle('cs2-status', () => cs2?.status() || { error: 'indisponível' })
+ipcMain.handle('cs2-install', () => cs2?.install())
+
 const single = app.requestSingleInstanceLock()
 if (!single) app.quit()
 else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus() } })
   app.whenReady().then(() => {
     createWindow()
+    // resumo de partidas do CS2
+    try {
+      cs2 = require('./cs2')({ userData: app.getPath('userData'), send: (ch, data) => win?.webContents.send(ch, data) })
+    } catch (e) { console.error('cs2', e) }
     const img = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 })
     tray = new Tray(img)
     tray.setToolTip('Vubby')
