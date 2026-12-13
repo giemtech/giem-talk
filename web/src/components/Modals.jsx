@@ -211,16 +211,47 @@ export function AppSettings({ onClose, onLogout }) {
 // ---------- Escolher tela (programa de PC) ----------
 export function ScreenPicker() {
   const [sources, setSources] = useState(null)
-  useEffect(() => { if (isElectron()) window.giem.onPickScreen((list) => setSources(list)) }, [])
+  const [tab, setTab] = useState('screen')
+  const [sel, setSel] = useState(null)
+  useEffect(() => { if (isElectron()) window.giem.onPickScreen((list) => { setSources(list); setTab('screen'); setSel(list.find((s) => s.id.startsWith('screen'))?.id || null) }) }, [])
+  useEffect(() => {
+    if (!sources) return
+    const k = (e) => { if (e.key === 'Escape') pick(null); if (e.key === 'Enter' && sel) pick(sel) }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  })
   if (!sources) return null
-  const pick = (id) => { window.giem.pickScreen(id); setSources(null) }
+  const pick = (id) => { window.giem.pickScreen(id); setSources(null); setSel(null) }
+  const screens = sources.filter((s) => s.id.startsWith('screen'))
+  const windows = sources.filter((s) => !s.id.startsWith('screen') && !/^(\(\d+\) )?vubby$/i.test(s.name))
+  const list = tab === 'screen' ? screens : windows
+  const chosen = sources.find((s) => s.id === sel)
   return (
-    <Modal title="O que você quer compartilhar?" onClose={() => pick(null)} wide>
-      <div className="screen-grid">{sources.map((s) => (
-        <button key={s.id} onClick={() => pick(s.id)}><img src={s.thumbnail} alt="" /><span>{s.name}</span></button>
-      ))}</div>
-      <p className="muted small">O som do computador vai junto quando você compartilha uma tela inteira.</p>
-    </Modal>
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && pick(null)}>
+      <div className="sp">
+        <div className="sp-head">
+          <div><h3>Compartilhar tela</h3><p>Escolha o que seus amigos vão ver</p></div>
+          <button className="icon-btn" onClick={() => pick(null)}>✕</button>
+        </div>
+        <div className="sp-tabs">
+          <button className={tab === 'screen' ? 'on' : ''} onClick={() => setTab('screen')}>🖥️ Telas <b>{screens.length}</b></button>
+          <button className={tab === 'window' ? 'on' : ''} onClick={() => setTab('window')}>🪟 Janelas <b>{windows.length}</b></button>
+        </div>
+        <div className="sp-grid">
+          {list.length === 0 && <div className="sp-empty">Nenhuma janela aberta para compartilhar.</div>}
+          {list.map((s) => (
+            <button key={s.id} className={'sp-item' + (sel === s.id ? ' on' : '')} onClick={() => setSel(s.id)} onDoubleClick={() => pick(s.id)} title={s.name}>
+              <div className="sp-thumb"><img src={s.thumbnail} alt="" />{sel === s.id && <span className="sp-check">✓</span>}</div>
+              <span className="sp-name">{s.icon && <img className="sp-ico" src={s.icon} alt="" />}<span>{s.name}</span></span>
+            </button>
+          ))}
+        </div>
+        <div className="sp-foot">
+          <span className="sp-hint">{chosen?.id.startsWith('screen') ? '🔊 O som do computador vai junto' : chosen ? '🔇 Janela compartilha só a imagem (sem som)' : 'Clique em uma opção'}</span>
+          <button className="btn" onClick={() => pick(null)}>Cancelar</button>
+          <button className="btn primary sp-go" disabled={!sel} onClick={() => pick(sel)}>📡 Compartilhar</button>
+        </div>
+      </div>
+    </div>
   )
 }
 

@@ -1,16 +1,16 @@
 {
-  "version": "0.8.1",
-  "dir": "v0.8.1",
+  "version": "0.8.2",
+  "dir": "v0.8.2",
   "minShell": "0.3.0",
-  "notes": "Animação do Vubby ajustada.",
+  "notes": "Novo seletor de compartilhar tela e anel verde em quem está falando.",
   "files": [
     {
-      "path": "assets/index-B-uipjQS.js",
-      "sha256": "9efff20c53a2d49ef27a4615dee111e8aa01ce29d25848b66b412fdfabf65499"
+      "path": "assets/index-CSgxLhFy.js",
+      "sha256": "d44a72cd643c50741db469744fd15b1e61254407f07b428bb771ceef9bb3a4f1"
     },
     {
-      "path": "assets/index-zoBLNIu_.css",
-      "sha256": "0388887317ac8173d6365522ad6c2ffca6ff1872c845659ab688609060ae8cb9"
+      "path": "assets/index-DOBh6-4X.css",
+      "sha256": "0fe407ac2443a0fa6fc82273ced3ceff898c5f10d3f3a98cd1cd4942f6c5cd12"
     },
     {
       "path": "brand/logo.png",
@@ -38,11 +38,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "d9a380c4b45d0982cc5dffb2be3763d55cb3eb131b8c1a2e1e1d1c3e8bfb732d"
+      "sha256": "9f0df493cada4c3b0b965f5e15951df943ace8bd10dc59ada781595344f3bed0"
     },
     {
       "path": "version.json",
-      "sha256": "0a2ddbf08e2e79c4da27db909b2d5087b77f6c292501c6febd57060d3768b00a"
+      "sha256": "204f7d85268f342715c7df0f86986e4850646fd6061ff93ecf4efee1ac782153"
     }
   ]
 }

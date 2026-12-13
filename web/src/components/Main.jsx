@@ -355,7 +355,7 @@ export default function Main({ session, demo }) {
           <Friends me={me} friends={friends} profiles={profiles} statusOf={statusOf} gameOf={gameOf} demo={demo}
             onMessage={openDmWith} onChanged={() => { loadFriends(); loadProfiles() }} />
         ) : channel?.type === 'voice' ? (
-          inThisVoice ? (demo ? <FakeStage people={voiceInRoom('ch_' + channel.id)} title={channel.name} /> : <Stage title={channel.name} onLeave={leaveVoice} />)
+          inThisVoice ? (demo ? <FakeStage people={voiceInRoom('ch_' + channel.id)} title={channel.name} /> : <Stage title={channel.name} onLeave={leaveVoice} profiles={profiles} />)
             : <div className="empty"><h2>🔊 {channel.name}</h2><button className="btn primary" onClick={() => joinVoice('ch_' + channel.id, `${channel.name} / ${server.name}`, view)}>Entrar na sala de voz</button></div>
         ) : channel ? (
           <Chat key={channel.id} target={{ kind: 'channel', id: channel.id, title: channel.name }} me={me} profiles={profiles} subscribe={subscribe}
@@ -372,7 +372,7 @@ export default function Main({ session, demo }) {
             headerExtra={<>
               <button className="icon-btn" title="Chamada de voz" onClick={() => { joinVoice('dm_' + dm.id, 'Chamada com ' + displayName(dmOther), view); sendSpecial(dm.id, SPECIAL.call) }}>{Icon.phone}</button>
             </>}>
-            {inThisVoice && (demo ? <FakeStage people={[me, dmOther]} title="Chamada" /> : <Stage compact title={'Chamada com ' + displayName(dmOther)} onLeave={leaveVoice} />)}
+            {inThisVoice && (demo ? <FakeStage people={[me, dmOther]} title="Chamada" /> : <Stage compact title={'Chamada com ' + displayName(dmOther)} onLeave={leaveVoice} profiles={profiles} />)}
           </Chat>
         ) : (
           <div className="empty"><MascotVideo className="empty-mascot" /><h2>Bem-vindo(a) ao {APP_NAME}!</h2>

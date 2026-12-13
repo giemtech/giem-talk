@@ -66,13 +66,14 @@ export function demoData(hash) {
   const views = {
     '#demo': { server: 's1', channel: 'c1' },
     '#demo-voz': { server: 's1', channel: 'v2' },
+    '#demo-voz-noscreen': { server: 's1', channel: 'v2' },
     '#demo-dm': { server: 'home', dm: 'd1' },
     '#demo-bot': { server: 'home', dm: 'd0' },
     '#demo-amigos': { server: 'home', friends: true },
     '#demo-perfil': { server: 's1', channel: 'c1' },
     '#demo-config': { server: 's1', channel: 'c1' },
   }
-  const voice = hash === '#demo-voz' ? { room: 'ch_v2', title: 'Jogando / Resenha CS' } : null
+  const voice = hash.startsWith('#demo-voz') ? { room: 'ch_v2', title: 'Jogando / Resenha CS' } : null
   if (voice) presence.me = { status: 'online', voice: { room: 'ch_v2' } }
   return {
     me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',

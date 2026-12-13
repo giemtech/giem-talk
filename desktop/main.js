@@ -164,9 +164,10 @@ function createWindow() {
 
   // Compartilhar tela: mostra o seletor dentro do app
   session.defaultSession.setDisplayMediaRequestHandler(async (_req, callback) => {
-    const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 } })
+    const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 480, height: 270 }, fetchWindowIcons: true })
+    if (pendingPick) { try { pendingPick.callback(null) } catch {} }
     pendingPick = { callback, sources }
-    win.webContents.send('pick-screen', sources.map((s) => ({ id: s.id, name: s.name.replace(/^Entire screen$/i, 'Tela inteira').replace(/^Screen (\d+)$/i, 'Tela $1'), thumbnail: s.thumbnail.toDataURL() })))
+    win.webContents.send('pick-screen', sources.map((s) => ({ id: s.id, name: s.name.replace(/^Entire screen$/i, 'Tela inteira').replace(/^Screen (\d+)$/i, 'Tela $1'), thumbnail: s.thumbnail.toDataURL(), icon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : null })))
   })
 
   // Fechar = minimizar para a bandeja (a chamada continua)
@@ -175,13 +176,15 @@ function createWindow() {
 
 ipcMain.on('screen-picked', (_e, id) => {
   if (!pendingPick) return
-  const src = pendingPick.sources.find((s) => s.id === id)
-  if (src) {
+  const { callback, sources } = pendingPick
+  pendingPick = null
+  const src = id && sources.find((s) => s.id === id)
+  try {
+    if (!src) return callback(null) // cancelou: recusa sem erro
     const opts = { video: src }
     if (process.platform === 'win32' && src.id.startsWith('screen')) opts.audio = 'loopback' // som do PC junto
-    pendingPick.callback(opts)
-  } else pendingPick.callback({})
-  pendingPick = null
+    callback(opts)
+  } catch (err) { console.error('screen-picked', err) }
 })
 
 // "Chamar atenção": faz a janela tremer

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   LiveKitRoom, RoomAudioRenderer, useTracks, ParticipantTile, TrackToggle, useRoomContext,
-  useParticipants, useConnectionState, MediaDeviceMenu,
+  useParticipants, useConnectionState, MediaDeviceMenu, useIsSpeaking,
 } from '@livekit/components-react'
 import { Track, ScreenSharePresets, VideoPresets, RoomEvent, ConnectionState } from 'livekit-client'
 import '@livekit/components-styles'
@@ -54,8 +54,25 @@ function RoomSounds() {
   return null
 }
 
+// Quadro de cada pessoa: câmera se estiver ligada, senão o avatar com anel verde quando fala
+function PersonTile({ t, profiles }) {
+  const camOn = t.publication && !t.publication.isMuted && t.publication.track
+  if (camOn) return <ParticipantTile trackRef={t} />
+  return <AvatarTile participant={t.participant} profiles={profiles} />
+}
+function AvatarTile({ participant, profiles }) {
+  const speaking = useIsSpeaking(participant)
+  const prof = profiles[participant.identity] || { username: participant.name }
+  return (
+    <div className={'av-tile' + (speaking ? ' speaking' : '')}>
+      <div className="av-ring"><Avatar p={prof} size={84} /></div>
+      <span className="av-name">{!participant.isMicrophoneEnabled && '🔇 '}{participant.name || prof.display_name || prof.username}</span>
+    </div>
+  )
+}
+
 // Palco: câmeras e telas compartilhadas
-export function Stage({ title, onLeave, compact }) {
+export function Stage({ title, onLeave, compact, profiles = {} }) {
   const settings = useSettings()
   const tracks = useTracks(
     [{ source: Track.Source.Camera, withPlaceholder: true }, { source: Track.Source.ScreenShare, withPlaceholder: false }],
@@ -81,12 +98,12 @@ export function Stage({ title, onLeave, compact }) {
             {screens.filter((s) => s !== main).map((s) => (
               <div key={s.participant.identity + 's'} className="tile-wrap" onClick={() => setFocus(s.participant.identity)}><ParticipantTile trackRef={s} /></div>
             ))}
-            {cams.map((t) => <div key={t.participant.identity} className="tile-wrap"><ParticipantTile trackRef={t} /></div>)}
+            {cams.map((t) => <div key={t.participant.identity} className="tile-wrap"><PersonTile t={t} profiles={profiles} /></div>)}
           </div>
         </div>
       ) : (
         <div className="stage-grid" style={{ '--cols': Math.ceil(Math.sqrt(cams.length || 1)) }}>
-          {cams.map((t) => <div key={t.participant.identity} className="tile-wrap"><ParticipantTile trackRef={t} /></div>)}
+          {cams.map((t) => <div key={t.participant.identity} className="tile-wrap"><PersonTile t={t} profiles={profiles} /></div>)}
         </div>
       )}
       <div className="stage-controls">
@@ -125,7 +142,7 @@ export function LiveVoiceMembers({ profiles }) {
   const parts = useParticipants()
   return parts.map((p) => (
     <div key={p.identity} className={'voice-member' + (p.isSpeaking ? ' speaking' : '')}>
-      <Avatar p={profiles[p.identity] || { username: p.name }} size={22} />
+      <span className="vm-av"><Avatar p={profiles[p.identity] || { username: p.name }} size={22} /></span>
       <span>{p.name}</span>
       {!p.isMicrophoneEnabled && <i title="Mudo">🔇</i>}
       {p.isScreenShareEnabled && <em className="live">AO VIVO</em>}
@@ -135,18 +152,20 @@ export function LiveVoiceMembers({ profiles }) {
 
 // Versão de demonstração (capturas de tela sem servidor)
 export function FakeStage({ people, title }) {
+  const tiles = people.map((p, i) => (
+    <div key={p.id} className="tile-wrap">
+      <div className={'av-tile' + (i === 1 ? ' speaking' : '')}><div className="av-ring"><Avatar p={p} size={84} /></div><span className="av-name">{p.display_name}</span></div>
+    </div>
+  ))
+  const share = !location.hash.includes('noscreen')
   return (
     <div className="stage">
-      <div className="stage-focus">
-        <div className="stage-main fake-screen"><div><b>🎮 {people[0]?.display_name} está compartilhando a tela</b><span>1080p • 30 fps</span></div></div>
-        <div className="stage-strip">
-          {people.map((p, i) => (
-            <div key={p.id} className={'tile-wrap fake-tile' + (i === 1 ? ' speaking' : '')}>
-              <Avatar p={p} size={56} /><span>{p.display_name}</span>
-            </div>
-          ))}
+      {share ? (
+        <div className="stage-focus">
+          <div className="stage-main fake-screen"><div><b>🎮 {people[0]?.display_name} está compartilhando a tela</b><span>1080p • 30 fps</span></div></div>
+          <div className="stage-strip">{tiles}</div>
         </div>
-      </div>
+      ) : <div className="stage-grid" style={{ '--cols': Math.ceil(Math.sqrt(people.length || 1)) }}>{tiles}</div>}
       <div className="stage-controls">
         <span className="stage-title">{title}</span>
         <button className="btn ghost">🎙️ Microfone</button><button className="btn ghost">📷 Câmera</button>
