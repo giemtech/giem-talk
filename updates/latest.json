@@ -1,12 +1,12 @@
 {
-  "version": "1.2.2",
-  "dir": "v1.2.2",
+  "version": "1.2.3",
+  "dir": "v1.2.3",
   "minShell": "0.3.0",
-  "notes": "Painel admin: convites para baixar o Vubby pela página giemtech.com.br/vubby",
+  "notes": "O programa agora se atualiza sozinho (a partir da versão 0.9.14)",
   "files": [
     {
-      "path": "assets/index-Bb-qenuB.js",
-      "sha256": "6e95d9642693d57d573c2232a0509a5b0122dd0cc2f4b8a547f9704e53af2bb2"
+      "path": "assets/index-C69OZBFD.js",
+      "sha256": "f4d7610be2eeb7cd21d1feba8826e3e4539f89ff32b59503e4decb72e1c97816"
     },
     {
       "path": "assets/index-Cs20hT6d.css",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "200c69e9724b1f0f9764938208882a31e303076391d37add90a701758e5e277d"
+      "sha256": "8cf519f85b1c07e0d2f5c78df8257af453deb0e2c57298e919f2d097fbf03bfb"
     },
     {
       "path": "version.json",
-      "sha256": "1e33a15430b349de4d336493031babbc2728101beac629319cd319b9066264c0"
+      "sha256": "6752cea788aba4230b054a6bef39be6d6bc8f806f28763eff8ced8b28b917fa2"
     }
   ]
 }

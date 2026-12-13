@@ -455,6 +455,9 @@ export function UpdateBanner() {
       {u.kind === 'ready' ? <>
         <span>✨ Nova versão {u.version} do Vubby pronta!{u.notes ? ' ' + u.notes : ''}</span>
         <button className="btn small primary" onClick={() => window.giem.applyUpdate()}>Atualizar agora</button>
+      </> : u.kind === 'shell-ready' ? <>
+        <span>🔄 O programa {u.version} já foi baixado e vai se instalar sozinho na próxima vez que você abrir o Vubby.</span>
+        {window.giem?.applyShellUpdate && <button className="btn small primary" onClick={() => window.giem.applyShellUpdate()}>Reiniciar agora</button>}
       </> : u.kind === 'restart' ? <>
         <span>✨ Saiu a versão {u.version}! Feche e abra o programa para atualizar.</span>
       </> : <>

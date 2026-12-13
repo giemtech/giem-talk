@@ -25,7 +25,7 @@ function currentWebDir() {
 let installing = false
 async function installManifest(latest) {
   if (installing || !latest?.version || !Array.isArray(latest.files)) return
-  if (latest.minShell && newer(latest.minShell, app.getVersion())) { win?.webContents.send('update-status', { kind: 'shell', version: latest.version }); return }
+  if (latest.minShell && newer(latest.minShell, app.getVersion())) { win?.webContents.send('update-status', { kind: 'shell', version: latest.version }); checkShellUpdate(); return }
   if (!newer(latest.version, readVersion(currentWebDir()))) return
   installing = true
   try {
@@ -60,7 +60,7 @@ ipcMain.handle('install-update', async (_e, manifest) => {
   try { await installManifest(manifest); return true } catch (e) { console.warn(e); setTimeout(checkForUpdate, 60 * 1000); return false }
 })
 // ---------- Detecção de jogo ("Jogando...") ----------
-const { execFile } = require('child_process')
+const { execFile, spawn } = require('child_process')
 const GAMES = {
   'cs2.exe': ['Counter-Strike 2', 730], 'valorant-win64-shipping.exe': ['VALORANT'], 'league of legends.exe': ['League of Legends'],
   'dota2.exe': ['Dota 2', 570], 'fortniteclient-win64-shipping.exe': ['Fortnite'], 'gta5.exe': ['GTA V', 271590], 'gta5_enhanced.exe': ['GTA V', 3240220],
@@ -167,7 +167,78 @@ app.on('browser-window-focus', () => win?.flashFrame(false))
 
 ipcMain.on('apply-update', () => win?.loadFile(path.join(currentWebDir(), 'index.html')))
 ipcMain.handle('app-info', () => ({ shell: app.getVersion(), web: readVersion(currentWebDir()) }))
-ipcMain.on('open-download', () => shell.openExternal('https://github.com/giemtech/giem-talk/blob/main/README.md'))
+ipcMain.on('open-download', () => shell.openExternal('https://giemtech.com.br/vubby/'))
+
+// ---------- Atualização automática do PROGRAMA (baixa em segundo plano e instala ao abrir) ----------
+const SHELL_BASE = 'https://raw.githubusercontent.com/giemtech/giem-talk/download/'
+const shellDir = () => path.join(app.getPath('userData'), 'shell-update')
+const readyFile = () => path.join(shellDir(), 'ready.json')
+function pendingShell() {
+  try {
+    const p = JSON.parse(fs.readFileSync(readyFile(), 'utf8'))
+    if (newer(p.version, app.getVersion()) && fs.existsSync(path.join(p.dir, 'Vubby.exe'))) return p
+  } catch { /* nada pendente */ }
+  return null
+}
+let shellBusy = false, shellApplying = false
+async function checkShellUpdate() {
+  if (shellBusy || process.platform !== 'win32' || !app.isPackaged) return
+  shellBusy = true
+  try {
+    const r = await fetch(SHELL_BASE + 'info.json'); if (!r.ok) return
+    const info = await r.json()
+    if (!info?.version || !newer(info.version, app.getVersion()) || !(info.parts > 0)) return
+    if (pendingShell()?.version === info.version) { win?.webContents.send('update-status', { kind: 'shell-ready', version: info.version }); return }
+    const base = path.join(shellDir(), info.version)
+    fs.rmSync(base, { recursive: true, force: true }); fs.mkdirSync(base, { recursive: true })
+    const zip = path.join(base, 'vubby.zip'), hash = crypto.createHash('sha256'), out = fs.createWriteStream(zip)
+    for (let i = 0; i < info.parts; i++) {
+      const pr = await fetch(SHELL_BASE + 'Vubby-Windows.zip.part' + i)
+      if (!pr.ok) throw new Error('parte ' + i)
+      const buf = Buffer.from(await pr.arrayBuffer())
+      hash.update(buf)
+      if (!out.write(buf)) await new Promise((res) => out.once('drain', res))
+    }
+    await new Promise((res) => out.end(res))
+    if (info.sha256 && hash.digest('hex') !== info.sha256) throw new Error('arquivo corrompido')
+    const dest = path.join(base, 'x')
+    await new Promise((res, rej) => execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${zip.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`],
+      { windowsHide: true, timeout: 5 * 60e3 }, (err) => (err ? rej(err) : res())))
+    const appDir = fs.existsSync(path.join(dest, 'Vubby', 'Vubby.exe')) ? path.join(dest, 'Vubby') : dest
+    if (!fs.existsSync(path.join(appDir, 'Vubby.exe'))) throw new Error('programa não encontrado no pacote')
+    try { fs.unlinkSync(zip) } catch { /* */ }
+    fs.writeFileSync(readyFile(), JSON.stringify({ version: info.version, dir: appDir, attempts: 0 }))
+    win?.webContents.send('update-status', { kind: 'shell-ready', version: info.version })
+  } catch (e) { console.warn('atualização do programa:', e.message) } finally { shellBusy = false }
+}
+// troca os arquivos do programa depois que ele fecha (um script do Windows espera o Vubby sair, copia e abre de novo)
+function applyShell(p, relaunch) {
+  if (shellApplying) return false
+  if ((p.attempts || 0) >= 2) return false // já tentou e não deu: deixa para baixar na mão
+  shellApplying = true
+  p.attempts = (p.attempts || 0) + 1
+  try { fs.writeFileSync(readyFile(), JSON.stringify(p)) } catch { /* */ }
+  const dst = path.dirname(process.execPath), pid = process.pid
+  const script = path.join(app.getPath('temp'), `vubby-update-${pid}.cmd`)
+  const q = (x) => x.replace(/"/g, '')
+  fs.writeFileSync(script, [
+    '@echo off',
+    'chcp 65001 >nul',
+    'for /l %%i in (1,1,40) do (',
+    `  tasklist /FI "PID eq ${pid}" 2>nul | find "${pid}" >nul || goto copy`,
+    '  timeout /t 1 /nobreak >nul',
+    ')',
+    ':copy',
+    'timeout /t 1 /nobreak >nul',
+    `robocopy "${q(p.dir)}" "${q(dst)}" /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul`,
+    `if errorlevel 8 (echo falhou> "${q(path.join(shellDir(), 'failed.txt'))}") else (del /q "${q(readyFile())}" & rmdir /s /q "${q(path.join(shellDir(), p.version))}")`,
+    relaunch ? `start "" "${q(path.join(dst, 'Vubby.exe'))}"` : 'rem',
+    '(goto) 2>nul & del "%~f0"',
+  ].join('\r\n'))
+  spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+  return true
+}
+ipcMain.on('apply-shell-update', () => { const p = pendingShell(); if (p && applyShell(p, true)) { app.isQuitting = true; app.quit() } })
 
 let win, pendingPick = null, tray = null
 
@@ -180,8 +251,9 @@ function createWindow() {
   })
   Menu.setApplicationMenu(null)
   win.loadFile(path.join(currentWebDir(), 'index.html'))
-  win.webContents.once('did-finish-load', () => setTimeout(checkForUpdate, 4000))
+  win.webContents.once('did-finish-load', () => { setTimeout(checkForUpdate, 4000); setTimeout(checkShellUpdate, 20000) })
   setInterval(checkForUpdate, 10 * 60 * 1000)
+  setInterval(checkShellUpdate, 3 * 60 * 60 * 1000)
   setTimeout(detectGame, 3000)
   setInterval(detectGame, 15 * 1000)
 
@@ -315,6 +387,9 @@ if (!single) app.quit()
 else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus() } })
   app.whenReady().then(() => {
+    // programa novo já baixado: instala agora (fecha, troca os arquivos e abre de novo em poucos segundos)
+    const pend = process.platform === 'win32' && app.isPackaged && pendingShell()
+    if (pend && applyShell(pend, true)) { app.isQuitting = true; app.quit(); return }
     createWindow()
     // resumo de partidas do CS2
     try {
@@ -345,6 +420,11 @@ else {
     ]))
     tray.on('click', () => win.show())
   })
-  app.on('before-quit', () => { app.isQuitting = true })
+  app.on('before-quit', () => {
+    app.isQuitting = true
+    // saindo pelo "Sair": se tiver programa novo baixado, já deixa instalado para a próxima vez
+    const p = !shellApplying && process.platform === 'win32' && app.isPackaged && pendingShell()
+    if (p) applyShell(p, false)
+  })
   app.on('window-all-closed', () => app.quit())
 }

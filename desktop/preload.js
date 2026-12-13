@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('giem', {
   shake: () => ipcRenderer.send('shake'),
   onUpdate: (cb) => { ipcRenderer.removeAllListeners('update-status'); ipcRenderer.on('update-status', (_e, info) => cb(info)) },
   applyUpdate: () => ipcRenderer.send('apply-update'),
+  applyShellUpdate: () => ipcRenderer.send('apply-shell-update'),
   onGame: (cb) => { ipcRenderer.removeAllListeners('game'); ipcRenderer.on('game', (_e, g) => cb(g)) },
   getGame: () => ipcRenderer.invoke('get-game'),
   onMusic: (cb) => { ipcRenderer.removeAllListeners('music'); ipcRenderer.on('music', (_e, m) => cb(m)) },
