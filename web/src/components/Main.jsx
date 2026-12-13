@@ -548,10 +548,12 @@ export default function Main({ session, demo }) {
       {server && channel?.type !== 'voice' && settings.showMembers && (
         <aside className="members" style={{ width: settings.membersW }}>
           <Resizer side="left" k="membersW" min={150} max={640} />
+          <div className="members-list">
           <div className="cat">ONLINE — {memberList.on.length}</div>
           {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           <div className="cat">OFFLINE — {memberList.off.length}</div>
           {memberList.off.map((p) => <MemberRow key={p.id} p={p} st="offline" owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
+          </div>
         </aside>
       )}
 

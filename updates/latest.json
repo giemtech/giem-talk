@@ -1,16 +1,16 @@
 {
-  "version": "0.9.4",
-  "dir": "v0.9.4",
+  "version": "0.9.5",
+  "dir": "v0.9.5",
   "minShell": "0.3.0",
-  "notes": "Chamar atenção também nos canais dos servidores.",
+  "notes": "Lista de membros arrumada.",
   "files": [
     {
-      "path": "assets/index-CmAJwpeA.css",
-      "sha256": "7b249bed2211dbcb2febfd8feac69b44e293d0c54c3cd8b12f892d3362f4e41d"
+      "path": "assets/index-CpXOv1LP.js",
+      "sha256": "4529c81cbd35b1a70f1d75df80d4c31196335f7c29f91b387b56d80ee25fa911"
     },
     {
-      "path": "assets/index-DuJmEkc6.js",
-      "sha256": "3708610d4a24614e3d1c0a09b721c4a4d2a4becf3aadb782c081f941b89fdeb9"
+      "path": "assets/index-DkLIvWdB.css",
+      "sha256": "28fc044583f17df47fc9728e3bd07be8326e83fb0114befcd0cd121d9599a150"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "9764651e1154e17485b27e108ac87d67dbb9ebf220f61e8ce9c6288a272824fd"
+      "sha256": "6ed8ae9a817edfa6a7603b4ef306f1fff4374730c8e25fe9cce9376a15631ac5"
     },
     {
       "path": "version.json",
-      "sha256": "2d2fdffe59a8b8d1b40c36d8a14c7e5ff695bf41e8d9ae19ac9dfa4865d6bb30"
+      "sha256": "a44cb9a5767878be3e831eda6dfe6e7bdcf56e669d241136d760f46449cec939"
     }
   ]
 }
