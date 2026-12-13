@@ -124,6 +124,17 @@ ipcMain.handle('list-processes', async () => {
 })
 ipcMain.on('set-custom-games', (_e, map) => { customGames = map && typeof map === 'object' ? map : {}; currentGame = null; detectGame() })
 
+// Contador de mensagens no ícone da barra de tarefas (igual ao Discord)
+ipcMain.on('set-badge', (_e, { count, image }) => {
+  if (!win) return
+  try {
+    if (process.platform === 'win32') win.setOverlayIcon(count > 0 && image ? nativeImage.createFromDataURL(image) : null, count > 0 ? `${count} mensagens não lidas` : '')
+    if (tray) tray.setToolTip(count > 0 ? `Vubby — ${count} não lidas` : 'Vubby')
+  } catch (e) { console.warn(e) }
+})
+ipcMain.on('flash', () => { if (win && !win.isFocused()) win.flashFrame(true) })
+app.on('browser-window-focus', () => win?.flashFrame(false))
+
 ipcMain.on('apply-update', () => win?.loadFile(path.join(currentWebDir(), 'index.html')))
 ipcMain.handle('app-info', () => ({ shell: app.getVersion(), web: readVersion(currentWebDir()) }))
 ipcMain.on('open-download', () => shell.openExternal('https://github.com/giemtech/giem-talk/blob/main/README.md'))

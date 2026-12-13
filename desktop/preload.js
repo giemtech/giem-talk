@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('giem', {
   getGame: () => ipcRenderer.invoke('get-game'),
   listProcesses: () => ipcRenderer.invoke('list-processes'),
   setCustomGames: (map) => ipcRenderer.send('set-custom-games', map),
+  setBadge: (count, image) => ipcRenderer.send('set-badge', { count, image }),
+  flash: () => ipcRenderer.send('flash'),
   installUpdate: (manifest) => ipcRenderer.invoke('install-update', manifest),
   openDownload: () => ipcRenderer.send('open-download'),
   appInfo: () => ipcRenderer.invoke('app-info'),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, Icon, Badges, GameLine, GameIcon } from './ui'
+import { Avatar, Icon, Badges, GameLine, GameIcon, MascotVideo } from './ui'
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
 import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
@@ -83,6 +83,7 @@ export default function Main({ session, demo }) {
         if (!open) setUnread((u) => ({ ...u, [key]: (u[key] || 0) + 1 }))
         if (m.dm_id) {
           if (parseSpecial(m.content)?.kind === 'nudge') { sounds.nudge(); doShake() } else if (!open) sounds.message()
+          if (!document.hasFocus()) window.giem?.flash?.()
           setDms((l) => (l.some((d) => d.id === m.dm_id) ? l : (loadDms(), l)))
           if (getSettings().desktopNotif && !document.hasFocus() && 'Notification' in window && Notification.permission === 'granted') {
             new Notification('Nova mensagem', { body: parseSpecial(m.content) ? 'Enviou algo para você' : (m.content || 'Enviou um arquivo') })
@@ -223,6 +224,23 @@ export default function Main({ session, demo }) {
   }, [view.server, sChannels.length])
 
   const pendingIn = friends.filter((f) => f.status === 'pending' && f.addressee === uid).length
+  // Contador no título e no ícone da barra de tarefas
+  const totalUnread = Object.values(unread).reduce((a, b) => a + (b || 0), 0) + pendingIn
+  useEffect(() => {
+    document.title = totalUnread ? `(${totalUnread}) ${APP_NAME}` : APP_NAME
+    if (!window.giem?.setBadge) return
+    let img = null
+    if (totalUnread) {
+      const c = document.createElement('canvas'); c.width = c.height = 32
+      const g = c.getContext('2d')
+      g.fillStyle = '#ef4444'; g.beginPath(); g.arc(16, 16, 15, 0, Math.PI * 2); g.fill()
+      g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.stroke()
+      g.fillStyle = '#ffffff'; g.font = `bold ${totalUnread > 9 ? 15 : 19}px Segoe UI, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'
+      g.fillText(totalUnread > 99 ? '99+' : String(totalUnread), 16, 17)
+      img = c.toDataURL()
+    }
+    window.giem.setBadge(totalUnread, img)
+  }, [totalUnread])
   const serverUnread = (sid) => (channels[sid] || []).reduce((n, c) => n + (unread[c.id] || 0), 0)
   const dmUnread = dms.reduce((n, d) => n + (unread[d.id] || 0), 0)
   const voiceInRoom = (room) => Object.entries(presence).filter(([, p]) => p.voice?.room === room).map(([id]) => profiles[id]).filter(Boolean)
@@ -357,7 +375,7 @@ export default function Main({ session, demo }) {
             {inThisVoice && (demo ? <FakeStage people={[me, dmOther]} title="Chamada" /> : <Stage compact title={'Chamada com ' + displayName(dmOther)} onLeave={leaveVoice} />)}
           </Chat>
         ) : (
-          <div className="empty"><img className="empty-mascot" src="./brand/vubby-feliz.webp" alt="" /><h2>Bem-vindo(a) ao {APP_NAME}!</h2>
+          <div className="empty"><MascotVideo className="empty-mascot" /><h2>Bem-vindo(a) ao {APP_NAME}!</h2>
             <p className="muted">Crie um servidor para seus amigos ou entre com um convite.</p>
             <div className="row"><button className="btn primary" onClick={() => setModal({ type: 'add' })}>Adicionar servidor</button><button className="btn ghost" onClick={() => setModal({ type: 'newdm' })}>Nova conversa</button></div></div>
         )}

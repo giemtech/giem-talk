@@ -72,6 +72,7 @@ function Auth() {
   }
   return (
     <div className="auth-bg"><form className="auth-card" onSubmit={submit}>
+      <video className="auth-mascot" src="./brand/vubby-anim.webm" poster="./brand/vubby-anim.jpg" autoPlay loop muted playsInline />
       <Logo />
       <h2>{mode === 'login' ? 'Que bom te ver de novo!' : 'Criar uma conta'}</h2>
       {mode === 'signup' && <label>Nome de usuário<input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} autoFocus /></label>}

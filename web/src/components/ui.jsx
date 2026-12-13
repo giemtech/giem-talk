@@ -10,6 +10,13 @@ export function Avatar({ p, size = 40, status, onClick }) {
   )
 }
 
+// Vubby animado (vira imagem parada se as animações estiverem desligadas)
+export function MascotVideo({ className = '', style }) {
+  const still = document.querySelector('.app.no-anim')
+  return still ? <img className={'mascot-video ' + className} src="./brand/vubby-anim.jpg" alt="" style={style} />
+    : <video className={'mascot-video ' + className} src="./brand/vubby-anim.webm" poster="./brand/vubby-anim.jpg" autoPlay loop muted playsInline style={style} />
+}
+
 export function Badges({ p }) {
   return <>{p?.is_bot && <span className="bot-tag">BOT</span>}{isPremium(p) && <span className="prem-tag" title="Premium">💎</span>}</>
 }

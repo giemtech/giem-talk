@@ -361,7 +361,7 @@ button.side-head:hover { background: var(--bg2); }
 /* Marca Vubby */
 .brand-mascot { width: 64px; height: 64px; border-radius: 18px; object-fit: cover; box-shadow: 0 6px 20px #7c4dff55; }
 .brand-logo { height: 34px; display: block; margin-bottom: 2px; }
-.empty-mascot { width: 160px; height: 160px; border-radius: 40px; object-fit: cover; box-shadow: 0 10px 40px #7c4dff44; margin-bottom: 8px; }
+.empty-mascot { width: 320px; height: 240px; border-radius: 28px; object-fit: cover; box-shadow: 0 10px 40px var(--accent-soft); margin-bottom: 8px; background: #050b21; }
 .switch.on { background: #2bb8a3; }
 .light-card.on { border-color: var(--mint); }
 .badge { background: #ff5d8f; }
@@ -473,3 +473,6 @@ button.side-head:hover { background: var(--bg2); }
 .member { position: relative; }
 .member-game { margin-left: auto; flex-shrink: 0; display: grid; place-items: center; }
 .member-game .game-ico { border-radius: 6px; box-shadow: 0 2px 6px #0005; }
+
+.auth-mascot { width: calc(100% + 56px); margin: -28px -28px 4px; height: 220px; object-fit: cover; object-position: center 0%; border-radius: 16px 16px 0 0; background: #050b21; display: block; }
+.fr-empty video { width: 280px; height: 210px; object-fit: cover; border-radius: 24px; background: #050b21; }

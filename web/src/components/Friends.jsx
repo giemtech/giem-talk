@@ -74,7 +74,7 @@ export default function Friends({ me, friends, profiles, statusOf, gameOf, onMes
             <button className="icon-btn" title="Mensagem" onClick={() => onMessage(otherOf(f).id)}>{Icon.chat}</button>
             <button className="icon-btn danger" title="Desfazer amizade" onClick={() => remove(f, `Desfazer amizade com ${displayName(otherOf(f))}?`)}>✕</button>
           </Row>)}
-          {!list.length && <div className="fr-empty"><img src="./brand/vubby-feliz.webp" alt="" /><p className="muted">{tab === 'online' ? 'Nenhum amigo online agora.' : 'Você ainda não adicionou ninguém.'}</p>
+          {!list.length && <div className="fr-empty"><video src="./brand/vubby-anim.webm" poster="./brand/vubby-anim.jpg" autoPlay loop muted playsInline /><p className="muted">{tab === 'online' ? 'Nenhum amigo online agora.' : 'Você ainda não adicionou ninguém.'}</p>
             <button className="btn primary" onClick={() => setTab('adicionar')}>Adicionar amigo</button></div>}
         </>}
 
