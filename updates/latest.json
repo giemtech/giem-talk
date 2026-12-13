@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0",
-  "dir": "v1.0.0",
+  "version": "1.0.1",
+  "dir": "v1.0.1",
   "minShell": "0.3.0",
-  "notes": "Procurando time: Gamers Club, League of Legends e Dota 2.",
+  "notes": "Cores dos níveis da FACEIT e nível 21 da Gamers Club.",
   "files": [
     {
-      "path": "assets/index-BKHccnGa.js",
-      "sha256": "288b067830eb9492547271c141400dedb5eda800e40fb1d1f6c0278da38a7737"
+      "path": "assets/index-B94RjJV8.js",
+      "sha256": "fba3641ab58f80c5e32c36ad1fffddd0de8dcae46157ae8c5ef1de0623f0d3c9"
     },
     {
       "path": "assets/index-CTYSOQkt.css",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "2c7268fed70a4fe29329ce44f4e6bdbf38beaacfb89efeded927eeeef6fff284"
+      "sha256": "7b5a62b5495c58bb99c55db9fe163b33a55fc763ec2c152dfc48d72886f886e4"
     },
     {
       "path": "version.json",
-      "sha256": "2afa0f3c420ac37f226ceed715865e390c67593793f413018af33d8a79f56b9f"
+      "sha256": "3567bded2a49c336283df085e0071a04774cc5938ac5688cb256ff17f38b40cc"
     }
   ]
 }

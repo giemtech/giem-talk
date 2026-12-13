@@ -216,8 +216,10 @@ const PREMIER = [['Cinza', '#9ca3af'], ['Azul-claro', '#7dd3fc'], ['Azul', '#3b8
 const COMP = [['Prata', '#b8c2cc'], ['Ouro', '#f5c542'], ['AK', '#60a5fa'], ['Xerife', '#38bdf8'], ['Águia', '#a78bfa'], ['Supremo', '#f472b6'], ['Global', '#facc15']]
 const lvl = (n, cor) => Array.from({ length: n }, (_, i) => [`Nível ${i + 1}`, cor(i / (n - 1))])
 const ramp = (t) => (t < 0.2 ? '#22c55e' : t < 0.45 ? '#a3e635' : t < 0.65 ? '#facc15' : t < 0.85 ? '#f97316' : '#ef4444')
-const FACEIT = lvl(10, ramp)
-const GC = lvl(20, ramp)
+// FACEIT: as cores das insígnias de nível (1 cinza, 2–3 verde, 4–7 amarelo, 8–9 laranja, 10 vermelho)
+const FACEIT = Array.from({ length: 10 }, (_, i) => [`Nível ${i + 1}`, i === 0 ? '#c8c8c8' : i < 3 ? '#1ce400' : i < 7 ? '#ffc800' : i < 9 ? '#ff6309' : '#fe1f00'])
+// Gamers Club: níveis 1 a 21 (21 = os melhores do ranking)
+const GC = lvl(21, ramp)
 const LOL = [['Ferro', '#78716c'], ['Bronze', '#b45309'], ['Prata', '#94a3b8'], ['Ouro', '#eab308'], ['Platina', '#14b8a6'], ['Esmeralda', '#10b981'], ['Diamante', '#60a5fa'], ['Mestre', '#a855f7'], ['Grão-Mestre', '#ef4444'], ['Desafiante', '#facc15']]
 const DOTA = [['Arauto', '#94a3b8'], ['Guardião', '#a3e635'], ['Cruzado', '#22c55e'], ['Arconte', '#38bdf8'], ['Lenda', '#6366f1'], ['Ancestral', '#a855f7'], ['Divino', '#f472b6'], ['Imortal', '#facc15']]
 export const lfgRanks = (mode) => ({ premier: PREMIER, competitivo: COMP, wingman: COMP, faceit: FACEIT, gamersclub: GC, lol_solo: LOL, lol_flex: LOL, dota_rank: DOTA }[mode] || [])
