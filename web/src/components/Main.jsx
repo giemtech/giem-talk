@@ -139,7 +139,11 @@ export default function Main({ session, demo }) {
   }, [view, unread])
 
   // Versão nova publicada: o servidor avisa na hora
-  const handleRelease = (r) => {
+  const handleRelease = async (r) => {
+    // a lista de arquivos pode vir no aviso ou num manifest.json dentro da pasta da versão
+    if (!r.files?.length) {
+      try { const m = await (await fetch(`https://raw.githubusercontent.com/giemtech/giem-talk/main/updates/${r.dir}/manifest.json`)).json(); r = { ...r, files: m.files } } catch { return }
+    }
     const v = (x) => x.split('.').map(Number)
     const [a, b] = [v(r.version), v(__APP_VERSION__)]
     const isNewer = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2]

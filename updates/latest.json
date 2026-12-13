@@ -5,8 +5,8 @@
   "notes": "Premium: molduras, capa, nome brilhante e editor de perfil novo.",
   "files": [
     {
-      "path": "assets/index-GmQXn_-c.js",
-      "sha256": "c08498d5060bb35fe44cb095bfb9ec935363ac919edf50b23dac630af145d982"
+      "path": "assets/index-DDtf-E8-.js",
+      "sha256": "8a64b69bdbcb7a9531a3725081e82f7d2b320d7fac95af86ef3a01c8328cffbc"
     },
     {
       "path": "assets/index-nD5PLl87.css",
@@ -594,7 +594,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "533c3da990b721e7f31d9808f1114ad18787cd46d98cabb2de1693329599abd9"
+      "sha256": "de9cc7f89dec5ffe8c961c8caaf4c97330375270960266b470a188f788ef9832"
     },
     {
       "path": "version.json",
