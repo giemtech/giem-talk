@@ -1,16 +1,16 @@
 {
-  "version": "0.8.7",
-  "dir": "v0.8.7",
+  "version": "0.8.8",
+  "dir": "v0.8.8",
   "minShell": "0.3.0",
-  "notes": "Reagir às mensagens corrigido.",
+  "notes": "Arraste as bordas para mudar a largura dos canais e dos membros.",
   "files": [
     {
-      "path": "assets/index-CGwBbuP2.css",
-      "sha256": "3b73398747645a08cd90c4e5dfa8dba5f5bea7c8b0b4ebaeb6e228ab59e6c540"
+      "path": "assets/index-Dmi_zlGL.css",
+      "sha256": "d6c8564166900f66b6e6db85953516d09e95ecdd1941f111c4bd5b342100091b"
     },
     {
-      "path": "assets/index-aU2YnjL7.js",
-      "sha256": "0f351c8d4ae838ab5cb58fa9b53442a876a4e47c00abc46160132267c1bbdd08"
+      "path": "assets/index-JCnP-0jR.js",
+      "sha256": "bed70fba04ae926ec3fdcdd6c7a349054fa257b431a586fb95006335b91f4025"
     },
     {
       "path": "brand/logo.png",
@@ -594,11 +594,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "79ea3cec4bb1a036f7f1a25d164eb8c1709f6081ecf782575ae03ea915998d6c"
+      "sha256": "f24a9c4daee5a4c3ee5a7dbaeaa987f3f34253604092715ee222bd3ce738d600"
     },
     {
       "path": "version.json",
-      "sha256": "88a69cd76796bda596342ebb69e63254df494cb37f4d39be6a948cc195deb1e4"
+      "sha256": "644342fd5618a03b97e6b1fb9c62322dfb14e08826f6c143823955e9f179dc86"
     }
   ]
 }

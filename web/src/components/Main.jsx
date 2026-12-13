@@ -284,7 +284,8 @@ export default function Main({ session, demo }) {
       </nav>
 
       {/* Lista de canais / conversas */}
-      <aside className="sidebar">
+      <aside className="sidebar" style={{ width: settings.sidebarW }}>
+        <Resizer side="right" k="sidebarW" min={190} max={420} />
         {server ? (
           <>
             <button className="side-head" onClick={() => setModal({ type: 'server' })}><b>{server.name}</b>{Icon.gear}</button>
@@ -394,7 +395,8 @@ export default function Main({ session, demo }) {
 
       {/* Membros (estilo lista de contatos do MSN) */}
       {server && channel?.type !== 'voice' && settings.showMembers && (
-        <aside className="members">
+        <aside className="members" style={{ width: settings.membersW }}>
+          <Resizer side="left" k="membersW" min={170} max={380} />
           <div className="cat">ONLINE — {memberList.on.length}</div>
           {memberList.on.map((p) => <MemberRow key={p.id} p={p} st={statusOf(p.id)} game={gameOf(p.id)} owner={server.owner_id === p.id} onClick={() => setModal({ type: 'profile', id: p.id })} />)}
           <div className="cat">OFFLINE — {memberList.off.length}</div>
@@ -433,4 +435,19 @@ function MemberRow({ p, st, owner, game, onClick }) {
       {game?.icon && <span className="member-game" title={'Jogando ' + game.name}><GameIcon game={game} size={26} /></span>}
     </button>
   )
+}
+
+// Alça para arrastar e mudar a largura de um painel (fica salvo)
+function Resizer({ side, k, min, max }) {
+  const start = (e) => {
+    e.preventDefault()
+    const panel = e.currentTarget.parentElement
+    const x0 = e.clientX, w0 = panel.getBoundingClientRect().width
+    let w = w0
+    document.body.classList.add('resizing')
+    const move = (ev) => { w = Math.min(max, Math.max(min, w0 + (side === 'right' ? ev.clientX - x0 : x0 - ev.clientX))); panel.style.width = w + 'px' }
+    const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing'); setSettings({ [k]: Math.round(w) }) }
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up)
+  }
+  return <div className={'resizer ' + side} onMouseDown={start} onDoubleClick={() => setSettings({ [k]: undefined })} title="Arraste para mudar a largura (clique duas vezes para voltar ao normal)" />
 }
