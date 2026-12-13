@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   LiveKitRoom, RoomAudioRenderer, useTracks, ParticipantTile, TrackToggle, useRoomContext,
   useParticipants, useConnectionState, MediaDeviceMenu,
@@ -7,22 +7,32 @@ import { Track, ScreenSharePresets, VideoPresets, RoomEvent, ConnectionState } f
 import '@livekit/components-styles'
 import { Avatar, Icon } from './ui'
 import { sounds } from '../lib/core'
+import { getSettings, useSettings } from '../lib/settings'
 
-export const roomOptions = {
-  adaptiveStream: true,
-  dynacast: true,
-  audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
-  publishDefaults: {
-    dtx: true, red: true,
-    screenShareEncoding: ScreenSharePresets.h1080fps30.encoding,
-    videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
-  },
+const SCREEN = { '720p30': ScreenSharePresets.h720fps30, '1080p30': ScreenSharePresets.h1080fps30, '1080p60': ScreenSharePresets.h1080fps30 }
+const screenPreset = (q) => {
+  const p = SCREEN[q] || ScreenSharePresets.h1080fps30
+  return q === '1080p60' ? { resolution: { ...p.resolution, frameRate: 60 }, encoding: { maxBitrate: 6_000_000, maxFramerate: 60 } } : p
 }
-const screenCapture = { audio: true, resolution: ScreenSharePresets.h1080fps30.resolution, contentHint: 'motion', selfBrowserSurface: 'exclude', systemAudio: 'include' }
+export function buildRoomOptions(s = getSettings()) {
+  return {
+    adaptiveStream: true,
+    dynacast: true,
+    audioCaptureDefaults: { echoCancellation: s.echoCancellation, noiseSuppression: s.noiseSuppression, autoGainControl: s.autoGain },
+    videoCaptureDefaults: { resolution: (s.cameraQuality === '360p' ? VideoPresets.h360 : VideoPresets.h720).resolution },
+    publishDefaults: {
+      dtx: true, red: true,
+      screenShareEncoding: screenPreset(s.screenQuality).encoding,
+      videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+    },
+  }
+}
+const screenCapture = (s) => ({ audio: true, resolution: screenPreset(s.screenQuality).resolution, contentHint: 'motion', selfBrowserSurface: 'exclude', systemAudio: 'include' })
 
 // Envolve o app inteiro para a chamada continuar ativa enquanto você navega
 export function VoiceShell({ voice, livekitUrl, deafened, onLeft, children }) {
+  // as opções valem a partir da próxima chamada (mudar no meio derrubaria a conexão)
+  const roomOptions = useMemo(() => buildRoomOptions(), [voice?.room])
   return (
     <LiveKitRoom serverUrl={livekitUrl} token={voice?.token} connect={!!voice} audio={true} video={false}
       options={roomOptions} onDisconnected={onLeft} className="room-shell"
@@ -46,6 +56,7 @@ function RoomSounds() {
 
 // Palco: câmeras e telas compartilhadas
 export function Stage({ title, onLeave, compact }) {
+  const settings = useSettings()
   const tracks = useTracks(
     [{ source: Track.Source.Camera, withPlaceholder: true }, { source: Track.Source.ScreenShare, withPlaceholder: false }],
     { onlySubscribed: false },
@@ -82,7 +93,7 @@ export function Stage({ title, onLeave, compact }) {
         <span className="stage-title">{title}</span>
         <div className="ctl"><TrackToggle source={Track.Source.Microphone}>Microfone</TrackToggle><MediaDeviceMenu kind="audioinput" /></div>
         <div className="ctl"><TrackToggle source={Track.Source.Camera}>Câmera</TrackToggle><MediaDeviceMenu kind="videoinput" /></div>
-        <div className="ctl"><TrackToggle source={Track.Source.ScreenShare} captureOptions={screenCapture}>Compartilhar tela</TrackToggle></div>
+        <div className="ctl"><TrackToggle source={Track.Source.ScreenShare} captureOptions={screenCapture(settings)}>Compartilhar tela</TrackToggle></div>
         <button className="btn danger" onClick={onLeave}>{Icon.leave} Sair</button>
       </div>
     </div>

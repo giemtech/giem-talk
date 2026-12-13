@@ -1,16 +1,16 @@
 {
-  "version": "0.3.2",
-  "dir": "v0.3.2",
+  "version": "0.3.3",
+  "dir": "v0.3.3",
   "minShell": "0.3.0",
-  "notes": "Conversa com visual novo estilo WhatsApp.",
+  "notes": "Novas Configurações (modo leve, voz e vídeo, privacidade) e confirmação de leitura ✓✓ azul.",
   "files": [
     {
-      "path": "assets/index-AGCUuFSZ.css",
-      "sha256": "19443361e7655b9fe3bf92d4235f4eb49db3f6242695f23e28dc157a410a2f05"
+      "path": "assets/index-D6EJjgCl.js",
+      "sha256": "b32e51711dd26400e66ee8f9e9596a4d20af44ac9430eda119d14a9ec2b233ce"
     },
     {
-      "path": "assets/index-DkBoxHKI.js",
-      "sha256": "ee5f72cc9ede279f251d89c4ad1a3732c46297d3f226e364ec718c5a5ffee5dc"
+      "path": "assets/index-DZKuOVnZ.css",
+      "sha256": "a5fe74fbaabcf4cd380d4b6202f373bbba19638acf01ab3a8665078a48ff521a"
     },
     {
       "path": "icon.png",
@@ -18,11 +18,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "830035b77109c26c4903ecb496b2e319b8a09eadc477710759f7a0fb6ff32895"
+      "sha256": "4fea6a16b87c84e8a169a34666432a9094f9394d1de5285d7ea0efa91b6a469d"
     },
     {
       "path": "version.json",
-      "sha256": "6276491fe8dcb244e6ef6a9a1c9d9a0c5cbd361d4208a0e07bbe5840117795fe"
+      "sha256": "d786375d1fee06f3f8d0d56610d5c1d2c56dbacf1fb840d07375d15081739726"
     }
   ]
 }

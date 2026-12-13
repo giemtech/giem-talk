@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, Icon } from './ui'
 import Chat from './Chat'
 import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Voice'
-import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, AppSettings, ScreenPicker, UpdateBanner } from './Modals'
+import { ProfileEditor, ProfileCard, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
+import SettingsScreen from './Settings'
+import { useSettings, getSettings } from '../lib/settings'
 import { sb, getConfig, STATUS, displayName, sounds, SPECIAL, parseSpecial, uploadFile, isElectron, APP_NAME } from '../lib/core'
 
 export default function Main({ session, demo }) {
@@ -17,10 +19,11 @@ export default function Main({ session, demo }) {
   const [unread, setUnread] = useState(demo?.unread || {})
   const [voice, setVoice] = useState(demo?.voice || null)
   const [deafened, setDeafened] = useState(false)
-  const [modal, setModal] = useState(demo?.openProfile ? { type: 'editProfile' } : null)
+  const [modal, setModal] = useState(demo?.openProfile ? { type: 'editProfile' } : demo?.openSettings ? { type: 'settings' } : null)
   const [statusMenu, setStatusMenu] = useState(false)
   const [myStickers, setMyStickers] = useState(demo?.stickers || [])
   const [shake, setShake] = useState(false)
+  const settings = useSettings()
   const listeners = useRef(new Set())
   const presenceCh = useRef()
   const viewRef = useRef(view); viewRef.current = view
@@ -73,7 +76,7 @@ export default function Main({ session, demo }) {
         if (m.dm_id) {
           if (parseSpecial(m.content)?.kind === 'nudge') { sounds.nudge(); doShake() } else if (!open) sounds.message()
           setDms((l) => (l.some((d) => d.id === m.dm_id) ? l : (loadDms(), l)))
-          if (!document.hasFocus() && 'Notification' in window && Notification.permission === 'granted') {
+          if (getSettings().desktopNotif && !document.hasFocus() && 'Notification' in window && Notification.permission === 'granted') {
             new Notification('Nova mensagem', { body: parseSpecial(m.content) ? 'Enviou algo para você' : (m.content || 'Enviou um arquivo') })
           }
         }
@@ -81,6 +84,7 @@ export default function Main({ session, demo }) {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old }) => listeners.current.forEach((fn) => fn({ ...old, __deleted: true })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, ({ new: p }) => p?.id && setProfiles((m) => ({ ...m, [p.id]: p })))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'channels' }, () => loadServers())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'read_state' }, ({ new: r }) => r?.user_id && listeners.current.forEach((fn) => fn({ ...r, __read: true })))
       .subscribe()
 
     // Quem está online e em qual sala de voz
@@ -109,6 +113,7 @@ export default function Main({ session, demo }) {
   }, [view, unread])
 
   const doShake = () => {
+    if (!getSettings().nudgeShake) return
     setShake(true); setTimeout(() => setShake(false), 700)
     if (isElectron()) window.giem.shake()
   }
@@ -194,7 +199,8 @@ export default function Main({ session, demo }) {
   const inThisVoice = voice && ((channel && voice.room === 'ch_' + channel.id) || (dm && voice.room === 'dm_' + dm.id))
 
   const layout = (
-    <div className={'app' + (shake ? ' shake' : '')}>
+    <div className={'app' + (shake ? ' shake' : '') + (settings.compact ? ' compact' : '') + (settings.animations ? '' : ' no-anim')
+      + (settings.wallpaper ? '' : ' no-wallpaper') + (settings.animatedStickers ? '' : ' still-gifs')} style={{ '--fs': settings.fontSize + 'px' }}>
       {/* Barra de servidores */}
       <nav className="rail">
         <button className={'rail-btn home' + (view.server === 'home' ? ' active' : '')} title="Conversas privadas" onClick={() => setView({ server: 'home', dm: dms[0]?.id })}>
@@ -326,7 +332,8 @@ export default function Main({ session, demo }) {
       {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} onClose={() => setModal(null)} onChanged={loadServers}
         onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
       {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
-      {modal?.type === 'settings' && <AppSettings onClose={() => setModal(null)} onLogout={() => { setVoice(null); sb().auth.signOut() }} />}
+      {modal?.type === 'settings' && <SettingsScreen me={me} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
+        onLogout={() => { setModal(null); setVoice(null); if (!demo) sb().auth.signOut() }} />}
       {modal?.type === 'editProfile' && <ProfileEditor me={me} demo={demo} onClose={() => setModal(null)} onSaved={(p) => setProfiles((m) => ({ ...m, [uid]: p }))} />}
       {modal?.type === 'profile' && profiles[modal.id] && <ProfileCard p={profiles[modal.id]} status={statusOf(modal.id)} isMe={modal.id === uid}
         onClose={() => setModal(null)} onEdit={() => setModal({ type: 'editProfile' })} onMessage={() => openDmWith(modal.id)} />}

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createAvatar } from '@dicebear/core'
 import * as styles from '@dicebear/collection'
+import { getSettings } from './settings'
 
 export const APP_NAME = 'Giem Talk'
 
@@ -86,6 +87,7 @@ export async function uploadFile(userId, file, max) {
 // ---------- Sons (gerados, sem arquivos) ----------
 let actx
 function tone(freqs, dur = 0.12, type = 'sine', gap = 0.09, vol = 0.15) {
+  if (!getSettings().sounds) return
   try {
     actx = actx || new AudioContext()
     freqs.forEach((f, i) => {

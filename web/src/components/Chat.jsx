@@ -3,6 +3,7 @@ import { Avatar, Icon } from './ui'
 import {
   sb, uploadFile, applyShortcuts, parseSpecial, timeLabel, displayName, EMOJIS, STICKER_PACK, SPECIAL,
 } from '../lib/core'
+import { useSettings, getSettings } from '../lib/settings'
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
 function RichText({ text }) {
@@ -14,6 +15,13 @@ function RichText({ text }) {
         : <span key={i}>{part}</span>)}
     </div>
   )
+}
+
+function LazyImg({ src, onOpen }) {
+  const { autoloadMedia } = useSettings()
+  const [show, setShow] = useState(autoloadMedia)
+  if (!show) return <button className="img-placeholder" onClick={() => setShow(true)}>🖼️ Toque para carregar a imagem</button>
+  return <img className="msg-img" src={src} alt="" loading="lazy" onClick={onOpen} />
 }
 
 function Picker({ tab, setTab, onEmoji, onSticker, myStickers, onAddSticker, onClose }) {
@@ -50,6 +58,16 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   const [typing, setTyping] = useState({})
   const [lightbox, setLightbox] = useState(null)
   const [drag, setDrag] = useState(false)
+  const [otherRead, setOtherRead] = useState(null)
+  const lastMark = useRef(0)
+  const settings = useSettings()
+  const isDm = target.kind === 'dm'
+  const markRead = () => {
+    if (demoMessages || !getSettings().readReceipts || !document.hasFocus()) return
+    if (Date.now() - lastMark.current < 1500) return
+    lastMark.current = Date.now()
+    sb().from('read_state').upsert({ user_id: me.id, target_id: target.id, last_read_at: new Date().toISOString() }).then(() => {})
+  }
   const listRef = useRef(), fileRef = useRef(), typingCh = useRef(), lastTyping = useRef(0), inputRef = useRef()
   const col = target.kind === 'channel' ? 'channel_id' : 'dm_id'
 
@@ -58,11 +76,25 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
     if (demoMessages) return
     setMsgs([])
     sb().from('messages').select('*').eq(col, target.id).order('created_at', { ascending: false }).limit(100)
-      .then(({ data }) => setMsgs((data || []).reverse()))
+      .then(({ data }) => { setMsgs((data || []).reverse()); markRead() })
+    setOtherRead(null)
+    if (isDm && target.other) {
+      sb().from('read_state').select('last_read_at').eq('target_id', target.id).eq('user_id', target.other.id).maybeSingle()
+        .then(({ data }) => data && setOtherRead(data.last_read_at))
+    }
     const off = subscribe((m) => {
+      if (m.__read) {
+        if (m.target_id === target.id && m.user_id !== me.id) setOtherRead((r) => (!r || new Date(m.last_read_at) > new Date(r) ? m.last_read_at : r))
+        return
+      }
       if (m.__deleted) return setMsgs((l) => l.filter((x) => x.id !== m.id))
-      if (m[col] === target.id) setMsgs((l) => (l.some((x) => x.id === m.id) ? l : [...l, m]))
+      if (m[col] === target.id) {
+        setMsgs((l) => (l.some((x) => x.id === m.id) ? l : [...l, m]))
+        if (m.author_id !== me.id) { lastMark.current = 0; markRead() }
+      }
     })
+    const onFocus = () => { lastMark.current = 0; markRead() }
+    window.addEventListener('focus', onFocus)
     // "fulano está digitando…"
     const ch = sb().channel('typing:' + target.id)
     ch.on('broadcast', { event: 'typing' }, ({ payload }) => {
@@ -72,7 +104,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
     typingCh.current = ch
     const iv = setInterval(() => setTyping((t) => Object.fromEntries(Object.entries(t).filter(([, v]) => Date.now() - v < 4000))), 1500)
     inputRef.current?.focus()
-    return () => { off(); sb().removeChannel(ch); clearInterval(iv); setTyping({}) }
+    return () => { off(); window.removeEventListener('focus', onFocus); sb().removeChannel(ch); clearInterval(iv); setTyping({}) }
   }, [target.id])
 
   useEffect(() => { listRef.current && (listRef.current.scrollTop = listRef.current.scrollHeight) }, [msgs.length])
@@ -99,7 +131,7 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
   }
   const onKey = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); return }
-    if (Date.now() - lastTyping.current > 2500 && typingCh.current) {
+    if (getSettings().sendTyping && Date.now() - lastTyping.current > 2500 && typingCh.current) {
       lastTyping.current = Date.now()
       typingCh.current.send({ type: 'broadcast', event: 'typing', payload: { id: me.id } })
     }
@@ -168,12 +200,13 @@ export default function Chat({ target, me, profiles, subscribe, demoMessages, on
                     {isGroup && !mine && !cont && !sticker && (
                       <b className="sender" style={{ color: a.name_color || undefined }} onClick={() => onOpenProfile(m.author_id)}>{displayName(a)}{a.is_bot && <span className="bot-tag">BOT</span>}</b>
                     )}
-                    {img && <img className="msg-img" src={m.attachment_url} alt="" onClick={() => setLightbox(m.attachment_url)} />}
+                    {img && <LazyImg src={m.attachment_url} onOpen={() => setLightbox(m.attachment_url)} />}
                     {m.attachment_url && m.attachment_type?.startsWith('video/') && <video className="msg-img" src={m.attachment_url} controls />}
                     {m.attachment_url && !img && !m.attachment_type?.startsWith('video/') && <a className="msg-file" href={m.attachment_url} target="_blank" rel="noreferrer">📎 {m.attachment_name || 'arquivo'}</a>}
                     {sticker ? (special.value.startsWith('emoji:') ? <div className="sticker-emoji">{special.value.slice(6)}</div> : <img className="sticker-img" src={special.value} alt="figurinha" />)
                       : m.content && <RichText text={m.content} />}
-                    <span className="meta">{hm(m.created_at)}{mine && <i className="ticks">✓✓</i>}</span>
+                    <span className="meta">{hm(m.created_at)}{mine && (isGroup ? <i className="ticks single">✓</i>
+                      : <i className={'ticks' + (settings.readReceipts && otherRead && new Date(otherRead) >= new Date(m.created_at) ? ' read' : '')} title={settings.readReceipts && otherRead && new Date(otherRead) >= new Date(m.created_at) ? 'Lida' : 'Entregue'}>✓✓</i>)}</span>
                   </div>
                   <div className="msg-actions">
                     {img && <button title="Salvar como figurinha" onClick={() => onSaveSticker(m.attachment_url)}>⭐</button>}

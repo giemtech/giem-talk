@@ -69,13 +69,14 @@ export function demoData(hash) {
     '#demo-dm': { server: 'home', dm: 'd1' },
     '#demo-bot': { server: 'home', dm: 'd0' },
     '#demo-perfil': { server: 's1', channel: 'c1' },
+    '#demo-config': { server: 's1', channel: 'c1' },
   }
   const voice = hash === '#demo-voz' ? { room: 'ch_v2', title: 'Jogando / Resenha CS' } : null
   if (voice) presence.me = { status: 'online', voice: { room: 'ch_v2' } }
   return {
     me: profiles.me, profiles, servers, channels, members, presence, messages, dms, voice, speaking: 'u1',
     view: views[hash] || views['#demo'], unread: { c2: 3, d2: 2 }, openProfile: hash === '#demo-perfil',
-    stickers: [],
+    stickers: [], openSettings: hash === '#demo-config',
   }
 }
 
