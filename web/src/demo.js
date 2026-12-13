@@ -16,7 +16,7 @@ export function demoData(hash) {
   }
   const now = Date.now(), t = (min) => new Date(now - min * 60000).toISOString()
   const servers = [
-    { id: 's1', name: 'Resenha CS', owner_id: 'me', invite_code: 'a1b2c3d4' },
+    { id: 's1', name: 'Resenha CS', owner_id: 'me', invite_code: 'a1b2c3d4', icon_url: './icon.png', banner_url: './brand/vubby-anim.jpg', description: 'Servidor da galera do CS 🎯 Mix toda sexta às 21h. Respeito acima de tudo!' },
     { id: 's2', name: 'Furacão', owner_id: 'u1', invite_code: 'x' },
     { id: 's3', name: 'Família', owner_id: 'me', invite_code: 'y' },
   ]

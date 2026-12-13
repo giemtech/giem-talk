@@ -1,16 +1,16 @@
 {
-  "version": "1.1.2",
-  "dir": "v1.1.2",
+  "version": "1.1.3",
+  "dir": "v1.1.3",
   "minShell": "0.3.0",
-  "notes": "Batalha naval (VUBBY+), tela 720p 30fps sem VUBBY+, animações e jogos só no VUBBY+, botão para esconder membros e atalho com qualquer tecla (inclusive Ç, ~, ] e / ?)",
+  "notes": "Servidores com foto, capa e descrição, e prévia do servidor ao colar o convite",
   "files": [
     {
-      "path": "assets/index-BmYpdUVg.js",
-      "sha256": "e6488513290dab5d746a522cefa8301bbb308df12a39cc9bbb42c36fc06a2dfc"
+      "path": "assets/index-jqaOJlb1.css",
+      "sha256": "2d324b61975ba75cbf1ccfcc463d3aea96a03cb96be24c4aec21be0d1d6f0beb"
     },
     {
-      "path": "assets/index-DrgXTbWp.css",
-      "sha256": "f7383289eedaf8fae50714681a6578cb28e0ad9c7c438c1bee4de100555406ea"
+      "path": "assets/index-nzN1ld67.js",
+      "sha256": "1f0e0652dd3f5836bc7448b90483a3edeedc29ad940cb2e74b074751f572fe45"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "996d309fce24a7ffc7587ab1161a10e8f7363322093015e899b7162b30621c10"
+      "sha256": "563397a5e51f74459a5574b988d46ffd28ce1b0edc5cbf70acd23664ccd86125"
     },
     {
       "path": "version.json",
-      "sha256": "5b78018fd2517daed89b9a41a26da147bd35dc1f7df215bc5e1c6cbc2477f079"
+      "sha256": "e466087a973c315431ca40e56b70d5ff60131777d7ee82e6efa2db0b6a91e147"
     }
   ]
 }

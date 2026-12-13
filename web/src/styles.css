@@ -1102,3 +1102,25 @@ body.resizing * { pointer-events: none; }
 .naval-grid button:disabled { cursor: default; }
 .naval-status { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; } .naval-status.my { color: var(--accent); }
 .error.small { font-size: 12px; padding: 6px 8px; }
+/* Capa, foto e descrição do servidor */
+.nv-server-head.rich { flex-direction: column; align-items: stretch; padding: 0 0 8px; overflow: hidden; }
+.nv-server-head .sv-row { display: flex; align-items: center; gap: 8px; }
+.nv-server-head.rich .sv-row { padding: 8px 8px 0; }
+.nv-server-head .sv-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-banner { height: 92px; background: center/cover no-repeat var(--bg3); border-radius: 12px 12px 0 0; }
+.sv-banner.classic { border-radius: 0; height: 80px; }
+.sv-ico { width: 28px; height: 28px; border-radius: 9px; object-fit: cover; flex-shrink: 0; }
+.sv-ico.txt { display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; font-size: 12px; }
+.sv-desc { margin: 4px 12px 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.sv-desc.classic { margin: 0 12px 8px; }
+.sv-preview { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg1); padding-bottom: 8px; }
+.sv-preview .sv-banner { height: 70px; border-radius: 0; }
+.sv-preview .sv-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px 0; }
+.sv-preview .sv-row div { display: flex; flex-direction: column; } .sv-preview .sv-row span { font-size: 12px; color: var(--muted); }
+.sv-preview .sv-ico { width: 38px; height: 38px; }
+.sv-edit { position: relative; margin-bottom: 30px; }
+.sv-edit-banner { height: 120px; border-radius: 12px; background: center/cover no-repeat linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 40%, var(--bg3))); display: flex; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 8px; }
+.sv-edit-ico { position: absolute; left: 16px; bottom: -26px; width: 64px; height: 64px; border-radius: 18px; border: 4px solid var(--bg2); background: var(--bg3); overflow: visible; cursor: pointer; display: grid; place-items: center; font-weight: 800; }
+.sv-edit-ico img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+.sv-edit-ico i { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-style: normal; font-size: 12px; }
+.modal textarea { min-height: 72px; }

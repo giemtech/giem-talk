@@ -504,17 +504,22 @@ export default function Main({ session, demo }) {
             </>}
 
             {sideTab === 'servidores' && (server ? <>
-              <div className="nv-server-head">
-                <button className="icon-btn" title="Voltar para os servidores" onClick={() => setView({ server: 'home', friends: true })}>‹</button>
-                <b>{server.name}</b>
-                <button className="icon-btn" title="Configurações do servidor" onClick={() => setModal({ type: 'server' })}>{Icon.gear}</button>
+              <div className={'nv-server-head' + (server.banner_url || server.description ? ' rich' : '')}>
+                {server.banner_url && <div className="sv-banner" style={{ backgroundImage: `url("${server.banner_url}")` }} />}
+                <div className="sv-row">
+                  <button className="icon-btn" title="Voltar para os servidores" onClick={() => setView({ server: 'home', friends: true })}>‹</button>
+                  {server.icon_url && <img className="sv-ico" src={server.icon_url} alt="" />}
+                  <b>{server.name}</b>
+                  <button className="icon-btn" title="Configurações do servidor" onClick={() => setModal({ type: 'server' })}>{Icon.gear}</button>
+                </div>
+                {server.description && <p className="sv-desc">{server.description}</p>}
               </div>
               {channelBlocks}
             </> : <>
               {servers.filter((sv) => !find || sv.name.toLowerCase().includes(find.toLowerCase())).map((sv) => (
                 <button key={sv.id} className="nv-server" onClick={() => setView({ server: sv.id })}>
                   <span className="nv-sico">{sv.icon_url ? <img src={sv.icon_url} alt="" /> : sv.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
-                  <div><b>{sv.name}</b><span>{(members[sv.id] || []).length} membros · {(channels[sv.id] || []).length} canais</span></div>
+                  <div><b>{sv.name}</b><span>{sv.description || `${(members[sv.id] || []).length} membros · ${(channels[sv.id] || []).length} canais`}</span></div>
                   {serverUnread(sv.id) > 0 && <i className="nv-badge">{serverUnread(sv.id)}</i>}
                 </button>
               ))}
@@ -569,7 +574,9 @@ export default function Main({ session, demo }) {
         <Resizer side="right" k="sidebarW" min={150} max={640} />
         {server ? (
           <>
+            {server.banner_url && <div className="sv-banner classic" style={{ backgroundImage: `url("${server.banner_url}")` }} />}
             <button className="side-head" onClick={() => setModal({ type: 'server' })}><b>{server.name}</b>{Icon.gear}</button>
+            {server.description && <p className="sv-desc classic">{server.description}</p>}
             <div className="side-scroll">
               {channelBlocks}
             </div>

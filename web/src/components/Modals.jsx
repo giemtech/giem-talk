@@ -238,6 +238,13 @@ export function AddServer({ onClose, onDone }) {
     const { data, error } = await sb().rpc('create_server', { server_name: name.trim() })
     error ? setErr(error.message) : onDone(data)
   }
+  const [prev, setPrev] = useState(null)
+  useEffect(() => {
+    const c = code.trim().split('/').pop(); setPrev(null)
+    if (c.length < 6) return
+    const t = setTimeout(() => sb().rpc('server_preview', { code: c }).then(({ data }) => setPrev(data || false)), 350)
+    return () => clearTimeout(t)
+  }, [code])
   const join = async () => {
     const { data, error } = await sb().rpc('join_server', { code: code.trim().split('/').pop() })
     error ? setErr(error.message.includes('inválido') ? 'Convite inválido' : error.message) : onDone(data)
@@ -250,7 +257,14 @@ export function AddServer({ onClose, onDone }) {
           <button className="btn primary" onClick={create}>Criar</button></div>
         <div className="box"><h4>Entrar com convite</h4><p className="muted">Cole o código que seu amigo te mandou.</p>
           <input placeholder="Ex.: a1b2c3d4" value={code} onChange={(e) => setCode(e.target.value)} />
-          <button className="btn ghost" onClick={join}>Entrar</button></div>
+          {prev && <div className="sv-preview">
+            {prev.banner_url && <div className="sv-banner" style={{ backgroundImage: `url("${prev.banner_url}")` }} />}
+            <div className="sv-row">{prev.icon_url ? <img className="sv-ico" src={prev.icon_url} alt="" /> : <span className="sv-ico txt">{prev.name.slice(0, 2).toUpperCase()}</span>}
+              <div><b>{prev.name}</b><span>{prev.members} {prev.members === 1 ? 'membro' : 'membros'}</span></div></div>
+            {prev.description && <p className="sv-desc">{prev.description}</p>}
+          </div>}
+          {prev === false && <p className="muted small">Nenhum servidor com esse convite.</p>}
+          <button className="btn ghost" onClick={join}>Entrar{prev ? ' em ' + prev.name : ''}</button></div>
       </div>
       {err && <div className="error">{err}</div>}
     </Modal>
@@ -269,10 +283,22 @@ export function ServerSettings({ server, channels, me, canMod, onClose, onChange
   const [nc, setNc] = useState({ name: '', type: 'text' })
   const [copied, setCopied] = useState(false)
   const copy = () => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500) }
-  const saveName = async () => { await sb().from('servers').update({ name }).eq('id', server.id); onChanged() }
+  const [desc, setDesc] = useState(server.description || ''), [saved, setSaved] = useState(false), [upBusy, setUpBusy] = useState('')
+  const saveName = async () => {
+    const { error } = await sb().from('servers').update({ name: name.trim() || server.name, description: desc.trim() || null }).eq('id', server.id)
+    if (error) return alert(error.message)
+    setSaved(true); setTimeout(() => setSaved(false), 1500); onChanged()
+  }
+  const banner = async (file) => {
+    setUpBusy('capa')
+    try { const up = await uploadFile(me.id, file, 1200); await sb().from('servers').update({ banner_url: up.url }).eq('id', server.id); onChanged() }
+    catch (e) { alert(e.message) } finally { setUpBusy('') }
+  }
+  const noBanner = async () => { await sb().from('servers').update({ banner_url: null }).eq('id', server.id); onChanged() }
   const icon = async (file) => {
-    const up = await uploadFile(me.id, file, 256)
-    await sb().from('servers').update({ icon_url: up.url }).eq('id', server.id); onChanged()
+    setUpBusy('icone')
+    try { const up = await uploadFile(me.id, file, 256); await sb().from('servers').update({ icon_url: up.url }).eq('id', server.id); onChanged() }
+    catch (e) { alert(e.message) } finally { setUpBusy('') }
   }
   const addCh = async () => {
     if (!nc.name.trim()) return
@@ -292,9 +318,20 @@ export function ServerSettings({ server, channels, me, canMod, onClose, onChange
         {owner && <button className="btn ghost" onClick={reset}>Gerar novo</button>}</div>
       <p className="muted small">Seus amigos colam esse código em “Adicionar servidor → Entrar com convite”.</p>
       {owner && (<>
-        <div className="field-label">Nome e ícone</div>
-        <div className="row"><input value={name} onChange={(e) => setName(e.target.value)} /><button className="btn ghost" onClick={saveName}>Salvar</button>
-          <label className="btn ghost">🖼️ Trocar ícone<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && icon(e.target.files[0])} /></label></div>
+        <div className="field-label">Aparência do servidor</div>
+        <div className="sv-edit">
+          <div className="sv-edit-banner" style={server.banner_url ? { backgroundImage: `url("${server.banner_url}")` } : undefined}>
+            <label className="btn small ghost">{upBusy === 'capa' ? 'Enviando…' : server.banner_url ? '🖼️ Trocar capa' : '🖼️ Colocar capa'}<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && banner(e.target.files[0])} /></label>
+            {server.banner_url && <button className="btn small ghost" onClick={noBanner}>Tirar</button>}
+          </div>
+          <label className="sv-edit-ico" title="Trocar foto do servidor">{server.icon_url ? <img src={server.icon_url} alt="" /> : <span>{(server.name || '?').slice(0, 2).toUpperCase()}</span>}
+            <i>{upBusy === 'icone' ? '…' : '📷'}</i><input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && icon(e.target.files[0])} /></label>
+        </div>
+        <div className="field-label">Nome</div>
+        <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+        <div className="field-label">Descrição <span className="muted">({desc.length}/300)</span></div>
+        <textarea rows={3} maxLength={300} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex.: Servidor da galera do CS. Mix toda sexta às 21h!" />
+        <div className="row"><button className="btn primary" onClick={saveName}>{saved ? 'Salvo ✓' : 'Salvar'}</button></div>
         <div className="field-label">Canais</div>
         <div className="ch-admin">{channels.map((c) => (
           <div key={c.id} className="ch-admin-row"><span>{c.type === 'text' ? '#' : '🔊'} {c.name}</span><button className="link danger" onClick={() => delCh(c)}>Apagar</button></div>
