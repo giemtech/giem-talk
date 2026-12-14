@@ -24,6 +24,7 @@ export const DEFAULTS = {
   noiseSuppression: true,
   echoCancellation: true,
   autoGain: true,
+  voiceQuality: 'alta', // normal (32k) · alta (64k) · maxima (128k)
   cameraQuality: '720p',
   screenQuality: '1080p30',
   // Notificações

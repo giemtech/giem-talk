@@ -1,16 +1,16 @@
 {
-  "version": "1.2.4",
-  "dir": "v1.2.4",
+  "version": "1.2.5",
+  "dir": "v1.2.5",
   "minShell": "0.3.0",
-  "notes": "Adicionar amigos direto no servidor, ligar e desligar cada som, e ajuste automático para placas AMD (programa 0.9.15)",
+  "notes": "Voz mais nítida (64 kbps) e opção de Qualidade da voz",
   "files": [
-    {
-      "path": "assets/index-Bmrqihj_.js",
-      "sha256": "c95983708e9294b78eb924b016497931eaddf02aa9dd351b19dbbbd374f9d343"
-    },
     {
       "path": "assets/index-DZ7Ju0OK.css",
       "sha256": "a36833498868ac4e736e930c8c296166b266f9739687890f657139000e115bed"
+    },
+    {
+      "path": "assets/index-lTrCWCXL.js",
+      "sha256": "d061ac4f590a0abdc524c8ea10dcf288ccbbf5a5187a8fd549cf1337b327a54c"
     },
     {
       "path": "brand/logo.png",
@@ -674,11 +674,11 @@
     },
     {
       "path": "index.html",
-      "sha256": "c2bc38f805815bbfcb78ea70cbeea0e243a1aeebf2facb822c7db40515bf748c"
+      "sha256": "4b1df6dd5b1534ff2d2ccb0d6fdf58d3ecb9960290b362e93e0a54c649024f2b"
     },
     {
       "path": "version.json",
-      "sha256": "8772c5b6e61e91f3d3197620d9c1a147e7f0710aa575e0f6f1fd8cfdd42ef46e"
+      "sha256": "cf87961754f3294a2b9df3cbe81bab8fa6918869c85ecf2c970765d5825790e6"
     }
   ]
 }

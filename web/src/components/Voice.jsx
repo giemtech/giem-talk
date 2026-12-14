@@ -21,7 +21,9 @@ export function buildRoomOptions(s = getSettings()) {
     audioCaptureDefaults: { echoCancellation: s.echoCancellation, noiseSuppression: s.noiseSuppression, autoGainControl: s.autoGain },
     videoCaptureDefaults: { resolution: (s.cameraQuality === '360p' ? VideoPresets.h360 : VideoPresets.h720).resolution },
     publishDefaults: {
-      dtx: true, red: true,
+      // qualidade da voz: antes ia no padrão (~32 kbps, soava abafado); agora 64 kbps por padrão
+      audioPreset: { maxBitrate: { normal: 32_000, alta: 64_000, maxima: 128_000 }[s.voiceQuality] || 64_000 },
+      dtx: s.voiceQuality !== 'maxima', red: true,
       screenShareEncoding: screenPreset(s.screenQuality).encoding,
       videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
     },

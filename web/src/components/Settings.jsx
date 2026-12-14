@@ -519,7 +519,9 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
           {tab === 'voz' && <>
             <h2>Voz e vídeo</h2>
             <p className="muted small">As mudanças valem a partir da próxima vez que você entrar numa sala.</p>
-            <Toggle s={s} k="noiseSuppression" label="Supressão de ruído" hint="Corta barulho de fundo, como ventilador e teclado." />
+            <Choice s={s} k="voiceQuality" label="Qualidade da voz" hint="Alta deixa a voz mais nítida. Máxima é para quem tem internet boa (usa mais dados). Vale a partir da próxima vez que entrar na sala."
+              options={[['normal', 'Normal'], ['alta', 'Alta (recomendado)'], ['maxima', 'Máxima']]} />
+            <Toggle s={s} k="noiseSuppression" label="Supressão de ruído" hint="Corta barulho de fundo, como ventilador e teclado. Se sua voz chegar abafada para os amigos, desligue." />
             <Toggle s={s} k="echoCancellation" label="Cancelamento de eco" hint="Evita que seus amigos se escutem de volta." />
             <Toggle s={s} k="autoGain" label="Ajuste automático de volume do microfone" />
             <Choice s={s} k="cameraQuality" label="Qualidade da câmera" options={[['360p', '360p (leve)'], ['720p', '720p HD']]} />
