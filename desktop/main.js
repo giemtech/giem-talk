@@ -10,6 +10,20 @@ const path = require('path')
 const fs = require('fs')
 // mantém a mesma pasta de dados da versão "Giem Talk" (login e configurações continuam)
 app.setPath('userData', path.join(app.getPath('appData'), 'Giem Talk'))
+// Placa de vídeo: em placas AMD, programas com aceleração de hardware podem sumir com a seta do mouse dentro dos jogos.
+// Nelas o Vubby desliga a aceleração sozinho (dá para mudar em Configurações → Avançado).
+const gpuFile = path.join(app.getPath('userData'), 'gpu.json')
+let gpuPref = {}
+try { gpuPref = JSON.parse(fs.readFileSync(gpuFile, 'utf8')) } catch { gpuPref = {} }
+if (gpuPref.hw === false) app.disableHardwareAcceleration()
+const saveGpu = (o) => { gpuPref = { ...gpuPref, ...o }; try { fs.mkdirSync(path.dirname(gpuFile), { recursive: true }); fs.writeFileSync(gpuFile, JSON.stringify(gpuPref)) } catch { /* */ } }
+async function gpuVendor() {
+  try {
+    const info = await app.getGPUInfo('basic')
+    const d = (info.gpuDevice || []).find((x) => x.active) || (info.gpuDevice || [])[0]
+    return d ? ({ 4098: 'amd', 4318: 'nvidia', 32902: 'intel' }[d.vendorId] || 'outra') : null
+  } catch { return null }
+}
 const crypto = require('crypto')
 
 // ---------- Atualização automática das telas (baixa do GitHub da Giem) ----------
@@ -238,6 +252,8 @@ function applyShell(p, relaunch) {
   spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
   return true
 }
+ipcMain.handle('gpu-get', async () => ({ hw: gpuPref.hw !== false, vendor: gpuPref.vendor || (await gpuVendor()), auto: !!gpuPref.auto }))
+ipcMain.on('gpu-set', (_e, hw) => { saveGpu({ hw: !!hw, auto: false, decided: true }); app.relaunch(); app.isQuitting = true; app.exit(0) })
 ipcMain.on('apply-shell-update', () => { const p = pendingShell(); if (p && applyShell(p, true)) { app.isQuitting = true; app.quit() } })
 
 let win, pendingPick = null, tray = null
@@ -386,17 +402,23 @@ const single = app.requestSingleInstanceLock()
 if (!single) app.quit()
 else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus() } })
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     // programa novo já baixado: instala agora (fecha, troca os arquivos e abre de novo em poucos segundos)
     const pend = process.platform === 'win32' && app.isPackaged && pendingShell()
     if (pend && applyShell(pend, true)) { app.isQuitting = true; app.quit(); return }
+    // primeira vez numa placa AMD: desliga a aceleração e reinicia (só uma vez, antes de mostrar a janela)
+    if (!gpuPref.decided) {
+      const v = await Promise.race([gpuVendor(), new Promise((r) => setTimeout(() => r(null), 3000))])
+      if (v === 'amd' && gpuPref.hw !== false) { saveGpu({ hw: false, auto: true, decided: true, vendor: v }); app.relaunch(); app.isQuitting = true; app.exit(0); return }
+      saveGpu({ decided: !!v, vendor: v })
+    }
     createWindow()
     // resumo de partidas do CS2
     try {
       const rawSend = (ch, data) => win?.webContents.send(ch, data)
       // clipes de jogadas (VUBBY+)
       try {
-        clips = require('./clips')({ send: rawSend, dir: path.join(app.getPath('videos'), 'Vubby Clipes'), indexFile: path.join(app.getPath('userData'), 'clips.json') })
+        clips = require('./clips')({ hwOff: gpuPref.hw === false, send: rawSend, dir: path.join(app.getPath('videos'), 'Vubby Clipes'), indexFile: path.join(app.getPath('userData'), 'clips.json') })
         clips.registerProtocol()
       } catch (e) { console.error('clipes', e); clips = null }
       // o resumo da partida leva junto os clipes automáticos dela

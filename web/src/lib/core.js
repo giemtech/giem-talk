@@ -169,7 +169,7 @@ export const SOUND_PACKS = {
 const customAudio = {}
 function play(event) {
   const s = getSettings()
-  if (!s.sounds) return
+  if (!s.sounds || s.soundsOff?.[event]) return
   const url = s.customSounds?.[event]
   if (url) {
     try { const a = customAudio[url] || (customAudio[url] = new Audio(url)); a.currentTime = 0; a.volume = 0.8; a.play().catch(() => {}); return } catch { /* cai no som normal */ }

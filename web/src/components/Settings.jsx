@@ -341,6 +341,19 @@ function AdminPanel() {
   </>
 }
 
+function GpuPanel() {
+  const [g, setG] = useState(null)
+  useEffect(() => { window.giem.gpuGet().then(setG) }, [])
+  if (!g) return null
+  const name = { amd: 'AMD', nvidia: 'NVIDIA', intel: 'Intel' }[g.vendor] || 'desconhecida'
+  return <>
+    <div className="field-label">Placa de vídeo</div>
+    <div className="set-row"><div><b>Usar a placa de vídeo no Vubby (aceleração)</b>
+      <span className="muted small">Placa detectada: {name}. {g.hw ? 'Ligado: o Vubby fica mais leve e os clipes saem em alta qualidade.' : 'Desligado: evita a seta do mouse sumir dentro dos jogos (comum em placas AMD). Os clipes ficam em 720p.'}{g.auto && !g.hw ? ' Foi desligado sozinho porque sua placa é AMD.' : ''}</span></div>
+      <button className="btn small ghost" onClick={() => { if (confirm(`${g.hw ? 'Desligar' : 'Ligar'} a aceleração? O Vubby vai reiniciar.`)) window.giem.gpuSet(!g.hw) }}>{g.hw ? 'Desligar' : 'Ligar'}</button></div>
+  </>
+}
+
 function PlanRow({ p, onSave }) {
   const [v, setV] = useState((p.price_cents / 100).toFixed(2).replace('.', ','))
   return (
@@ -473,7 +486,7 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
             <Locked locked={!prem} onAsk={ask}>
               <Toggle s={s} k="clips" label="Ligar os clipes" hint="Grava a tela só enquanto um jogo está aberto. Usa um pouco de processador; se o PC pesar, desligue aqui." />
               <Choice s={s} k="clipsQuality" label="Qualidade dos clipes" hint="Alta usa a placa de vídeo e quase não pesa no jogo. Se travar, escolha Média ou Leve."
-                options={[['alta', '1080p 60fps'], ['media', '1080p 30fps'], ['leve', '720p 30fps']]} />
+                options={[['alta', '1080p 60fps'], ['media', '1080p 30fps (recomendado)'], ['leve', '720p 30fps (mais leve)']]} />
               <Toggle s={s} k="clipsAuto" label="Salvar jogadas boas sozinho" hint="Triple kill, quadra, ACE, rampage, pentakill… Desligado, só salva quando você apertar o atalho “Salvar clipe” (em Atalhos)." />
               {isElectron() && window.giem?.clipsList && <div className="row"><button className="btn ghost" onClick={() => window.dispatchEvent(new CustomEvent('vubby-open-clips'))}>🎬 Ver meus clipes</button></div>}
               {isElectron() && !window.giem?.clipsList && <p className="muted small">Baixe o programa novo do Vubby (versão 0.9.11 ou mais nova) para usar os clipes.</p>}
@@ -517,8 +530,17 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
 
           {tab === 'notificacoes' && <>
             <h2>Notificações</h2>
-            <Toggle s={s} k="sounds" label="Sons" hint="Mensagem nova, alguém entrando ou saindo da sala, chamar atenção." />
-            <div className="row"><button className="btn ghost" onClick={() => { sounds.message() }}>🔔 Testar som</button></div>
+            <Toggle s={s} k="sounds" label="Sons do Vubby" hint="Desligado, o Vubby fica totalmente em silêncio (as vozes da chamada continuam)." />
+            {s.sounds && <div className="snd-list">
+              {[['message', '💬 Mensagem nova'], ['join', '🔊 Alguém entra na sala de voz'], ['leave', '🔈 Alguém sai da sala de voz'], ['nudge', '📳 Chamar atenção'], ['wink', '✨ Animações e avisos (clipes, convites)']].map(([k, label]) => {
+                const on = !s.soundsOff?.[k]
+                return (
+                  <label key={k} className="snd-row"><span>{label}</span>
+                    <button type="button" className="btn small ghost" title="Ouvir" onClick={(e) => { e.preventDefault(); playPack(s.soundPack || 'vubby', k) }}>▶</button>
+                    <button type="button" className={'switch' + (on ? ' on' : '')} onClick={() => setSettings({ soundsOff: { ...(s.soundsOff || {}), [k]: on } })}><i /></button>
+                  </label>)
+              })}
+            </div>}
             <h3 className="set-sub">🎵 Sons personalizados {!prem && <PremTag />}</h3>
             <Locked locked={!prem} onAsk={ask}>
               <div className="sound-packs">{Object.entries(SOUND_PACKS).map(([k, p]) => (
@@ -557,6 +579,7 @@ export default function SettingsScreen({ me, myGame, myMusic, textChannels = [],
 
           {tab === 'avancado' && <>
             <h2>Avançado</h2>
+            {window.giem?.gpuGet && <GpuPanel />}
             {!import.meta.env.VITE_SUPABASE_URL && <>
             <div className="field-label">Código de configuração</div>
             <p className="muted small">Só é necessário em versões antigas do programa. Ele aponta para o servidor, não dá acesso à sua conta.</p>

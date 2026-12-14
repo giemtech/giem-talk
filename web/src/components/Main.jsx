@@ -5,6 +5,7 @@ import { VoiceShell, Stage, VoicePanel, LiveVoiceMembers, FakeStage } from './Vo
 import { TermsGate } from './Account'
 import { ClipsGallery } from './Clips'
 import { TERMS_VERSION } from '../lib/legal'
+import { AddFriendsToServer } from './Modals'
 import { ProfileEditor, ProfileCard, ReportModal, AddServer, ServerSettings, NewDM, ScreenPicker, UpdateBanner } from './Modals'
 import SettingsScreen, { PremiumInfo } from './Settings'
 import LfgBoard from './Lfg'
@@ -443,7 +444,7 @@ export default function Main({ session, demo }) {
     window.giem.onClip((c) => {
       window.dispatchEvent(new CustomEvent('vubby-clip'))
       if (c.error) pushToast({ text: '🎬 ' + c.error })
-      else { sounds.join?.(); pushToast({ text: `🎬 Clipe salvo: ${c.label}${c.auto ? ' — o bot te manda no fim da partida' : ''}`, action: 'Ver', clips: true }) }
+      else { sounds.wink?.(); pushToast({ text: `🎬 Clipe salvo: ${c.label}${c.auto ? ' — o bot te manda no fim da partida' : ''}`, action: 'Ver', clips: true }) }
     })
     const open = () => setModal({ type: 'clips' }); window.addEventListener('vubby-open-clips', open)
     return () => window.removeEventListener('vubby-open-clips', open)
@@ -522,6 +523,7 @@ export default function Main({ session, demo }) {
                   <button className="icon-btn" title="Voltar para os servidores" onClick={() => setView({ server: 'home', friends: true })}>‹</button>
                   {server.icon_url && <img className="sv-ico" src={server.icon_url} alt="" />}
                   <b>{server.name}</b>
+                  <button className="icon-btn" title="Adicionar amigos" onClick={() => setModal({ type: 'addFriends' })}>{Icon.addFriend || '➕'}</button>
                   <button className="icon-btn" title="Configurações do servidor" onClick={() => setModal({ type: 'server' })}>{Icon.gear}</button>
                 </div>
                 {server.description && <p className="sv-desc">{server.description}</p>}
@@ -694,7 +696,7 @@ export default function Main({ session, demo }) {
 
       {/* Janelas */}
       {modal?.type === 'add' && <AddServer onClose={() => setModal(null)} onDone={async (sid) => { setModal(null); await loadServers(); await loadProfiles(); setView({ server: sid }) }} />}
-      {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} canMod={canModerate(server.id)} onClose={() => setModal(null)} onChanged={loadServers}
+      {modal?.type === 'server' && server && <ServerSettings server={server} channels={sChannels} me={me} canMod={canModerate(server.id)} onAddFriends={() => setModal({ type: 'addFriends' })} onClose={() => setModal(null)} onChanged={loadServers}
         onLeft={async () => { setModal(null); await loadServers(); setView({ server: 'home' }) }} />}
       {modal?.type === 'newdm' && <NewDM profiles={profiles} me={me} onClose={() => setModal(null)} onPick={openDmWith} />}
       {modal?.type === 'settings' && <SettingsScreen me={me} myGame={myGame} myMusic={autoMusic} textChannels={servers.flatMap((sv) => (channels[sv.id] || []).filter((c) => c.type === 'text').map((c) => ({ id: c.id, label: `${sv.name} · #${c.name}` })))} demo={demo} onClose={() => setModal(null)} onEditProfile={() => setModal({ type: 'editProfile' })}
@@ -708,6 +710,9 @@ export default function Main({ session, demo }) {
           role: (members[server.id] || []).find((m) => m.user_id === modal.id)?.role,
           muted: new Date(mutes[server.id + ':' + modal.id] || 0) > new Date() } : null}
         onModerate={(act, min) => moderate(server.id, modal.id, act, min)} />}
+      {modal?.type === 'addFriends' && server && <AddFriendsToServer server={server} demo={demo} onClose={() => setModal(null)} onAdded={() => !demo && loadServers()}
+        memberIds={new Set((members[server.id] || []).map((m) => m.user_id))}
+        friends={friends.filter((f) => f.status === 'accepted').map((f) => profiles[f.requester === uid ? f.addressee : f.requester]).filter(Boolean)} />}
       {modal?.type === 'clips' && <ClipsGallery me={me} targets={shareTargets} onClose={() => setModal(null)} />}
       {modal?.type === 'report' && <ReportModal target={modal.user} msg={modal.msg} profiles={profiles} demo={demo} onClose={() => setModal(null)} />}
       {!me.banned && me.username !== '…' && me.terms_version !== TERMS_VERSION && !(demo && !demo.termsGate) && <TermsGate me={me} demo={demo}

@@ -230,6 +230,37 @@ export function ReportModal({ target, msg, profiles, onClose, demo }) {
   )
 }
 
+// ---------- Adicionar amigos direto num servidor ----------
+export function AddFriendsToServer({ server, friends, memberIds, demo, onClose, onAdded }) {
+  const [q, setQ] = useState(''), [done, setDone] = useState({}), [busy, setBusy] = useState(null), [err, setErr] = useState('')
+  const list = friends.filter((p) => displayName(p).toLowerCase().includes(q.toLowerCase()) || (p.username || '').includes(q.toLowerCase()))
+  const add = async (p) => {
+    setBusy(p.id); setErr('')
+    const { error } = demo ? { error: null } : await sb().rpc('server_add_friend', { sid: server.id, uid: p.id })
+    setBusy(null)
+    if (error) return setErr(error.message)
+    setDone((d) => ({ ...d, [p.id]: true })); onAdded?.()
+  }
+  return (
+    <Modal title={`Adicionar amigos em ${server.name}`} onClose={onClose}>
+      <input placeholder="Buscar amigo…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+      <div className="addf-list">
+        {!friends.length && <p className="muted">Você ainda não tem amigos no Vubby. Adicione na aba Amigos ou mande o código de convite do servidor.</p>}
+        {list.map((p) => {
+          const inside = memberIds.has(p.id) || done[p.id]
+          return (
+            <div key={p.id} className="addf-row"><Avatar p={p} size={36} /><div className="addf-info"><b>{displayName(p)}</b><span>@{p.username}</span></div>
+              {inside ? <span className="addf-in">{done[p.id] ? '✅ Adicionado' : 'Já está'}</span>
+                : <button className="btn small primary" disabled={busy === p.id} onClick={() => add(p)}>{busy === p.id ? '…' : 'Adicionar'}</button>}
+            </div>)
+        })}
+      </div>
+      {err && <div className="error">{err}</div>}
+      <p className="muted small">O amigo entra direto no servidor e recebe um aviso na conversa com você.</p>
+    </Modal>
+  )
+}
+
 // ---------- Criar / entrar em servidor ----------
 export function AddServer({ onClose, onDone }) {
   const [name, setName] = useState(''), [code, setCode] = useState(''), [err, setErr] = useState('')
@@ -272,7 +303,7 @@ export function AddServer({ onClose, onDone }) {
 }
 
 // ---------- Configurações do servidor ----------
-export function ServerSettings({ server, channels, me, canMod, onClose, onChanged, onLeft }) {
+export function ServerSettings({ server, channels, me, canMod, onClose, onChanged, onLeft, onAddFriends }) {
   const owner = server.owner_id === me.id
   const [bans, setBans] = useState(null)
   const loadBans = async () => { const { data } = await sb().rpc('server_banned_list', { sid: server.id }); setBans(data || []) }
@@ -314,6 +345,7 @@ export function ServerSettings({ server, channels, me, canMod, onClose, onChange
   return (
     <Modal title={server.name} onClose={onClose} wide>
       <div className="field-label">Convidar amigos</div>
+      {onAddFriends && <button className="btn primary addf-btn" onClick={onAddFriends}>➕ Adicionar amigos direto</button>}
       <div className="invite-row"><code>{code}</code><button className="btn primary" onClick={copy}>{copied ? 'Copiado!' : 'Copiar convite'}</button>
         {owner && <button className="btn ghost" onClick={reset}>Gerar novo</button>}</div>
       <p className="muted small">Seus amigos colam esse código em “Adicionar servidor → Entrar com convite”.</p>

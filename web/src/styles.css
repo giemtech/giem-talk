@@ -1152,3 +1152,12 @@ body.resizing * { pointer-events: none; }
 .inv-new b { font-size: 20px; letter-spacing: 2px; margin-right: auto; font-family: monospace; }
 .admin-row.inv-dead { opacity: .5; }
 @media (max-width: 700px) { .inv-form { grid-template-columns: 1fr 1fr; } }
+.addf-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; margin: 10px 0; }
+.addf-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; }
+.addf-row:hover { background: var(--bg1); }
+.addf-row > .addf-info { flex: 1; display: flex; flex-direction: column; min-width: 0; } .addf-row span { font-size: 12px; color: var(--muted); }
+.addf-in { font-size: 12.5px !important; font-weight: 700; color: var(--muted); }
+.addf-btn { width: fit-content; margin-bottom: 8px; }
+.snd-list { display: flex; flex-direction: column; gap: 2px; margin: -4px 0 12px 12px; padding-left: 12px; border-left: 2px solid var(--line); }
+.snd-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; } .snd-row span { flex: 1; font-size: 14px; }
+.snd-row .btn.small { padding: 3px 8px; }

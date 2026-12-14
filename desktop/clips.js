@@ -8,7 +8,7 @@ const { Readable } = require('stream')
 
 const KEEP_PENDING_DAYS = 7
 
-module.exports = function createClips({ send, dir, indexFile }) {
+module.exports = function createClips({ send, dir, indexFile, hwOff }) {
   let list = []
   try { list = JSON.parse(fs.readFileSync(indexFile, 'utf8')) } catch { list = [] }
   const persist = () => { try { fs.writeFileSync(indexFile, JSON.stringify(list, null, 1)) } catch (e) { console.warn('clipes', e.message) } }
@@ -50,7 +50,9 @@ module.exports = function createClips({ send, dir, indexFile }) {
       const id = await sourceId().catch(() => null); if (!id) return
       const w = ensureRecorder()
       recQuality = cfg.quality
-      const go = () => w.webContents.send('rec-cmd', { cmd: 'start', sourceId: id, opts: QUALITY[cfg.quality] || QUALITY.alta })
+      // sem aceleração da placa de vídeo o vídeo é feito pelo processador: grava mais leve para não pesar no jogo
+      const q = hwOff ? QUALITY.leve : (QUALITY[cfg.quality] || QUALITY.alta)
+      const go = () => w.webContents.send('rec-cmd', { cmd: 'start', sourceId: id, opts: q })
       if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go()
       recording = true
     } else if (!want && recording) {

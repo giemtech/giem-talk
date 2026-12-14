@@ -13,7 +13,7 @@ export const DEFAULTS = {
   msgStyle: 'auto',
   showMembers: true,
   lfgAlerts: true,
-  hotkeys: {}, hotkeyLabels: {}, clips: true, clipsAuto: true, clipsQuality: 'alta',          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
+  hotkeys: {}, hotkeyLabels: {}, clips: true, clipsAuto: true, clipsQuality: 'media',          // { mute: 'Ctrl+Shift+M', deafen: ..., leave: ..., show: ... }    // auto (lista nos servidores, balões nas conversas) | lista | balao
   fontSize: 15,
   wallpaper: true,
   animations: true,
@@ -28,6 +28,7 @@ export const DEFAULTS = {
   screenQuality: '1080p30',
   // Notificações
   sounds: true,
+  soundsOff: {},     // sons desligados um por um: { join: true, leave: true … }
   desktopNotif: true,
   nudgeShake: true,
   soundPack: 'vubby',
