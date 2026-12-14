@@ -75,7 +75,7 @@ function startDota({ token, port, send, setLive, highlight }) {
     // multi-kill: 3+ abates em até 18 segundos vira clipe
     if ((p.kills || 0) > m.kills) {
       const now = Date.now()
-      for (let i = m.kills; i < p.kills; i++) m.times.push(now)
+      for (let i = m.kills; i < p.kills; i++) { m.times.push(now); highlight?.({ gameKey: 'dota2', kill: true }) }
       m.kills = p.kills
       m.times = m.times.filter((t) => now - t <= 18000)
       const n = m.times.length
@@ -127,6 +127,11 @@ function startLol({ send, setLive, isRunning, highlight }) {
       if (e.EventID <= lastEvent) continue
       lastEvent = e.EventID
       if (!highlight) continue
+      // abate do jogador: marca o horário real (o evento chega até 3 s atrasado; a hora vem do relógio do jogo)
+      if (e.EventName === 'ChampionKill' && myNames.includes(e.KillerName)) {
+        const late = Math.max(0, ((d.gameData?.gameTime || e.EventTime) - e.EventTime) * 1000)
+        highlight({ gameKey: 'lol', kill: true, at: Date.now() - late })
+      }
       if (e.EventName === 'Multikill' && myNames.includes(e.KillerName) && e.KillStreak >= 3) highlight({ gameKey: 'lol', score: e.KillStreak, label: { 3: 'Triple kill', 4: 'Quadra kill' }[e.KillStreak] || 'PENTAKILL!' })
       if (e.EventName === 'Ace' && myNames.includes(e.Acer)) highlight({ gameKey: 'lol', score: 3, label: 'Ace' })
     }

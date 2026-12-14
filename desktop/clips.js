@@ -72,7 +72,10 @@ module.exports = function createClips({ send, dir, indexFile, hwOff }) {
     const name = `${slug(game?.name || gameKey)}_${at.toISOString().slice(0, 19).replace(/[T:]/g, '-')}_${slug(label)}.${ext}`
     const file = path.join(dir, name)
     fs.writeFileSync(file, Buffer.from(data.bytes))
-    const clip = { id: crypto.randomUUID(), file, name, mime: data.mime, size: data.bytes.length, dur: data.dur, label: label || 'Clipe', game: gameKey || game?.key || null,
+    // segundos (dentro do vídeo) em que cada abate aconteceu
+    const endT = Date.now(), startT = endT - data.dur * 1000, gk = gameKey || game?.key
+    const kills = (killTimes[gk] || []).filter((t) => t >= startT - 500 && t <= endT).map((t) => Math.max(0, Math.round((t - startT) / 100) / 10))
+    const clip = { id: crypto.randomUUID(), kills, file, name, mime: data.mime, size: data.bytes.length, dur: data.dur, label: label || 'Clipe', game: gameKey || game?.key || null,
       gameName: game?.name || null, at: at.toISOString(), kept: !!manual, auto: !manual, attached: false }
     list.unshift(clip); persist()
     lastSave = Date.now()
@@ -112,7 +115,7 @@ module.exports = function createClips({ send, dir, indexFile, hwOff }) {
       const jobId = crypto.randomUUID()
       const out = await new Promise((res) => {
         fxWait.set(jobId, res)
-        editor.webContents.send('fx-job', { id: jobId, bytes: fs.readFileSync(c.file), mime: c.mime, title: opts.title || c.label.split('·')[0].trim().toUpperCase(), sub: opts.sub || '', user: opts.user || '', bitrate: 10_000_000 })
+        editor.webContents.send('fx-job', { id: jobId, kills: c.kills || [], bytes: fs.readFileSync(c.file), mime: c.mime, title: opts.title || c.label.split('·')[0].trim().toUpperCase(), sub: opts.sub || '', user: opts.user || '', bitrate: 10_000_000 })
         setTimeout(() => { if (fxWait.has(jobId)) { fxWait.delete(jobId); res({ error: 'Demorou demais para editar.' }) } }, 5 * 60e3)
       })
       if (!out || out.error || !out.bytes?.length) return { error: out?.error || 'Não deu para aplicar os efeitos.' }
@@ -122,7 +125,9 @@ module.exports = function createClips({ send, dir, indexFile, hwOff }) {
   }
 
   // jogada boa detectada: espera uns segundos (pega o final da jogada) e junta abates seguidos num clipe só
-  function highlight({ gameKey, label, score = 0 }) {
+  const killTimes = {}
+  function highlight({ gameKey, label, score = 0, kill, at }) {
+    if (kill) { const l = (killTimes[gameKey] ||= []); l.push(at || Date.now()); while (l.length && Date.now() - l[0] > 120e3) l.shift(); return }
     if (!cfg.on || !cfg.auto) return
     if (pend && pend.gameKey === gameKey) { clearTimeout(pend.t); if (score >= pend.score) { pend.label = label; pend.score = score } }
     else pend = { gameKey, label, score }

@@ -68,6 +68,8 @@ module.exports = function startCs2({ userData, send, routes = {}, highlight }) {
         const r = m.rounds[round] || { k: 0, hs: 0 }
         const k = st.round_kills || 0
         // jogada boa: 3+ abates no mesmo round vira clipe (triple, quadra, ACE)
+        // cada abate fica marcado no tempo (para os efeitos do clipe caírem no segundo certo)
+        if (highlight) for (let i = r.k; i < k; i++) highlight({ gameKey: 'cs2', kill: true })
         if (k > r.k && k >= 3 && highlight) highlight({ gameKey: 'cs2', score: k, label: `${{ 3: 'Triple kill', 4: 'Quadra kill' }[k] || 'ACE'} · round ${round}` })
         r.k = Math.max(r.k, k); r.hs = Math.max(r.hs, st.round_killhs || 0)
         m.rounds[round] = r
